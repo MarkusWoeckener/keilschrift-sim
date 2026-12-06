@@ -60,20 +60,18 @@ showTemplate();
 
 function writingBoard(){
   const step=stempel.step,nx=561,ny=401,hw=(nx-1)*step/2,hh=(ny-1)*step/2;
-  const group={choices:{a:['a'],s:['s'],d:['d']},poses:{
-    a:preparePose(stempel,-3.2,-1.85),s:preparePose(stempel,-93.2,-1.85),d:preparePose(winkelhaken,-161,0)
-  },storageKey:'n5147-schreiben-v1'};
-  const animals={choices:{},poses:{},storageKey:'um-29-16-294-schreiben-v1'};
-  const largestFirst=Object.entries(sheepLesson.types).sort(([,a],[,b])=>b.length-a.length);
-  for(const [id,t] of largestFirst){
-    (animals.choices[t.key]??=[]).push(id);
-    animals.poses[id]=prepareExercisePose(t);
-    if(Object.hasOwn(group.choices,t.key)){
-      group.choices[t.key].push(id);
-      group.poses[id]=animals.poses[id];
-    }
+  const exercisePoses={};
+  for(const [id,t] of Object.entries(sheepLesson.types))exercisePoses[id]=prepareExercisePose(t);
+  const templatePoses={a:preparePose(stempel,-3.2,-1.85),s:preparePose(stempel,-93.2,-1.85),d:preparePose(winkelhaken,-161,0)};
+  // Jede Vorlage kennt nur die Abdrücke ihrer eigenen Größenfolge.
+  function exercise(stylus,storageKey){
+    const poses={};
+    for(const ids of Object.values(stylus.choices))for(const id of ids)poses[id]=templatePoses[id]??exercisePoses[id];
+    return {stylus,poses,storageKey};
   }
-  let {choices,poses,storageKey}=animalExercise?animals:group;
+  const group=exercise(stylusSelection(sheepLesson.types,{a:'a',s:'s',d:'d'}),'n5147-schreiben-v1');
+  const animals=exercise(stylusSelection(sheepLesson.types),'um-29-16-294-schreiben-v1');
+  let {stylus,poses,storageKey}=animalExercise?animals:group;
   const canvas=byId('clay'), stage=byId('stage'), status=byId('status');
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
@@ -181,8 +179,7 @@ function writingBoard(){
   byId('undo').onclick=()=>{if(canEdit&&journal.cursor){journal.cursor--;commit();}};
   byId('redo').onclick=()=>{if(canEdit&&journal.cursor<journal.actions.length){journal.cursor++;commit();}};
 
-  const memory={};
-  let direction='a',key,engaged=false,inspecting=false,zoom=1,yaw=0,tilt=.62,panX=0,panY=0;
+  let inspecting=false,zoom=1,yaw=0,tilt=.62,panX=0,panY=0;
   let hover=null,lastPointer=null,drag=null,frame=0;
   const marker=byId('preview').querySelector('g'),paths=marker.querySelectorAll('path');
   const plane=new THREE.Plane(new THREE.Vector3(0,0,1),0),ray=new THREE.Raycaster();
@@ -214,25 +211,22 @@ function writingBoard(){
     if(hover){
       const x=hover[0]*step-hw,y=hover[1]*step-hh;
       reed.position.set(x,y,.06);reed.rotation.order='ZYX';
-      reed.rotation.set(0,-THREE.MathUtils.degToRad(direction==='d'?43:11),poses[key].radians,'ZYX');
+      reed.rotation.set(0,-THREE.MathUtils.degToRad(stylus.direction==='d'?43:11),poses[stylus.key].radians,'ZYX');
       const scale=w/(camera.right-camera.left);
       marker.setAttribute('transform','translate('+(w/2+(x-panX)*scale)+' '+(h/2-(y-panY)*scale)+') scale('+scale+')');
     }
     renderer.render(scene,camera);
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(render);}
-  function selectKey(value,activate=true){
-    const ids=choices[value];
-    if(activate&&engaged&&direction===value)memory[value]=ids[(ids.indexOf(memory[value])+1)%ids.length];
-    direction=value;key=memory[value];engaged=activate;
-    document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===direction));
-    const label=sheepLesson.types[key]?.label??'Vorlagengröße';
-    byId('variant').textContent=direction.toUpperCase()+' · '+label+' ('+(ids.indexOf(key)+1)+' von '+ids.length+')';
-    if(activate&&canEdit){
-      journal.variants={...journal.variants,[direction]:key};
-      save();
-    }
-    paths.forEach(path=>path.setAttribute('d',poses[key].path));schedule();
+  // Anzeige, Umrissvorschau und gesetzter Abdruck lesen dieselbe Griffelauswahl.
+  function showStylus(){
+    document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===stylus.direction));
+    byId('variant').textContent=stylus.describe();
+    paths.forEach(path=>path.setAttribute('d',poses[stylus.key].path));schedule();
+  }
+  function chooseStylus(value){
+    stylus.choose(value);showStylus();
+    if(canEdit){journal.variants=stylus.variants();save();}
   }
   function mode(check){
     inspecting=check;byId('write').setAttribute('aria-pressed',!check);byId('inspect').setAttribute('aria-pressed',check);
@@ -246,7 +240,7 @@ function writingBoard(){
   function orbit(dx,dy){yaw-=dx;tilt=THREE.MathUtils.clamp(tilt+dy,.015,Math.PI-.015);}
   byId('write').onclick=()=>mode(false);byId('inspect').onclick=()=>mode(true);
   byId('outline').onchange=schedule;
-  document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>selectKey(b.dataset.tool));
+  document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>chooseStylus(b.dataset.tool));
   zoomControl('out','in','zoom',value=>{zoom=value;if(value===1){panX=0;panY=0;}cameraForSize();schedule();});
   canvas.onpointerdown=e=>{
     if(drag||e.button!==0||(!canEdit&&!inspecting&&!e.shiftKey))return;
@@ -271,7 +265,7 @@ function writingBoard(){
   canvas.onpointerup=e=>{
     if(!drag||drag.id!==e.pointerId)return;
     if(!inspecting&&!drag.check&&!drag.pan&&!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<3){
-      const p=hit(e.clientX,e.clientY);if(p)add([key,...p]);
+      const p=hit(e.clientX,e.clientY);if(p)add([stylus.key,...p]);
     }
     drag=null;canvas.releasePointerCapture(e.pointerId);lastPointer=e.pointerType==='touch'?null:[e.clientX,e.clientY];schedule();
   };
@@ -283,7 +277,7 @@ function writingBoard(){
     if(e.ctrlKey||e.metaKey){
       if(k==='z'||k==='y'){e.preventDefault();byId(k==='y'||e.shiftKey?'redo':'undo').click();}return;
     }
-    if(!inspecting&&Object.hasOwn(choices,k)){e.preventDefault();if(!e.repeat)selectKey(k);}
+    if(!inspecting&&stylus.has(k)){e.preventDefault();if(!e.repeat)chooseStylus(k);}
     else if(inspecting&&e.target===canvas&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
       e.preventDefault();orbit(e.key==='ArrowLeft'?-.16:e.key==='ArrowRight'?.16:0,e.key==='ArrowUp'?-.12:e.key==='ArrowDown'?.12:0);schedule();
     }
@@ -295,9 +289,7 @@ function writingBoard(){
       saveAllowed=false;
       status.textContent='Lokaler Speicher nicht lesbar. Diese Sitzung bleibt im Arbeitsspeicher.';
     }
-    for(const [pose,ids] of Object.entries(choices))
-      memory[pose]=ids.includes(journal.variants?.[pose])?journal.variants[pose]:ids[0];
-    selectKey(direction,false);
+    stylus.restore(journal.variants);showStylus();
     rebuild();
   }
   // Keep localStorage writes synchronous while reserving this journal for a single editor.
@@ -331,10 +323,10 @@ function writingBoard(){
   window.addEventListener('pageshow',e=>{if(e.persisted)claimBoard();});
   function switchTemplate(){
     access.abort();
-    ({choices,poses,storageKey}=animalExercise?animals:group);
+    ({stylus,poses,storageKey}=animalExercise?animals:group);
     saveAllowed=!unsaved.has(storageKey);
     journal={actions:[],cursor:0};
-    direction='a';drag=null;lastPointer=null;
+    stylus.restore(undefined,'a');drag=null;lastPointer=null;
     mode(inspecting);claimBoard();
   }
   mode(false);claimBoard();

@@ -15,11 +15,14 @@ export async function checkTemplates({call,evaluate,ready,url}){
     await loaded();
     assert(await evaluate("document.activeElement===byId('template') && window.sameCanvas===byId('clay')"));
   }
-  async function stamp(){
+  async function stamp(withOutline=true){
     const [x,y]=await evaluate(`(()=>{
       const canvas=byId('clay');canvas.scrollIntoView({block:'center'});
       const r=canvas.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];
     })()`);
+    await call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
+    assert.equal(await evaluate(`getComputedStyle(document.elementFromPoint(${x},${y})).cursor`),'none');
+    assert.equal(await evaluate("board.render(); getComputedStyle(document.querySelector('#preview g')).display !== 'none'"),withOutline);
     for(const type of ['mousePressed','mouseReleased'])
       await call('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1});
   }
@@ -37,7 +40,9 @@ export async function checkTemplates({call,evaluate,ready,url}){
   assert(await evaluate("byId('photo').src.endsWith('/Original.png')"));
   const group=await count();
   await evaluate("document.querySelector('[data-tool=d]').click()");
-  await stamp();await stamp();await click('undo');
+  await click('outline');await stamp(false);
+  assert.equal(await count(),group+1);
+  await click('outline');await stamp();await click('undo');
   assert.equal(await count(),group+1);
   await switchTo('End',35);
   assert.equal(await count(),animals);

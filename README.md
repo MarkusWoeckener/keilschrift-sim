@@ -4,7 +4,7 @@ Mit der Maus einen Griffel über eine dreidimensionale Tontafel führen, Keile f
 
 Die erste Fassung bietet zehn feste Abdruckvarianten, eine frei drehbare Tafel und eine unabhängig vergrößerbare Vorlage. Tafel und Bearbeitungsverlauf werden im Browser automatisch lokal gespeichert. [Spezifikation der ersten Fassung](.scratch/erste-fassung/spec.md)
 
-![Im Prototyp frei geschriebene dritte Übungszeile als Tonrelief](web/nachweis/UM-Z3-Relief.png)
+![Drei frei geschriebene Wörter auf der Tafel im Streiflicht. Daneben die vergrößerbare Umzeichnung der vierten Zeile.](web/nachweis/Haustieruebung-Streiflicht.jpg)
 
 ## Auf Windows einrichten und offline starten
 
@@ -41,3 +41,7 @@ Für die Museumsaufnahmen gelten die Bedingungen des [Penn Museum](https://www.p
 - [Planungsabschluss](.scratch/wayfinder/map.md) und [Entwicklungstickets auf GitHub](https://github.com/MarkusWoeckener/keilschrift-sim/issues).
 
 Three.js wird unter der [beiliegenden MIT-Lizenz](web/vendor/Three-LICENSE.txt) verwendet. Für den eigenen Projektcode ist bisher keine gesonderte Nutzungslizenz festgelegt.
+
+## Prüfung für die Entwicklung
+
+`node web/tafel-test.mjs` vergleicht die zehn Reliefstempel und ihre Umrisse mit den Zielmaßen. Die Windows-Endabnahme läuft mit `node web/pruefen.mjs --release` nach der Fotoeinrichtung. Dieser Prüfer benötigt Node.js mit globalem WebSocket (getestet mit Node 24), Python, Edge und den Windows-Testhelfer `private_desktop.py` aus Lokalstudio. Er öffnet Edge mit einem eigenen Profil auf einem separaten, nicht angezeigten Desktop, trennt die Testseite vom Netz und prüft auch den vollständigen Browserneustart sowie 200 % Browserzoom.

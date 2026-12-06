@@ -31,8 +31,9 @@ function openSheepReference(reference,photo){
   body.querySelector('a').href='https://cdli.earth/artifacts/228735/reader/126063';
   body.querySelector('a').textContent='Originalfoto und Umschrift · CDLI / Penn Museum';
   body.insertAdjacentHTML('beforeend',' · <a href="haustiere/Auswertung.html">Befund und Stempelmaße</a>');
-  let line=3,sign=null,witness=0,focusCut=0,view,views;
-  const drawn=()=>view==='drawing';
+  let line=3,sign=null,witness=0,focusCut=0,shownView,pictureSwitch;
+  // shownView wird schon beim ersten Zeichnen gebraucht, bevor bindPictureChoice zurückkehrt.
+  const drawn=()=>shownView==='drawing';
   const wordButtons=new Map(),signButtons=new Map();
   function entry(){
     const word=words.find(item=>item.line===line);
@@ -48,7 +49,7 @@ function openSheepReference(reference,photo){
     wordButtons.set(w.line,b);
   }
   for(const name of Object.keys(signs))signButtons.set(name,button(el('signs'),name,()=>{
-    views.choose('drawing');
+    pictureSwitch.choose('drawing');
     witnesses.open=false;
     switchEntry(line,name);
   }));
@@ -121,5 +122,5 @@ function openSheepReference(reference,photo){
     }
     if(selected)g.append(selected);
   }
-  views=bindPictureChoice(reference,'haustiere/zeilen.png',shown=>{view=shown;update();});
+  pictureSwitch=bindPictureChoice(reference,'haustiere/zeilen.png',view=>{shownView=view;update();});
 }

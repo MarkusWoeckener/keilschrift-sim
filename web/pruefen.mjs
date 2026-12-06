@@ -38,9 +38,15 @@ function call(method,params={},sessionId){
 }
 async function ready(condition='typeof boards!=="undefined" && boards.length===2'){
   for(let i=0;i<100;i++){
-    if(await evaluate('('+condition+') && document.readyState==="complete"'))return;
-    const status=await evaluate('document.querySelector("#status")?.textContent');
-    if(status)throw Error(status);
+    const state=await evaluate(`({
+      ready:(${condition}) && document.readyState==="complete",
+      waiting:document.querySelector('#write')?.textContent==='Nur lesen',
+      status:document.querySelector('#status')?.textContent
+    })`);
+    if(!state.waiting){
+      if(state.ready)return;
+      if(state.status)throw Error(state.status);
+    }
     await delay(150);
   }
   throw Error('WebGL-Ansicht konnte nicht geladen werden.');

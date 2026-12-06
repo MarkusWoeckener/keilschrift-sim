@@ -175,6 +175,24 @@ export async function checkSheep({call,evaluate,ready,proof,root,restartAtDouble
     await evaluate("board.render()");
     assert.notDeepEqual(await evaluate('board.camera.position.toArray()'),camera);
     await button('write');assert.equal(await fingerprint(),hash);
+    const checkState=()=>evaluate("({tablet:byId('zoom').value,reference:byId('refZoom').value,hidden:byId('reference').hidden})");
+    await button('in');
+    assert.deepEqual(await checkState(),{tablet:'125 %',reference:'125 %',hidden:false});
+    await button('showRef');
+    assert.deepEqual(await checkState(),{tablet:'125 %',reference:'125 %',hidden:true});
+    await button('showRef');await button('refIn');
+    assert.deepEqual(await checkState(),{tablet:'125 %',reference:'150 %',hidden:false});
+    assert.equal(await fingerprint(),hash);
+    await button('out');
+    await evaluate("byId('clay').scrollIntoView({block:'center'});board.render()");
+    assert(await evaluate("!byId('redo').disabled"));
+    await pressAt(1,-3.5);
+    const branched=await fingerprint();
+    assert.notEqual(branched,hash);
+    await call('Page.reload');await readyBoard();
+    assert.equal(await fingerprint(),branched);
+    assert(await evaluate("byId('redo').disabled"),'Verworfener Redo-Zweig bleibt nach Neuladen verworfen');
+    await button('undo');assert.equal(await fingerprint(),hash);
     console.log(JSON.stringify({browser:(await call('Browser.getVersion')).product,entry:path.basename(new URL(url).pathname),
       rows:[2,3,4],offline:true,baseline,doubled,coldRestart:true,restored:hash,cleared:blank,controls:selectors.length}));
   }

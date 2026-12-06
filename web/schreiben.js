@@ -1,6 +1,10 @@
 'use strict';
 const byId=id=>document.getElementById(id);
-const animalExercise=new URLSearchParams(location.search).get('uebung')==='haustiere';
+const template=byId('template');
+const linkedTemplate=new URLSearchParams(location.search).get('uebung');
+const selectedTemplate=['#haustiere','#n5147'].includes(location.hash)?location.hash.slice(1):linkedTemplate;
+template.value=selectedTemplate==='haustiere'?'haustiere':'n5147';
+let animalExercise;
 const zoomLevels=[100,125,150,200,300,400,600,800];
 function zoomControl(less,more,label,onChange){
   let index=0;
@@ -12,13 +16,17 @@ function zoomControl(less,more,label,onChange){
   }
   byId(less).onclick=()=>set(index-1);byId(more).onclick=()=>set(index+1);set(0);
 }
-const photo=byId('photo'), refView=photo.parentElement;
-zoomControl('refOut','refIn','refZoom',(zoom,old)=>{
-  const x=(refView.scrollLeft+refView.clientWidth/2)/old;
-  const y=(refView.scrollTop+refView.clientHeight/2)/old;
-  (byId('referenceImage')||photo).style.width=(zoom*100)+'%';
-  refView.scrollTo(x*zoom-refView.clientWidth/2,y*zoom-refView.clientHeight/2);
-});
+function bindReferenceZoom(refView,image){
+  zoomControl('refOut','refIn','refZoom',(zoom,old)=>{
+    const x=(refView.scrollLeft+refView.clientWidth/2)/old;
+    const y=(refView.scrollTop+refView.clientHeight/2)/old;
+    image.style.width=(zoom*100)+'%';
+    refView.scrollTo(x*zoom-refView.clientWidth/2,y*zoom-refView.clientHeight/2);
+  });
+}
+const groupReference=byId('reference'),animalReference=groupReference.cloneNode(true);
+const photo=byId('photo');
+bindReferenceZoom(photo.parentElement,photo);
 for(const [id,file,caption] of [
   ['original','../gruppe/Original.png','Foto der Tafelrückseite · Penn Museum, Nippur.'],
   ['drawing','umzeichnung.svg','Umzeichnung nach dem Foto. Gestrichelt sind ergänzte, beschädigte Konturen.']
@@ -33,21 +41,34 @@ byId('showRef').onchange=()=>{
   byId('reference').hidden=!byId('showRef').checked;
   byId('workspace').classList.toggle('solo',byId('reference').hidden);
 };
-if(animalExercise)openSheepReference();
+const groupInstructions=byId('clay').getAttribute('aria-label');
+function showTemplate(){
+  animalExercise=template.value==='haustiere';
+  const reference=animalExercise?animalReference:groupReference;
+  if(byId('reference')!==reference)byId('reference').replaceWith(reference);
+  if(animalExercise&&!byId('referenceImage')){
+    const photo=byId('photo'),view=photo.parentElement;
+    openSheepReference(reference,photo);
+    bindReferenceZoom(view,byId('referenceImage'));
+  }
+  byId('showRef').onchange();
+  document.title=animalExercise?'Haustiere · UM 29-16-294':'Keilschrift schreiben · N5147';
+  byId('clay').setAttribute('aria-label',animalExercise?'Schreibtafel. A waagerecht, S senkrecht, D Winkelhaken, F rechts abwärts, E rechts aufwärts. Erneut drücken für die nächste Größe. Klick setzt den Abdruck.':groupInstructions);
+  for(const item of document.querySelectorAll('[data-animal]'))item.hidden=!animalExercise;
+}
+showTemplate();
 
 function writingBoard(){
   const step=stempel.step,nx=561,ny=401,hw=(nx-1)*step/2,hh=(ny-1)*step/2;
-  const choices=animalExercise?{}:{a:['a'],s:['s'],d:['d']};
-  const poses={};
-  if(animalExercise){
-    for(const [id,t] of Object.entries(sheepLesson.types)){
-      (choices[t.key]??=[]).push(id);
-      poses[id]=prepareExercisePose(t);
-    }
-  }else{
-    poses.a=preparePose(stempel,-3.2,-1.85);poses.s=preparePose(stempel,-93.2,-1.85);
-    poses.d=preparePose(winkelhaken,-161,0);
+  const group={choices:{a:['a'],s:['s'],d:['d']},poses:{
+    a:preparePose(stempel,-3.2,-1.85),s:preparePose(stempel,-93.2,-1.85),d:preparePose(winkelhaken,-161,0)
+  },storageKey:'n5147-schreiben-v1'};
+  const animals={choices:{},poses:{},storageKey:'um-29-16-294-schreiben-v1'};
+  for(const [id,t] of Object.entries(sheepLesson.types)){
+    (animals.choices[t.key]??=[]).push(id);
+    animals.poses[id]=prepareExercisePose(t);
   }
+  let {choices,poses,storageKey}=animalExercise?animals:group;
   const canvas=byId('clay'), stage=byId('stage'), status=byId('status');
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
@@ -105,7 +126,7 @@ function writingBoard(){
   reed.visible=false;scene.add(reed);
 
   const fields=new Int16Array(nx*ny),rims=new Int16Array(nx*ny),caps=new Int16Array(nx*ny);
-  const storageKey=animalExercise?'um-29-16-294-schreiben-v1':'n5147-schreiben-v1';
+  const unsaved=new Map();
   let journal={actions:[],cursor:0},saveAllowed=true,canEdit=false;
   function validAction(p){
     return p===null||(Array.isArray(p)&&p.length===3&&Object.hasOwn(poses,p[0])&&
@@ -144,9 +165,10 @@ function writingBoard(){
     renderer.shadowMap.needsUpdate=true;schedule();
   }
   function save(){
-    if(!canEdit||!saveAllowed)return;
-    try{localStorage.setItem(storageKey,JSON.stringify(journal));status.textContent='';}
-    catch{status.textContent='Speichern im Browser fehlgeschlagen. Die Tafel ist nur in dieser Sitzung verfügbar.';}
+    if(!canEdit)return;
+    if(!saveAllowed){unsaved.set(storageKey,journal);return;}
+    try{localStorage.setItem(storageKey,JSON.stringify(journal));unsaved.delete(storageKey);status.textContent='';}
+    catch{unsaved.set(storageKey,journal);status.textContent='Speichern im Browser fehlgeschlagen. Die Tafel ist nur in dieser Sitzung verfügbar.';}
   }
   function commit(){rebuild();save();}
   function add(action){if(!canEdit)return;journal.actions.splice(journal.cursor,Infinity,action);journal.cursor++;commit();}
@@ -262,7 +284,7 @@ function writingBoard(){
   });
   new ResizeObserver(schedule).observe(canvas);
   function refreshStoredBoard(){
-    try{journal=readJournal();}
+    try{journal=unsaved.get(storageKey)??readJournal();}
     catch{
       saveAllowed=false;
       status.textContent='Lokaler Speicher nicht lesbar. Diese Sitzung bleibt im Arbeitsspeicher.';
@@ -283,8 +305,9 @@ function writingBoard(){
     refreshStoredBoard();
     try{
       await navigator.locks.request(storageKey,{signal:controller.signal},()=>{
+        if(controller.signal.aborted)return;
         canEdit=true;
-        if(saveAllowed)status.textContent='';
+        status.textContent=saveAllowed?'':'Diese Tafel ist nur in dieser Sitzung verfügbar.';
         refreshStoredBoard();
         return new Promise(resolve=>controller.signal.addEventListener('abort',resolve,{once:true}));
       });
@@ -300,10 +323,23 @@ function writingBoard(){
   });
   window.addEventListener('pagehide',()=>{canEdit=false;access.abort();});
   window.addEventListener('pageshow',e=>{if(e.persisted)claimBoard();});
+  function switchTemplate(){
+    access.abort();
+    ({choices,poses,storageKey}=animalExercise?animals:group);
+    saveAllowed=!unsaved.has(storageKey);
+    journal={actions:[],cursor:0};
+    direction='a';drag=null;lastPointer=null;
+    mode(inspecting);claimBoard();
+  }
   mode(false);claimBoard();
-  return {fields,camera,renderer,render};
+  return {fields,camera,renderer,render,switchTemplate};
 }
 let board;
+template.onchange=()=>{
+  showTemplate();
+  board?.switchTemplate();
+  history.replaceState(null,'','#'+template.value);
+};
 try{board=writingBoard();}
 catch(error){
   console.error(error);

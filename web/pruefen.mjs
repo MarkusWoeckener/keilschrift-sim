@@ -74,7 +74,10 @@ async function closeBrowser(){
 try{
   await connect();
   if(!release)await call('Emulation.setDeviceMetricsOverride',{width:1740,height:960,deviceScaleFactor:1.25,mobile:false});
-  if(process.argv.includes('--zwei-tabs')){
+  if(process.argv.includes('--vorlagen')){
+    const {checkTemplates}=await import('./vorlagen-test.mjs');
+    await checkTemplates({call,evaluate,ready,url:pathToFileURL(path.resolve(root,'../Keilschrift.html')).href});
+  }else if(process.argv.includes('--zwei-tabs')){
     const {checkTwoTabs}=await import('./zweitab-test.mjs');
     await checkTwoTabs(call,evaluate,pathToFileURL(path.join(root,'index.html')).href+'?uebung=haustiere');
   }else if(release){

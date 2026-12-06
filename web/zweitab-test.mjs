@@ -52,6 +52,18 @@ export async function checkTwoTabs(call, evaluate, url) {
   assert.equal(two.actions[1][0], 'aM');
   await reader.read(`document.querySelector('[data-tool="s"]').click();byId('undo').click();byId('clear').click()`);
   assert.deepEqual(await saved(reader), two);
+  const choose = (tab, value) => tab.read(`byId('template').value='${value}';byId('template').dispatchEvent(new Event('change'))`);
+  await choose(editor, 'n5147');
+  await waitFor(() => isEditor(reader));
+  await waitFor(() => isEditor(editor));
+  assert.equal(await editor.read("byId('count').value"), '0 Keile');
+  await choose(editor, 'haustiere');
+  assert.equal(await editor.read("byId('write').textContent"), 'Nur lesen');
+  assert.deepEqual(await saved(editor), two);
+  // Transfer ownership back before checking takeover after a tab closes.
+  await choose(reader, 'n5147');
+  await waitFor(() => isEditor(editor));
+  await choose(reader, 'haustiere');
   await call('Target.closeTarget', {targetId: editor.targetId});
   await waitFor(() => isEditor(reader));
   assert.equal(await reader.read("byId('count').value"), '2 Keile');

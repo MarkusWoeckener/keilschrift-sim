@@ -1,8 +1,9 @@
 'use strict';
-function openSheepReference(){
+function openSheepReference(reference,photo){
+  const refView=photo.parentElement;
   const {words,signs,occurrences,types}=sheepLesson;
   const directions={a:'waagerecht',s:'senkrecht',d:'Winkelhaken',f:'rechts abwärts',e:'rechts aufwärts'};
-  const el=id=>document.getElementById(id);
+  const el=id=>reference.querySelector('#'+id);
   const svgNode=(tag,attrs={})=>{
     const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
     for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
@@ -12,17 +13,7 @@ function openSheepReference(){
     const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=callback;
     parent.append(b);return b;
   }
-  document.title='Haustiere · UM 29-16-294';
-  el('exerciseLink').href='index.html';el('exerciseLink').textContent='Zur Tafel N5147';
   el('referenceTitle').textContent='Haustiere · UM 29-16-294';
-  el('clay').setAttribute('aria-label','Schreibtafel. A waagerecht, S senkrecht, D Winkelhaken, F rechts abwärts, E rechts aufwärts. Erneut drücken für die nächste Größe. Klick setzt den Abdruck.');
-  const note=document.createElement('p');note.id='variant';note.setAttribute('role','status');
-  el('tools').insertAdjacentElement('afterend',note);
-  const f=button(el('tools'),'F · Rechts abwärts',()=>{});f.dataset.tool='f';
-  f.innerHTML='<kbd>F</kbd>Rechts abwärts ↘';f.setAttribute('aria-pressed','false');
-  const e=button(el('tools'),'E · Rechts aufwärts',()=>{});e.dataset.tool='e';
-  e.innerHTML='<kbd>E</kbd>Rechts aufwärts ↗';e.setAttribute('aria-pressed','false');
-  el('tools').insertAdjacentHTML('afterend','<small>Gleiche Taste erneut drücken, um die Größe zu wechseln.</small>');
   const nav=document.createElement('div');nav.className='lessonNav';
   nav.innerHTML='<div class="choices" id="words" role="group" aria-label="Wörter der Übung"></div><details id="signMenu" open><summary>Einzelzeichen</summary><div class="choices" id="signs" role="group" aria-label="Sechs Einzelzeichen"></div></details>';
   refView.before(nav);
@@ -33,7 +24,7 @@ function openSheepReference(){
   witnesses.append(witnessSummary,witnessChoices);nav.append(witnesses);
   const picture=svgNode('svg',{id:'referenceImage',role:'img',preserveAspectRatio:'xMidYMid meet'});
   photo.replaceWith(picture);
-  const body=el('reference').querySelector('.body');
+  const body=reference.querySelector('.body');
   const controls=document.createElement('div');controls.className='cutControls';
   controls.innerHTML='<label class="toggle"><input id="showCuts" type="checkbox"> Einzelnen Keil hervorheben</label><label id="chooseCut">Keil <select id="cutNumber"></select></label>';
   body.querySelector('.switch').after(controls);

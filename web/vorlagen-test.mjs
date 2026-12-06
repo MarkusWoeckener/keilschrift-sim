@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+
+export async function checkTemplates({call,evaluate,ready,url}){
+  await call('Page.navigate',{url});
+  const loaded=()=>ready('typeof board!=="undefined" && !!board');
+  await loaded();
+  assert.deepEqual(await evaluate("Array.from(byId('template')?.options||[],o=>o.text)"),
+    ['Keilgruppe · N5147','Haustiere · drei Wörter']);
+  const click=id=>evaluate('byId('+JSON.stringify(id)+').click()');
+  const count=()=>evaluate("parseInt(byId('count').value,10)");
+  async function switchTo(key,code){
+    await evaluate("byId('template').focus()");
+    for(const type of ['keyDown','keyUp'])
+      await call('Input.dispatchKeyEvent',{type,key,code:key,windowsVirtualKeyCode:code});
+    await loaded();
+    assert(await evaluate("document.activeElement===byId('template') && window.sameCanvas===byId('clay')"));
+  }
+  async function stamp(){
+    const [x,y]=await evaluate(`(()=>{
+      const canvas=byId('clay');canvas.scrollIntoView({block:'center'});
+      const r=canvas.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];
+    })()`);
+    for(const type of ['mousePressed','mouseReleased'])
+      await call('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1});
+  }
+  await evaluate("window.sameCanvas=byId('clay');true");
+  const animals=await count();
+  await evaluate("document.querySelector('[data-tool=f]').click()");
+  await stamp();await click('undo');
+  await click('showRef');
+  await switchTo('Home',36);
+  assert(await evaluate("byId('reference').hidden && byId('template').value==='n5147'"));
+  assert(await evaluate("document.querySelector('[data-tool=f]').hidden"));
+  await click('showRef');await click('drawing');
+  assert(await evaluate("byId('photo').src.endsWith('/umzeichnung.svg')"));
+  await click('original');
+  assert(await evaluate("byId('photo').src.endsWith('/Original.png')"));
+  const group=await count();
+  await evaluate("document.querySelector('[data-tool=d]').click()");
+  await stamp();await stamp();await click('undo');
+  assert.equal(await count(),group+1);
+  await switchTo('End',35);
+  assert.equal(await count(),animals);
+  await click('redo');assert.equal(await count(),animals+1);
+  await evaluate("byId('words').firstElementChild.click();byId('signs').firstElementChild.click()");
+  assert.equal(await count(),animals+1);
+  await switchTo('Home',36);
+  await call('Page.reload');await loaded();
+  assert.equal(await evaluate("byId('template').value"),'n5147');
+  assert.equal(await count(),group+1);
+  await click('redo');assert.equal(await count(),group+2);
+  await evaluate("window.sameCanvas=byId('clay');true");
+  await switchTo('End',35);
+  assert.equal(await count(),animals+1);
+  await click('undo');assert.equal(await count(),animals);
+  console.log('Vorlagenwechsel per Tastatur, gemeinsame Tafelansicht und beide Schreibverläufe nach Neuladen geprüft.');
+}

@@ -150,7 +150,7 @@ export async function checkSheep({call,evaluate,ready,proof,root,restartAtDouble
     assert(await evaluate("!byId('redo').disabled && !byId('undo').disabled"));
     await button('redo');assert.equal(await fingerprint(),blank);
     await button('undo');assert.equal(await fingerprint(),hash);
-    const selectors=['#write','#inspect','#undo','#redo','#clear','#outline','#in','#showRef',
+    const selectors=['#template','#write','#inspect','#undo','#redo','#clear','#outline','#in','#showRef',
       '[data-tool=a]','[data-tool=s]','[data-tool=d]','[data-tool=f]','[data-tool=e]',
       '#words button','#signs button','#original','#drawing','#refIn'];
     for(const selector of selectors){

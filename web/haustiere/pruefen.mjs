@@ -41,8 +41,8 @@ export async function checkSheep({call,evaluate,ready,proof,root,restartAtDouble
   const baseline=await viewport(),blank=await fingerprint();
   assert.equal(await evaluate("byId('count').value"),'0 Keile');
   if(release){
-    for(const [k,label] of [['a','kurz'],['a','mittel'],['s','kurz'],['s','lang'],
-      ['a','mittel'],['a','lang'],['a','kurz'],['s','lang']]){
+    for(const [k,label] of [['a','lang'],['a','mittel'],['s','lang'],['s','kurz'],
+      ['a','mittel'],['a','kurz'],['a','lang'],['s','kurz']]){
       await key(k);assert((await active()).includes('· '+label+' ('),'Richtung/Größe '+k+' '+label);
     }
     await key('a');await button('in');await evaluate("byId('clay').scrollIntoView({block:'center'});board.render()");

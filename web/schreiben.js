@@ -67,6 +67,10 @@ function writingBoard(){
   for(const [id,t] of Object.entries(sheepLesson.types)){
     (animals.choices[t.key]??=[]).push(id);
     animals.poses[id]=prepareExercisePose(t);
+    if(Object.hasOwn(group.choices,t.key)){
+      group.choices[t.key].push(id);
+      group.poses[id]=animals.poses[id];
+    }
   }
   let {choices,poses,storageKey}=animalExercise?animals:group;
   const canvas=byId('clay'), stage=byId('stage'), status=byId('status');
@@ -221,10 +225,11 @@ function writingBoard(){
     if(activate&&engaged&&direction===value)memory[value]=ids[(ids.indexOf(memory[value])+1)%ids.length];
     direction=value;key=memory[value];engaged=activate;
     document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===direction));
-    if(animalExercise){
-      const t=sheepLesson.types[key];
-      byId('variant').textContent=direction.toUpperCase()+' · '+t.label+' ('+(ids.indexOf(key)+1)+' von '+ids.length+')';
-      if(activate&&canEdit){journal.variants={...memory};save();}
+    const label=sheepLesson.types[key]?.label??'Vorlagengröße';
+    byId('variant').textContent=direction.toUpperCase()+' · '+label+' ('+(ids.indexOf(key)+1)+' von '+ids.length+')';
+    if(activate&&canEdit){
+      journal.variants={...journal.variants,[direction]:key};
+      save();
     }
     paths.forEach(path=>path.setAttribute('d',poses[key].path));schedule();
   }

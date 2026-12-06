@@ -9,12 +9,12 @@
 <div id="workspace">
 <section aria-labelledby="tabletTitle"><div class="head"><h2 id="tabletTitle">Tontafel</h2>
 <div class="switch" aria-label="Tafelansicht" role="group"><button id="write" aria-pressed="true">Schreiben</button><button id="inspect" aria-pressed="false">Streiflicht</button></div></div>
-<div id="stage"><canvas id="clay" tabindex="0" aria-label="Tontafel. Mit A, S und D die Haltung wählen. Linksklick setzt einen Keil. Im Streiflicht mit Ziehen oder Pfeiltasten drehen."></canvas>
+<div id="stage"><canvas id="clay" tabindex="0" aria-label="Tontafel. Mit A, S und D die Haltung wählen. Erneut drücken für die nächste Größe. Linksklick setzt einen Keil. Im Streiflicht mit Ziehen oder Pfeiltasten drehen."></canvas>
 <svg id="preview" aria-hidden="true"><g><path class="dark"/><path class="bright"/></g></svg></div>
 <div class="body"><div id="tools" role="group" aria-label="Griffelhaltung">
 <button data-tool="a" aria-pressed="true"><kbd>A</kbd>Waagerecht</button><button data-tool="s" aria-pressed="false"><kbd>S</kbd>Senkrecht</button><button data-tool="d" aria-pressed="false"><kbd>D</kbd>Winkelhaken</button>
 <button data-tool="f" data-animal hidden aria-pressed="false"><kbd>F</kbd>Rechts abwärts ↘</button><button data-tool="e" data-animal hidden aria-pressed="false"><kbd>E</kbd>Rechts aufwärts ↗</button></div>
-<small data-animal hidden>Gleiche Taste erneut drücken, um die Größe zu wechseln.</small><p id="variant" data-animal hidden role="status"></p>
+<small>Gleiche Haltungstaste erneut drücken oder anklicken, um die Größe zu wechseln.</small><p id="variant" role="status"></p>
 <div class="row settings"><label class="toggle"><input id="outline" type="checkbox" checked>Umrissvorschau</label>
 <div class="zoom"><span>Tafelzoom</span><button id="out" aria-label="Tafel verkleinern">−</button><output id="zoom">100 %</output><button id="in" aria-label="Tafel vergrößern">+</button></div></div>
 <p id="hint">Zum Verschieben Umschalt gedrückt halten und ziehen.</p>

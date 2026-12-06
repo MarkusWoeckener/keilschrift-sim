@@ -86,6 +86,8 @@ export async function checkTemplates({call,evaluate,ready,url}){
   assert.match(await variant(),/A · lang/);
   await switchTo('Home',36);
   assert.equal(await variant(),remembered);
+  await evaluate("document.querySelector('[data-tool=s]').click();document.querySelector('[data-tool=a]').click()");
+  assert.equal(await variant(),remembered,'Nach dem Haltungswechsel bleibt die Größe von A erhalten');
   await evaluate("document.querySelector('[data-tool=d]').click()");
   await click('outline');await stamp(false);
   assert.equal(await count(),group+1);
@@ -99,6 +101,8 @@ export async function checkTemplates({call,evaluate,ready,url}){
   await switchTo('Home',36);
   await call('Page.reload');await loaded();
   assert.equal(await evaluate("byId('template').value"),'n5147');
+  await evaluate("document.querySelector('[data-tool=a]').click()");
+  assert.equal(await variant(),remembered,'Nach dem Neuladen bleibt die Größe von A erhalten');
   assert.equal(await count(),group+1);
   await click('redo');assert.equal(await count(),group+2);
   await evaluate("window.sameCanvas=byId('clay');true");

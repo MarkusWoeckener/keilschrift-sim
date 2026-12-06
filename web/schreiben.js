@@ -37,14 +37,12 @@ if(animalExercise)openSheepReference();
 
 function writingBoard(){
   const step=stempel.step,nx=561,ny=401,hw=(nx-1)*step/2,hh=(ny-1)*step/2;
-  const choices=animalExercise?{a:['aL','aM','aK'],s:['sL','sK'],d:['dK'],f:['fL','fM','fK'],e:['eM']}:{a:['a'],s:['s'],d:['d']};
+  const choices=animalExercise?{}:{a:['a'],s:['s'],d:['d']};
   const poses={};
   if(animalExercise){
     for(const [id,t] of Object.entries(sheepLesson.types)){
-      const hook=t.key==='d',base=hook?winkelhaken:stempel;
-      const sx=t.length/(sheepLesson.pxPerMm*(hook?1.225:4.325));
-      const sy=t.width/(sheepLesson.pxPerMm*(hook?1.6:1.55));
-      poses[id]=preparePose(base,-t.angle,hook?0:-1.85,sx,sy,sy);
+      (choices[t.key]??=[]).push(id);
+      poses[id]=prepareExercisePose(t);
     }
   }else{
     poses.a=preparePose(stempel,-3.2,-1.85);poses.s=preparePose(stempel,-93.2,-1.85);
@@ -108,19 +106,18 @@ function writingBoard(){
 
   const fields=new Int16Array(nx*ny),rims=new Int16Array(nx*ny),caps=new Int16Array(nx*ny);
   const storageKey=animalExercise?'um-29-16-294-schreiben-v1':'n5147-schreiben-v1';
-  let journal={actions:[],cursor:0},saveAllowed=true;
+  let journal={actions:[],cursor:0},saveAllowed=true,canEdit=false;
   function validAction(p){
     return p===null||(Array.isArray(p)&&p.length===3&&Object.hasOwn(poses,p[0])&&
       Number.isInteger(p[1])&&Number.isInteger(p[2])&&p[1]>=0&&p[1]<nx&&p[2]>=0&&p[2]<ny);
   }
-  try{
+  function readJournal(){
     const saved=localStorage.getItem(storageKey);
-    if(saved!==null){
-      const data=JSON.parse(saved);
-      if(!data||!Array.isArray(data.actions)||!data.actions.every(validAction)||!Number.isInteger(data.cursor)||data.cursor<0||data.cursor>data.actions.length)throw Error();
-      journal=data;
-    }
-  }catch{saveAllowed=false;status.textContent='Lokaler Speicher nicht lesbar. Diese Sitzung bleibt im Arbeitsspeicher.';}
+    if(saved===null)return {actions:[],cursor:0};
+    const data=JSON.parse(saved);
+    if(!data||!Array.isArray(data.actions)||!data.actions.every(validAction)||!Number.isInteger(data.cursor)||data.cursor<0||data.cursor>data.actions.length)throw Error();
+    return data;
+  }
   function stamp([key,cx,cy]){
     const p=poses[key];
     for(let j=0;j<p.z.length;j++){
@@ -142,24 +139,23 @@ function writingBoard(){
     sides.computeVertexNormals();geometry.computeVertexNormals();geometry.computeBoundingSphere();
     const count=Math.max(0,journal.cursor-start);
     byId('count').value=count+(count===1?' Keil':' Keile');
-    byId('clear').disabled=count===0;byId('undo').disabled=!journal.cursor;byId('redo').disabled=journal.cursor===journal.actions.length;
+    byId('write').textContent=canEdit?'Schreiben':'Nur lesen';
+    byId('clear').disabled=!canEdit||count===0;byId('undo').disabled=!canEdit||!journal.cursor;byId('redo').disabled=!canEdit||journal.cursor===journal.actions.length;
     renderer.shadowMap.needsUpdate=true;schedule();
   }
   function save(){
-    if(!saveAllowed)return;
+    if(!canEdit||!saveAllowed)return;
     try{localStorage.setItem(storageKey,JSON.stringify(journal));status.textContent='';}
     catch{status.textContent='Speichern im Browser fehlgeschlagen. Die Tafel ist nur in dieser Sitzung verfügbar.';}
   }
   function commit(){rebuild();save();}
-  function add(action){journal.actions.splice(journal.cursor,Infinity,action);journal.cursor++;commit();}
+  function add(action){if(!canEdit)return;journal.actions.splice(journal.cursor,Infinity,action);journal.cursor++;commit();}
   byId('clear').onclick=()=>add(null);
-  byId('undo').onclick=()=>{if(journal.cursor){journal.cursor--;commit();}};
-  byId('redo').onclick=()=>{if(journal.cursor<journal.actions.length){journal.cursor++;commit();}};
+  byId('undo').onclick=()=>{if(canEdit&&journal.cursor){journal.cursor--;commit();}};
+  byId('redo').onclick=()=>{if(canEdit&&journal.cursor<journal.actions.length){journal.cursor++;commit();}};
 
   const memory={};
-  for(const [direction,ids] of Object.entries(choices))
-    memory[direction]=ids.includes(journal.variants?.[direction])?journal.variants[direction]:ids[0];
-  let direction='a',key=memory.a,engaged=false,inspecting=false,zoom=1,yaw=0,tilt=.62,panX=0,panY=0;
+  let direction='a',key,engaged=false,inspecting=false,zoom=1,yaw=0,tilt=.62,panX=0,panY=0;
   let hover=null,lastPointer=null,drag=null,frame=0;
   const marker=byId('preview').querySelector('g'),paths=marker.querySelectorAll('path');
   const plane=new THREE.Plane(new THREE.Vector3(0,0,1),0),ray=new THREE.Raycaster();
@@ -185,7 +181,7 @@ function writingBoard(){
     const ratio=renderer.getPixelRatio();
     if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setSize(w,h,false);
     cameraForSize();
-    hover=lastPointer&&!inspecting&&!drag?hit(...lastPointer):null;
+    hover=canEdit&&lastPointer&&!inspecting&&!drag?hit(...lastPointer):null;
     reed.visible=!!hover;
     marker.style.display=hover&&byId('outline').checked?'':'none';
     if(hover){
@@ -206,7 +202,7 @@ function writingBoard(){
     if(animalExercise){
       const t=sheepLesson.types[key];
       byId('variant').textContent=direction.toUpperCase()+' · '+t.label+' ('+(ids.indexOf(key)+1)+' von '+ids.length+')';
-      if(activate){journal.variants={...memory};save();}
+      if(activate&&canEdit){journal.variants={...memory};save();}
     }
     paths.forEach(path=>path.setAttribute('d',poses[key].path));schedule();
   }
@@ -225,7 +221,7 @@ function writingBoard(){
   document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>selectKey(b.dataset.tool));
   zoomControl('out','in','zoom',value=>{zoom=value;if(value===1){panX=0;panY=0;}cameraForSize();schedule();});
   canvas.onpointerdown=e=>{
-    if(drag||e.button!==0)return;
+    if(drag||e.button!==0||(!canEdit&&!inspecting&&!e.shiftKey))return;
     canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,pan:e.shiftKey,check:inspecting};
     lastPointer=[e.clientX,e.clientY];schedule();
@@ -265,7 +261,46 @@ function writingBoard(){
     }
   });
   new ResizeObserver(schedule).observe(canvas);
-  selectKey('a',false);mode(false);rebuild();
+  function refreshStoredBoard(){
+    try{journal=readJournal();}
+    catch{
+      saveAllowed=false;
+      status.textContent='Lokaler Speicher nicht lesbar. Diese Sitzung bleibt im Arbeitsspeicher.';
+    }
+    for(const [pose,ids] of Object.entries(choices))
+      memory[pose]=ids.includes(journal.variants?.[pose])?journal.variants[pose]:ids[0];
+    selectKey(direction,false);
+    rebuild();
+  }
+  // Keep localStorage writes synchronous while reserving this journal for a single editor.
+  // Edge releases the Web Lock when a tab closes or its renderer terminates.
+  let access;
+  async function claimBoard(){
+    const controller=new AbortController();
+    access=controller;
+    canEdit=false;
+    status.textContent='Warte auf Schreibzugriff. Ist diese Tafel in einem anderen Tab geöffnet, schließe ihn, um hier weiterzuschreiben.';
+    refreshStoredBoard();
+    try{
+      await navigator.locks.request(storageKey,{signal:controller.signal},()=>{
+        canEdit=true;
+        if(saveAllowed)status.textContent='';
+        refreshStoredBoard();
+        return new Promise(resolve=>controller.signal.addEventListener('abort',resolve,{once:true}));
+      });
+    }catch{
+      if(controller.signal.aborted)return;
+      canEdit=true;saveAllowed=false;
+      status.textContent='Sicherer Schreibzugriff ist im Browser nicht verfügbar. Diese Sitzung bleibt im Arbeitsspeicher.';
+      rebuild();
+    }
+  }
+  window.addEventListener('storage',e=>{
+    if(!canEdit&&(e.key===storageKey||e.key===null))refreshStoredBoard();
+  });
+  window.addEventListener('pagehide',()=>{canEdit=false;access.abort();});
+  window.addEventListener('pageshow',e=>{if(e.persisted)claimBoard();});
+  mode(false);claimBoard();
   return {fields,camera,renderer,render};
 }
 let board;

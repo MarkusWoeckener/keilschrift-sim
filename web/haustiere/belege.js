@@ -52,7 +52,7 @@ const sheepLesson=(()=>{
   const words=[
     {line:2,text:'udu ad₄',meaning:'Lahmes Schaf',box:[125,247,1025,210],ids:['u2','ad']},
     {line:3,text:'udu ku₅-ku₅-ra₂',meaning:'Schaf mit verkürzten Gliedmaßen',box:[125,391,1020,222],ids:['u3','k1','k2','ra']},
-    {line:4,text:'udu ri-ri-ga',meaning:'Verendetes Schaf',box:[125,554,990,225],ids:['u4','ri1','ri2','ga']}
+    {line:4,text:'udu ri-ri-ga',meaning:'Verendetes Schaf',box:[125,546,990,233],ids:['u4','ri1','ri2','ga']}
   ];
   const signs={'udu':['u2','u3','u4'],'ad₄':['ad'],'ku₅':['k1','k2'],'ra₂':['ra'],'ri':['ri1','ri2'],'ga':['ga']};
   // The on-screen row occupies about 12 of the tablet's 14 model millimetres.

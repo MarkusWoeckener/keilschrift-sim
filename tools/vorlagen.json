@@ -1,0 +1,18 @@
+{
+  "P228735": {
+    "size": [3216, 6288],
+    "crops": { "web/haustiere/zeilen.png": [1025, 1105, 2095, 1715] }
+  },
+  "P228774": {
+    "size": [4598, 9443],
+    "crops": { "web/haustiere/parallel.png": [880, 3330, 1760, 3840] }
+  },
+  "P230128": {
+    "size": [2767, 4202],
+    "crops": {
+      "referenzen/N5147-Rueckseite.png": [806, 2870, 1975, 4140],
+      "referenzen/N5147-Keilgruppe.png": [1085, 3402, 1490, 3880],
+      "gruppe/Original.png": [1117, 3485, 1450, 3712]
+    }
+  }
+}

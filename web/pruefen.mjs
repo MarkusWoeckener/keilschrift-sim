@@ -6,7 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=path.dirname(fileURLToPath(import.meta.url));
-const proof=path.join(root,'nachweis');
+const release=process.argv.includes('--release');
+const proof=release?await fs.mkdtemp(path.join(os.tmpdir(),'keilschrift-abnahme-')):path.join(root,'nachweis');
 await fs.mkdir(proof,{recursive:true});
 const temp=await fs.mkdtemp(path.join(os.tmpdir(),'n5147-web-'));
 const runner=path.join(os.homedir(),'.codex','skills','lokalstudio','scripts');
@@ -14,6 +15,7 @@ const edge=path.join(process.env['ProgramFiles(x86)'],'Microsoft','Edge','Applic
 const helper='import sys;from pathlib import Path;sys.path.insert(0,sys.argv[1]);from private_desktop import run;sys.exit(run(Path(sys.argv[2]),sys.argv[3:],Path.cwd()))';
 const headless=['-c',helper,runner,edge,'--headless','--no-first-run','--disable-extensions',
   '--disable-background-networking','--disable-sync','--use-angle=swiftshader','--enable-unsafe-swiftshader',
+  ...(release?['--window-size=1600,1000','--force-device-scale-factor=1']:[]),
   '--user-data-dir='+temp];
 const start=()=>spawn('python',[...headless,'--remote-debugging-port=0','--remote-debugging-address=127.0.0.1','about:blank'],
   {windowsHide:true,stdio:['ignore','ignore','inherit']});
@@ -21,24 +23,30 @@ let child=start();
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 let ws;
 const pending=new Map();let seq=0;
-async function evaluate(expression){
-  const v=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
+async function evaluate(expression,sessionId){
+  const v=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true},sessionId);
   if(v.exceptionDetails)throw Error(v.exceptionDetails.exception?.description||JSON.stringify(v.exceptionDetails));
   return v.result.value;
 }
-function call(method,params={}){
+function call(method,params={},sessionId){
   const id=++seq;
   return new Promise((resolve,reject)=>{
     const timeout=setTimeout(()=>{pending.delete(id);reject(Error(method+' timed out'));},60000);
     pending.set(id,{resolve:v=>{clearTimeout(timeout);resolve(v)},reject});
-    ws.send(JSON.stringify({id,method,params}));
+    ws.send(JSON.stringify({id,method,params,sessionId}));
   });
 }
 async function ready(condition='typeof boards!=="undefined" && boards.length===2'){
   for(let i=0;i<100;i++){
-    if(await evaluate('('+condition+') && document.readyState==="complete"'))return;
-    const status=await evaluate('document.querySelector("#status")?.textContent');
-    if(status)throw Error(status);
+    const state=await evaluate(`({
+      ready:(${condition}) && document.readyState==="complete",
+      waiting:document.querySelector('#write')?.textContent==='Nur lesen',
+      status:document.querySelector('#status')?.textContent
+    })`);
+    if(!state.waiting){
+      if(state.ready)return;
+      if(state.status)throw Error(state.status);
+    }
     await delay(150);
   }
   throw Error('WebGL-Ansicht konnte nicht geladen werden.');
@@ -65,8 +73,25 @@ async function closeBrowser(){
 }
 try{
   await connect();
-  await call('Emulation.setDeviceMetricsOverride',{width:1740,height:960,deviceScaleFactor:1.25,mobile:false});
-  if(process.argv.includes('--haustiere')){
+  if(!release)await call('Emulation.setDeviceMetricsOverride',{width:1740,height:960,deviceScaleFactor:1.25,mobile:false});
+  if(process.argv.includes('--zwei-tabs')){
+    const {checkTwoTabs}=await import('./zweitab-test.mjs');
+    await checkTwoTabs(call,evaluate,pathToFileURL(path.join(root,'index.html')).href+'?uebung=haustiere');
+  }else if(release){
+    const restartAtDoubleZoom=async()=>{
+      await closeBrowser();
+      await fs.rm(path.join(temp,'DevToolsActivePort'),{force:true});
+      const file=path.join(temp,'Default','Preferences');
+      const prefs=JSON.parse(await fs.readFile(file,'utf8'));
+      prefs.partition??={};
+      prefs.partition.default_zoom_level={x:Math.log(2)/Math.log(1.2)};
+      await fs.writeFile(file,JSON.stringify(prefs));
+      child=start();await connect();
+    };
+    const {checkSheep}=await import('./haustiere/pruefen.mjs');
+    console.log('Abnahmebilder (lokal): '+proof);
+    await checkSheep({call,evaluate,ready,proof,root,restartAtDoubleZoom});
+  }else if(process.argv.includes('--haustiere')){
     const {checkSheep}=await import('./haustiere/pruefen.mjs');
     await checkSheep({call,evaluate,ready,proof,root});
   }else if(process.argv.includes('--schreiben')){

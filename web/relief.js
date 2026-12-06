@@ -20,6 +20,15 @@ function makeCeiling(profile, stamp) {
     Math.max(z,Math.round(Math.max(0,d[i]-.5)*stamp.step/stamp.unit))));
 }
 
+// The reference dimensions are the visible length and head width of the base profiles in mm.
+function prepareExercisePose(type) {
+  const hook = type.key === 'd';
+  const lengthScale = type.length / (sheepLesson.pxPerMm * (hook ? 1.225 : 4.325));
+  const breadthScale = type.width / (sheepLesson.pxPerMm * (hook ? 1.6 : 1.55));
+  return preparePose(hook ? winkelhaken : stempel, -type.angle, hook ? 0 : -1.85,
+    lengthScale, breadthScale, breadthScale);
+}
+
 // Resample once around the reed tip. Placement and preview then use the same cells.
 function preparePose(stamp, angle, tipX, lengthScale=1, breadthScale=1, depthScale=1) {
   const profile=new Int16Array(Uint8Array.from(atob(stamp.samples),c=>c.charCodeAt(0)).buffer);
@@ -47,7 +56,7 @@ function preparePose(stamp, angle, tipX, lengthScale=1, breadthScale=1, depthSca
       // No rim in either approved profile rises 0.25 mm above the tablet.
       if(z===0 && limit*stamp.unit>=.25)continue;
       offsets.push(dx,dy);heights.push(z);ceilings.push(limit);
-      if(z*stamp.unit<-.02){lo=Math.min(lo,dx);hi=Math.max(hi,dx);}
+      if(z*stamp.unit<-.02*depthScale){lo=Math.min(lo,dx);hi=Math.max(hi,dx);}
     }
     if(lo<=hi){west.push([lo*step,-(row+bottom)*step]);east.push([hi*step,-(row+bottom)*step]);}
   }

@@ -27,7 +27,10 @@ function openSheepReference(){
   nav.innerHTML='<div class="choices" id="words" role="group" aria-label="Wörter der Übung"></div><details id="signMenu" open><summary>Einzelzeichen</summary><div class="choices" id="signs" role="group" aria-label="Sechs Einzelzeichen"></div></details>';
   refView.before(nav);
   const title=document.createElement('h3');title.id='entry';nav.append(title);
-  const witnesses=document.createElement('div');witnesses.className='choices';nav.append(witnesses);
+  const witnesses=document.createElement('details');
+  const witnessSummary=document.createElement('summary');witnessSummary.textContent='Weitere Belege';
+  const witnessChoices=document.createElement('div');witnessChoices.className='choices';
+  witnesses.append(witnessSummary,witnessChoices);nav.append(witnesses);
   const picture=svgNode('svg',{id:'referenceImage',role:'img',preserveAspectRatio:'xMidYMid meet'});
   photo.replaceWith(picture);
   const body=el('reference').querySelector('.body');
@@ -47,8 +50,16 @@ function openSheepReference(){
     line=newLine;sign=newSign;witness=newWitness;focusCut=0;
     update();refView.scrollTo((refView.scrollWidth-refView.clientWidth)/2,(refView.scrollHeight-refView.clientHeight)/2);
   }
-  for(const w of words)wordButtons.set(w.line,button(el('words'),'Z'+w.line+' · '+w.text,()=>switchEntry(w.line,null)));
-  for(const name of Object.keys(signs))signButtons.set(name,button(el('signs'),name,()=>switchEntry(line,name)));
+  for(const w of words){
+    const b=button(el('words'),'Zeile '+w.line+' · '+w.text,()=>switchEntry(w.line,null));
+    const gloss=document.createElement('small');gloss.textContent=w.meaning;b.append(gloss);
+    wordButtons.set(w.line,b);
+  }
+  for(const name of Object.keys(signs))signButtons.set(name,button(el('signs'),name,()=>{
+    draw=true;
+    witnesses.open=false;
+    switchEntry(line,name);
+  }));
   el('original').onclick=()=>{draw=false;update();};
   el('drawing').onclick=()=>{draw=true;update();};
   el('showCuts').onchange=()=>{focusCut=0;update();};
@@ -60,15 +71,21 @@ function openSheepReference(){
     const w=words.find(item=>item.line===line);
     for(const [n,b] of wordButtons)b.setAttribute('aria-pressed',!sign&&n===line);
     for(const [n,b] of signButtons)b.setAttribute('aria-pressed',n===sign);
-    el('entry').textContent=sign?sign+' · Zeile '+occurrences[signs[sign][witness]].line:w.text+' · '+w.meaning;
-    witnesses.replaceChildren();
-    if(sign&&signs[sign].length>1){
-      const label=document.createElement('span');label.textContent='Weitere Belege';witnesses.append(label);
-      for(const [i,id] of signs[sign].entries()){
-        const b=button(witnesses,(i===0?'Hauptbeleg':'Beleg '+(i+1))+' · Z'+occurrences[id].line,()=>switchEntry(line,sign,i));
-        b.setAttribute('aria-pressed',i===witness);
+    const witnessLabel=id=>{
+      const word=words.find(item=>item.line===occurrences[id].line);
+      return 'Zeile '+word.line+' · Zeichen '+(word.ids.indexOf(id)+1);
+    };
+    el('entry').textContent=sign?sign+' · '+witnessLabel(signs[sign][witness]):w.text+' · '+w.meaning;
+    refView.classList.toggle('singleSign',Boolean(sign));
+    // Keep the current button in the DOM while its witness is being compared by keyboard.
+    if(witnessChoices.dataset.sign!==(sign||'')){
+      witnessChoices.dataset.sign=sign||'';witnessChoices.replaceChildren();
+      witnesses.hidden=!sign||signs[sign].length<2;
+      if(!witnesses.hidden)for(const [i,id] of signs[sign].entries()){
+        button(witnessChoices,(i===0?'Hauptbeleg':'Beleg '+(i+1))+' · '+witnessLabel(id),()=>switchEntry(line,sign,i));
       }
     }
+    [...witnessChoices.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===witness));
     el('original').setAttribute('aria-pressed',!draw);el('drawing').setAttribute('aria-pressed',draw);
     controls.hidden=!draw;el('chooseCut').hidden=!el('showCuts').checked;
     const select=el('cutNumber');select.replaceChildren();
@@ -89,6 +106,7 @@ function openSheepReference(){
     if(!draw){g.append(svgNode('image',{href:'haustiere/zeilen.png',x:100,y:200,width:1070,height:610}));return;}
     g.append(svgNode('rect',{x,y,width:w,height:h,fill:'#fffbee'}));
     const highlight=el('showCuts').checked;
+    let selected;
     for(const [i,{id,cut}] of strokes().entries()){
       const active=highlight&&i===focusCut;
       const p=cut.points, node=svgNode('g');
@@ -111,7 +129,9 @@ function openSheepReference(){
       }
       if(highlight)node.onclick=()=>{focusCut=i;el('cutNumber').selectedIndex=i;paint();};
       g.append(node);
+      if(active)selected=node;
     }
+    if(selected)g.append(selected);
   }
   update();
   const referencePhoto=new Image();

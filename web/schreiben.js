@@ -37,14 +37,12 @@ if(animalExercise)openSheepReference();
 
 function writingBoard(){
   const step=stempel.step,nx=561,ny=401,hw=(nx-1)*step/2,hh=(ny-1)*step/2;
-  const choices=animalExercise?{a:['aL','aM','aK'],s:['sL','sK'],d:['dK'],f:['fL','fM','fK'],e:['eM']}:{a:['a'],s:['s'],d:['d']};
+  const choices=animalExercise?{}:{a:['a'],s:['s'],d:['d']};
   const poses={};
   if(animalExercise){
     for(const [id,t] of Object.entries(sheepLesson.types)){
-      const hook=t.key==='d',base=hook?winkelhaken:stempel;
-      const sx=t.length/(sheepLesson.pxPerMm*(hook?1.225:4.325));
-      const sy=t.width/(sheepLesson.pxPerMm*(hook?1.6:1.55));
-      poses[id]=preparePose(base,-t.angle,hook?0:-1.85,sx,sy,sy);
+      (choices[t.key]??=[]).push(id);
+      poses[id]=prepareExercisePose(t);
     }
   }else{
     poses.a=preparePose(stempel,-3.2,-1.85);poses.s=preparePose(stempel,-93.2,-1.85);

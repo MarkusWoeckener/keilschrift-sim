@@ -6,3 +6,8 @@ button kbd{font:700 .92em ui-monospace,monospace;border:1px solid currentColor;b
 @media(max-width:900px){#workspace{grid-template-columns:minmax(0,1fr) minmax(0,.78fr)}.head{align-items:flex-start}.head,.body{padding:.7rem}.switch button{font-size:.95em}}
 @media(max-width:720px){#workspace{grid-template-columns:1fr}canvas{height:clamp(260px,45vh,500px)}main{padding:10px}.intro{margin:.7rem 0}.head{min-height:0}}
 .lessonNav{padding:0 1rem .5rem}.choices,.cutControls{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}.lessonNav details{margin:.55rem 0}.lessonNav summary{cursor:pointer;font-weight:600;padding:.3rem 0}.lessonNav h3{margin:.45rem 0 0;font-size:1.2rem}.choices:empty{display:none}.choices button{font-size:.94rem}.refScroll:has(#referenceImage){aspect-ratio:2.6;background:#e8ddcb}.refScroll #referenceImage{display:block;width:100%;aspect-ratio:2.6}.cutControls select{font:inherit;max-width:100%;min-height:44px}#variant{font-weight:700;color:#173f32}
+#words small{display:block;font-size:.9em;font-weight:400}
+.lessonNav summary{min-height:44px}
+.lessonNav summary:focus-visible,.cutControls select:focus-visible{outline:4px solid #0966a0;outline-offset:-4px}
+.refScroll.singleSign:has(#referenceImage),.refScroll.singleSign #referenceImage{aspect-ratio:1.55}
+#chooseCut{max-width:100%}

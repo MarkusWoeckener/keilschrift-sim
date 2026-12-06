@@ -27,6 +27,39 @@ export async function checkTemplates({call,evaluate,ready,url}){
       await call('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1});
   }
   const variant=()=>evaluate("byId('variant').innerText");
+  async function waitFor(condition,message){
+    for(let i=0;i<40;i++){if(await evaluate(condition))return;await new Promise(r=>setTimeout(r,100));}
+    assert.fail(message);
+  }
+  // Vorlagenbild: ohne lokales Foto nur die Umzeichnung mit Hinweis, sonst beide Ansichten.
+  // Der Wechsel lässt Tafel und Schreibverlauf unberührt.
+  async function checkPicture(photoFile,shownExpression){
+    const shown=()=>evaluate(shownExpression);
+    const installed=await evaluate(`new Promise(done=>{const image=new Image();
+      image.onload=()=>done(true);image.onerror=()=>done(false);image.src=${JSON.stringify(photoFile)};})`);
+    const tablet=()=>evaluate(`JSON.stringify([byId('count').value,byId('undo').disabled,byId('redo').disabled,
+      board.fields.reduce((area,height)=>area+(height<0),0)])`);
+    const before=await tablet();
+    const pressed=async view=>assert.deepEqual(
+      await evaluate("['original','drawing'].map(id=>byId(id).getAttribute('aria-pressed'))"),
+      view==='original'?['true','false']:['false','true']);
+    if(installed){
+      assert(await evaluate("byId('photoHint').hidden && !byId('original').disabled"));
+      for(const view of ['drawing','original','drawing','original']){
+        await click(view);assert.equal(await shown(),view);await pressed(view);
+      }
+    }else{
+      await waitFor("byId('original').disabled",'Ohne Foto ist „Originalfoto“ deaktiviert');
+      assert.equal(await shown(),'drawing');await pressed('drawing');
+      assert(await evaluate("!byId('photoHint').hidden && byId('photoHint').innerText.includes('tools\\\\Vorlagen.ps1')"),
+        'Lesbarer Hinweis auf die lokale Fotoeinrichtung');
+      await click('original');assert.equal(await shown(),'drawing');await pressed('drawing');
+    }
+    assert.equal(await tablet(),before,'Der Ansichtswechsel erhält Tafel und Schreibverlauf');
+    console.log(photoFile+': '+(installed?'Foto eingerichtet, beide Ansichten wählbar.':'Foto fehlt, Umzeichnung mit Hinweis.'));
+  }
+  const groupPicture="byId('photo').src.endsWith('/umzeichnung.svg')?'drawing':byId('photo').src.endsWith('/Original.png')?'original':byId('photo').src";
+  const animalPicture="byId('referenceImage').querySelector('image')?'original':'drawing'";
   async function checkButtonCycle(tool,labels){
     for(const [index,label] of [...labels,labels[0]].entries()){
       await evaluate(`document.querySelector('[data-tool=${tool}]').click()`);
@@ -40,14 +73,13 @@ export async function checkTemplates({call,evaluate,ready,url}){
   await checkButtonCycle('s',['lang','kurz']);
   await evaluate("document.querySelector('[data-tool=f]').click()");
   await stamp();await click('undo');
+  await checkPicture('haustiere/zeilen.png',animalPicture);
   await click('showRef');
   await switchTo('Home',36);
   assert(await evaluate("byId('reference').hidden && byId('template').value==='n5147'"));
   assert(await evaluate("document.querySelector('[data-tool=f]').hidden"));
-  await click('showRef');await click('drawing');
-  assert(await evaluate("byId('photo').src.endsWith('/umzeichnung.svg')"));
-  await click('original');
-  assert(await evaluate("byId('photo').src.endsWith('/Original.png')"));
+  await click('showRef');
+  await checkPicture('../gruppe/Original.png',groupPicture);
   const group=await count();
   await checkButtonCycle('s',['Vorlagengröße','lang','kurz']);
   await checkButtonCycle('d',['Vorlagengröße','kompakt']);
@@ -104,6 +136,7 @@ export async function checkTemplates({call,evaluate,ready,url}){
   await evaluate("document.querySelector('[data-tool=a]').click()");
   assert.equal(await variant(),remembered,'Nach dem Neuladen bleibt die Größe von A erhalten');
   assert.equal(await count(),group+1);
+  await checkPicture('../gruppe/Original.png',groupPicture);
   await click('redo');assert.equal(await count(),group+2);
   await evaluate("window.sameCanvas=byId('clay');true");
   await switchTo('End',35);

@@ -31,7 +31,8 @@ function openSheepReference(reference,photo){
   body.querySelector('a').href='https://cdli.earth/artifacts/228735/reader/126063';
   body.querySelector('a').textContent='Originalfoto und Umschrift · CDLI / Penn Museum';
   body.insertAdjacentHTML('beforeend',' · <a href="haustiere/Auswertung.html">Befund und Stempelmaße</a>');
-  let line=3,sign=null,witness=0,draw=false,focusCut=0;
+  let line=3,sign=null,witness=0,focusCut=0,view,views;
+  const drawn=()=>view==='drawing';
   const wordButtons=new Map(),signButtons=new Map();
   function entry(){
     const word=words.find(item=>item.line===line);
@@ -47,12 +48,10 @@ function openSheepReference(reference,photo){
     wordButtons.set(w.line,b);
   }
   for(const name of Object.keys(signs))signButtons.set(name,button(el('signs'),name,()=>{
-    draw=true;
+    views.choose('drawing');
     witnesses.open=false;
     switchEntry(line,name);
   }));
-  el('original').onclick=()=>{draw=false;update();};
-  el('drawing').onclick=()=>{draw=true;update();};
   el('showCuts').onchange=()=>{focusCut=0;update();};
   el('cutNumber').onchange=()=>{focusCut=el('cutNumber').selectedIndex;paint();};
   function strokes(){
@@ -77,24 +76,22 @@ function openSheepReference(reference,photo){
       }
     }
     [...witnessChoices.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===witness));
-    el('original').setAttribute('aria-pressed',!draw);el('drawing').setAttribute('aria-pressed',draw);
-    controls.hidden=!draw;el('chooseCut').hidden=!el('showCuts').checked;
+    controls.hidden=!drawn();el('chooseCut').hidden=!el('showCuts').checked;
     const select=el('cutNumber');select.replaceChildren();
     for(const [i,{id,cut}] of strokes().entries()){
       const t=types[cut.type];select.add(new Option((i+1)+' · '+occurrences[id].sign+' · '+directions[t.key]+' '+t.label,i));
     }
     select.selectedIndex=focusCut;
-    el('caption').textContent=draw?'Umzeichnung nach dem Foto. Gestrichelt sind verdeckte oder unsichere Konturen.':'Foto der Vorderseite © Penn Museum. Nachbarzeilen können in den Ausschnitt hineinragen.';
-    if(el('original').disabled)el('caption').textContent+=' Für das lokale Originalfoto siehe README, Abschnitt „Originalfotos lokal ergänzen“.';
+    el('caption').textContent=drawn()?'Umzeichnung nach dem Foto. Gestrichelt sind verdeckte oder unsichere Konturen.':'Foto der Vorderseite © Penn Museum. Nachbarzeilen können in den Ausschnitt hineinragen.';
     paint();
   }
   function paint(){
     const box=entry().box,[x,y,w,h]=box;
     picture.replaceChildren();picture.setAttribute('viewBox',box.join(' '));
-    picture.setAttribute('aria-label',(draw?'Umzeichnung':'Originalfoto')+' · '+el('entry').textContent);
+    picture.setAttribute('aria-label',(drawn()?'Umzeichnung':'Originalfoto')+' · '+el('entry').textContent);
     const defs=svgNode('defs'),clip=svgNode('clipPath',{id:'sampleCrop'});clip.append(svgNode('rect',{x,y,width:w,height:h}));defs.append(clip);
     const g=svgNode('g',{'clip-path':'url(#sampleCrop)'});picture.append(defs,g);
-    if(!draw){g.append(svgNode('image',{href:'haustiere/zeilen.png',x:100,y:200,width:1070,height:610}));return;}
+    if(!drawn()){g.append(svgNode('image',{href:'haustiere/zeilen.png',x:100,y:200,width:1070,height:610}));return;}
     g.append(svgNode('rect',{x,y,width:w,height:h,fill:'#fffbee'}));
     const highlight=el('showCuts').checked;
     let selected;
@@ -124,12 +121,5 @@ function openSheepReference(reference,photo){
     }
     if(selected)g.append(selected);
   }
-  update();
-  const referencePhoto=new Image();
-  referencePhoto.onerror=()=>{
-    el('original').disabled=true;
-    draw=true;
-    update();
-  };
-  referencePhoto.src='haustiere/zeilen.png';
+  views=bindPictureChoice(reference,'haustiere/zeilen.png',shown=>{view=shown;update();});
 }

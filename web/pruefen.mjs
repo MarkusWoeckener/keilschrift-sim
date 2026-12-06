@@ -23,17 +23,17 @@ let child=start();
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 let ws;
 const pending=new Map();let seq=0;
-async function evaluate(expression){
-  const v=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
+async function evaluate(expression,sessionId){
+  const v=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true},sessionId);
   if(v.exceptionDetails)throw Error(v.exceptionDetails.exception?.description||JSON.stringify(v.exceptionDetails));
   return v.result.value;
 }
-function call(method,params={}){
+function call(method,params={},sessionId){
   const id=++seq;
   return new Promise((resolve,reject)=>{
     const timeout=setTimeout(()=>{pending.delete(id);reject(Error(method+' timed out'));},60000);
     pending.set(id,{resolve:v=>{clearTimeout(timeout);resolve(v)},reject});
-    ws.send(JSON.stringify({id,method,params}));
+    ws.send(JSON.stringify({id,method,params,sessionId}));
   });
 }
 async function ready(condition='typeof boards!=="undefined" && boards.length===2'){
@@ -68,7 +68,10 @@ async function closeBrowser(){
 try{
   await connect();
   if(!release)await call('Emulation.setDeviceMetricsOverride',{width:1740,height:960,deviceScaleFactor:1.25,mobile:false});
-  if(release){
+  if(process.argv.includes('--zwei-tabs')){
+    const {checkTwoTabs}=await import('./zweitab-test.mjs');
+    await checkTwoTabs(call,evaluate,pathToFileURL(path.join(root,'index.html')).href+'?uebung=haustiere');
+  }else if(release){
     const restartAtDoubleZoom=async()=>{
       await closeBrowser();
       await fs.rm(path.join(temp,'DevToolsActivePort'),{force:true});

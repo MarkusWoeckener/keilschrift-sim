@@ -11,24 +11,24 @@ function stylusSelection(types,templateSizes){
   }
   const memory={};
   let direction='a',engaged=false;
-  const has=value=>Object.hasOwn(choices,value);
+  const has=pose=>Object.hasOwn(choices,pose);
   const selection={
     choices,
     has,
     get direction(){return direction;},
     get key(){return memory[direction];},
     // Erneutes Wählen der aktiven Haltung schaltet zur nächstkleineren Größe, nach der kleinsten zum Anfang.
-    choose(value){
-      if(!has(value))throw Error('Unbekannte Griffelhaltung: '+value);
-      const ids=choices[value];
-      if(engaged&&direction===value)memory[value]=ids[(ids.indexOf(memory[value])+1)%ids.length];
-      direction=value;engaged=true;
+    choose(pose){
+      if(!has(pose))throw Error('Unbekannte Griffelhaltung: '+pose);
+      const ids=choices[pose];
+      if(engaged&&direction===pose)memory[pose]=ids[(ids.indexOf(memory[pose])+1)%ids.length];
+      direction=pose;engaged=true;
     },
     // Gemerkte Größen aus dem Schreibverlauf laden. Der nächste Druck wählt nur die Haltung.
-    restore(saved,value=direction){
+    restore(saved,active=direction){
       for(const [pose,ids] of Object.entries(choices))
         memory[pose]=ids.includes(saved?.[pose])?saved[pose]:ids[0];
-      direction=has(value)?value:'a';engaged=false;
+      direction=has(active)?active:'a';engaged=false;
     },
     variants(){return {...memory};},
     describe(){

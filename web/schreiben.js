@@ -226,7 +226,7 @@ function writingBoard(){
   }
   function chooseStylus(value){
     stylus.choose(value);showStylus();
-    if(canEdit){journal.variants=stylus.variants();save();}
+    if(canEdit){journal.variants={...journal.variants,[stylus.direction]:stylus.key};save();}
   }
   function mode(check){
     inspecting=check;byId('write').setAttribute('aria-pressed',!check);byId('inspect').setAttribute('aria-pressed',check);

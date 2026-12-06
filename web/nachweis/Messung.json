@@ -1,0 +1,81 @@
+{
+  "browser": "Edg/159.0.4402.43",
+  "lightingDegrees": 12.197021443077848,
+  "sourceBlendSha256": "23d342296ff32a21409feb5fea07bafa551aec4db6aeb27b913227081ec56264",
+  "cases": [
+    {
+      "key": "nah",
+      "positionsMm": [
+        [
+          -0.325,
+          -0.75
+        ],
+        [
+          0.325,
+          0.75
+        ]
+      ],
+      "deepOverlapMm2": 0,
+      "rimOverlapMm2": 0.8918750000000002,
+      "mismatches": 0,
+      "width": 1035,
+      "height": 713,
+      "grid": 162097,
+      "secondChanged": {
+        "heights": 70927,
+        "xyz": 70927,
+        "normals": 154828,
+        "pixels": 291466
+      },
+      "undo": {
+        "heights": 0,
+        "xyz": 0,
+        "normals": 0,
+        "pixels": 0
+      },
+      "redo": {
+        "heights": 0,
+        "xyz": 0,
+        "normals": 0,
+        "pixels": 0
+      }
+    },
+    {
+      "key": "ueberlappt",
+      "positionsMm": [
+        [
+          -0.325,
+          -0.25
+        ],
+        [
+          0.325,
+          0.25
+        ]
+      ],
+      "deepOverlapMm2": 1.175,
+      "rimOverlapMm2": 1.546875,
+      "mismatches": 0,
+      "width": 1035,
+      "height": 713,
+      "grid": 162097,
+      "secondChanged": {
+        "heights": 61876,
+        "xyz": 61876,
+        "normals": 141957,
+        "pixels": 258598
+      },
+      "undo": {
+        "heights": 0,
+        "xyz": 0,
+        "normals": 0,
+        "pixels": 0
+      },
+      "redo": {
+        "heights": 0,
+        "xyz": 0,
+        "normals": 0,
+        "pixels": 0
+      }
+    }
+  ]
+}

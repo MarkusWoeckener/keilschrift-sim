@@ -1,0 +1,10 @@
+{
+  "winkel_grad": 11,
+  "eindringtiefe_mm": 0.85,
+  "spitze_x_mm": -1.85,
+  "querschnitt_hoehe_mm": 2.8,
+  "querschnitt_halbbreite_mm": 2.8,
+  "griffellaenge_mm": 32,
+  "gitter_mm": 0.14,
+  "geschwindigkeitsfaktor": 0.7
+}

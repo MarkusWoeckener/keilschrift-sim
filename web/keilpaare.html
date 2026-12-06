@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keilpaare im Streiflicht</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#191918;color:#f7f3e9;font:1.12rem/1.45 system-ui,sans-serif}
+main{max-width:1900px;margin:auto;padding:clamp(.8rem,2.2vw,2rem)}h1{margin:0;font-size:clamp(2rem,4.1vw,3.6rem);line-height:1.15}
+p{margin:.4rem 0 .9rem}h2{margin:0;font-size:clamp(1.35rem,2vw,2rem)}.row,.actions{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}
+.row{justify-content:space-between;margin-bottom:1rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+section{min-width:0;background:#262624;border:1px solid #706d64;border-radius:.55rem;overflow:hidden}
+header,footer{padding:.8rem 1rem}header p{margin:.1rem 0 0;color:#e1d6c2}canvas{display:block;width:100%;aspect-ratio:1.45;background:#73503b;cursor:crosshair}
+button{font:inherit;border-radius:.35rem;border:1px solid #aaa699;background:#393936;color:white;min-height:46px;padding:.35rem .8rem;cursor:pointer}
+button:disabled{color:#aaa;background:#282826;border-color:#69685f;cursor:default}button:focus-visible{outline:4px solid #8cddff;outline-offset:2px}
+output{font-variant-numeric:tabular-nums}.count{margin-left:auto}.fallback{display:block;width:100%}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.count{margin:0}.row{align-items:flex-start}}
+</style>
+<main><div class="row"><div><h1>Keilpaare im Streiflicht</h1><p>Simulierter Stempel aus dem Blender-Versuch mit N5147. Ein Klick in den Ton setzt einen weiteren Keil.</p></div>
+<div class="actions"><button id="smaller" aria-label="Beide Tafeln verkleinern">−</button><output id="zoom">100 %</output><button id="larger" aria-label="Beide Tafeln vergrößern">+</button></div></div>
+<div class="grid">
+<section data-key="nah"><header><h2>Dicht benachbart</h2><p>Zwei getrennte Vertiefungen mit engem Zwischenraum.</p></header>
+<canvas aria-label="Dicht benachbarte Abdrücke unter Streiflicht"></canvas>
+<footer class="actions"><button class="undo">Undo</button><button class="redo">Redo</button><button class="reset">Beispiel laden</button><output class="count" aria-live="polite"></output></footer></section>
+<section data-key="ueberlappt"><header><h2>Überlappend</h2><p>In der Schnittfläche bleibt die tiefere Stelle erhalten.</p></header>
+<canvas aria-label="Überlappende Abdrücke unter Streiflicht"></canvas>
+<footer class="actions"><button class="undo">Undo</button><button class="redo">Redo</button><button class="reset">Beispiel laden</button><output class="count" aria-live="polite"></output></footer></section>
+</div><p id="status" role="status"></p><p><a style="color:#ffe090" href="../gruppe/Vergleich.html">Die vier Keile von N5147 neben dem Originalfoto ansehen</a></p></main>
+<script src="vendor/three.js"></script><script src="stempel.js"></script><script src="relief.js"></script><script src="versuch.js"></script></html>

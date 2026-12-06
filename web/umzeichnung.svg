@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="333" height="227" viewBox="0 0 333 227">
+<title>Umzeichnung der vier Keile auf N5147; ergänzte Konturen gestrichelt</title>
+<rect width="333" height="227" fill="#fffbee"/>
+<g fill="#34362f" stroke="#171a16" stroke-width="2.5" stroke-linejoin="round">
+<path d="M42 81 Q52 76 65 69 L87 89 Q80 96 78 110 L64 202 L57 105 Q56 93 42 81Z"/>
+<path d="M112 126 Q121 131 134 136 Q164 143 237 146 L250 149 Q184 149 147 147 Q128 146 115 140 L106 151Z"/>
+<path d="M250 149 Q272 145 290 129 L282 157 Q274 154 264 153Z"/>
+<path d="M104 46 Q119 49 139 54 Q161 59 206 63 Q159 61 134 59 L110 57Z"/>
+</g>
+<g fill="none" stroke="#56584d" stroke-width="2.5" stroke-dasharray="4 4"><path d="M104 46 L93 64 L111 57 M206 63 L229 64 M64 202 L63 209"/></g>
+</svg>

@@ -1,0 +1,77 @@
+{
+  "foto": "N5147-Keilgruppe.png",
+  "foto_ausschnitt": [
+    32,
+    83,
+    365,
+    310
+  ],
+  "pixel_je_modell_mm": 31.5,
+  "platzierung_kopf_xy_im_foto_und_winkel_im_uhrzeigersinn": [
+    [
+      "senkrecht",
+      95,
+      162,
+      93.2
+    ],
+    [
+      "waagerecht oben",
+      138,
+      135,
+      3.2
+    ],
+    [
+      "waagerecht unten",
+      149,
+      218,
+      3.2
+    ],
+    [
+      "Winkelhaken",
+      306,
+      222,
+      161
+    ]
+  ],
+  "griffel_querschnitt_mm": [
+    2.8,
+    5.6
+  ],
+  "material": "wie im waagerechten MPM-Versuch",
+  "winkelhaken": {
+    "neigung_grad": 43,
+    "eindringtiefe_mm": 0.65,
+    "gitter_mm": 0.14,
+    "oberflaeche_sha256": "0be4421a9133b584300994c8d44504af184df2955cb5c8f24c9882b36f65b635"
+  },
+  "stempel": {
+    "waagerecht": {
+      "laenge_mm": 4.325,
+      "breite_mm": 1.55,
+      "min_mm": -0.8003,
+      "max_mm": 0.16740000000000002
+    },
+    "Winkelhaken": {
+      "laenge_mm": 1.225,
+      "breite_mm": 1.6,
+      "min_mm": -0.6216,
+      "max_mm": 0.0574
+    }
+  },
+  "senkrecht": {
+    "drehung_gegenueber_waagerecht_grad": 90,
+    "skalierung": 1,
+    "modell_laenge_px": 136.2,
+    "modell_breite_px": 48.8,
+    "foto_spannweite_sichtbar_px": [
+      125,
+      135
+    ],
+    "foto_kopfbreite_px": [
+      42,
+      58
+    ],
+    "bezugsstellen": "Kopf bei (95,162), unteres Ende am nächsten Kopf um y=290 verdeckt"
+  },
+  "quelle_waagerecht_sha256": "23d342296ff32a21409feb5fea07bafa551aec4db6aeb27b913227081ec56264"
+}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N5147 · Vier Keile im Vergleich</title>
+<style>
+*{box-sizing:border-box}body{font:1.2rem/1.45 system-ui,sans-serif;background:#171817;color:#fff7e9;margin:0;padding:clamp(12px,2vw,32px)}h1{font-size:clamp(1.6rem,3.2vw,2.8rem);margin:0}h2{font-size:1.4rem;margin:0}p{margin:.55em 0}a{color:#ffe090}main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1rem 0}section{min-width:0}button,select{min-height:48px;color:#fff;background:#33352f;border:2px solid #bbb6a9;border-radius:.35em;padding:.25em .7em;font:inherit}button:disabled{opacity:.55}button:focus-visible,select:focus-visible,a:focus-visible,.viewport:focus-visible{outline:4px solid #ffc246;outline-offset:2px}button{cursor:pointer}.controls,.lighting{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin:.6rem 0}output{min-width:4ch;text-align:center;font-variant-numeric:tabular-nums}.viewport{width:100%;aspect-ratio:333/227;overflow:auto;background:#24231f;border:1px solid #a39c8c}.viewport img{display:block;width:100%;max-width:none;height:auto}footer{color:#e3dbcb}@media(max-width:700px){main{grid-template-columns:1fr}} 
+</style>
+<h1>Die vier Keile von N5147</h1>
+<div class="lighting"><label for="light">Beleuchtung des Modells</label><select id="light"><option value="Draufsicht">Draufsicht</option><option value="Streiflicht">Streiflicht von links oben</option></select></div>
+<main>
+<section aria-labelledby="original"><h2 id="original">Originalfoto · Penn Museum</h2>
+<div class="controls"><button aria-label="Originalfoto verkleinern">−</button><output aria-live="polite">100 %</output><button aria-label="Originalfoto vergrößern">+</button></div>
+<div class="viewport" tabindex="0" role="region" aria-label="Originalfoto, mit Pfeiltasten verschiebbar"><img src="Original.png" alt="N5147. Links ein senkrechter Keil, rechts davon zwei waagerechte Keile. Rechts am unteren sitzt der Winkelhaken. Oben und unten sind Teile benachbarter Gruppen sichtbar."></div></section>
+<section aria-labelledby="model"><h2 id="model">Simulierte Abdrücke</h2>
+<div class="controls"><button aria-label="Modell verkleinern">−</button><output aria-live="polite">100 %</output><button aria-label="Modell vergrößern">+</button></div>
+<div class="viewport" tabindex="0" role="region" aria-label="Simulation, mit Pfeiltasten verschiebbar"><img src="Draufsicht.png" alt="Dieselben vier Abdrücke im frischen Modellton, senkrecht von oben gesehen."></div></section>
+</main>
+<p>Beide Bilder lassen sich einzeln vergrößern. Zum Verschieben die Bildfläche auswählen und die Pfeiltasten oder die Bildlaufleisten verwenden.</p>
+<footer>Foto © Penn Museum, Ausschnitt aus der Rückseite. <a href="../referenzen/N5147-Rueckseite.png">Ganze Rückseite</a> · <a href="https://collections.penn.museum/collections/object/573697">Museumseintrag N5147</a> · <a href="N5147.blend">Blender-Szene</a> · <a href="../web/index.html">Zur Schreibtafel</a> · <a href="../web/keilpaare.html">Versuch mit zwei Keilen</a></footer>
+<script>
+const levels=[100,150,200,300,400,600,800];
+for(const panel of document.querySelectorAll('section')){
+  const [minus,plus]=panel.querySelectorAll('button');
+  const viewport=panel.querySelector('.viewport'),image=panel.querySelector('img'),label=panel.querySelector('output');
+  let index=0;
+  function zoom(next){
+    const x=(viewport.scrollLeft+viewport.clientWidth/2)/Math.max(1,image.clientWidth);
+    const y=(viewport.scrollTop+viewport.clientHeight/2)/Math.max(1,image.clientHeight);
+    index=next;
+    image.style.width=levels[index]+'%';
+    viewport.scrollLeft=x*image.clientWidth-viewport.clientWidth/2;
+    viewport.scrollTop=y*image.clientHeight-viewport.clientHeight/2;
+    label.textContent=levels[index]+' %';
+    minus.disabled=index===0;plus.disabled=index===levels.length-1;
+  }
+  minus.disabled=true;
+  minus.onclick=()=>zoom(index-1);plus.onclick=()=>zoom(index+1);
+}
+const light=document.querySelector('#light'), model=document.querySelectorAll('.viewport img')[1];
+light.onchange=()=>{model.src=light.value+'.png'};
+</script>
+</html>

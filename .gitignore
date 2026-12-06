@@ -1,0 +1,25 @@
+# Local research photos, including derivatives and the scene with a packed photo
+/referenzen/*.png
+/gruppe/Original.png
+/gruppe/Vergleich-*.png
+/gruppe/N5147.blend
+/vergleich/Draufsicht.png
+/web/haustiere/zeilen.png
+/web/haustiere/parallel.png
+/web/nachweis/Schreibtafel*.png
+/web/nachweis/UM-Z3-Schreiben.png
+/web/nachweis/UM-Z3-Streiflicht.png
+/web/nachweis/UM-Z3-Vergleich.png
+
+# Keep the measured grids used to rebuild the scenes
+/gruppe/arbeit/*
+!/gruppe/arbeit/haken-kontakt.txt
+!/gruppe/arbeit/gruppe.npz
+/vergleich/arbeit/*
+!/vergleich/arbeit/endzustand.txt
+
+__pycache__/
+*.blend[0-9]
+*.exe
+.env
+.env.*

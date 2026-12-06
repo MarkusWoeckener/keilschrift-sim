@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keilschrift schreiben · N5147</title><link rel="stylesheet" href="schreiben.css"></head>
+<body><main>
+<header class="intro"><div><h1>Keilschrift schreiben</h1><p>Wähle die Griffelhaltung und setze jeden Keil mit einem Klick in den Ton.</p></div>
+<a id="exerciseLink" href="haustiere.html">Haustiere · Schreibübung mit drei Wörtern</a><label class="toggle"><input id="showRef" type="checkbox" checked>Vorlage einblenden</label></header>
+<div id="workspace">
+<section aria-labelledby="tabletTitle"><div class="head"><h2 id="tabletTitle">Tontafel</h2>
+<div class="switch" aria-label="Tafelansicht" role="group"><button id="write" aria-pressed="true">Schreiben</button><button id="inspect" aria-pressed="false">Streiflicht</button></div></div>
+<div id="stage"><canvas id="clay" tabindex="0" aria-label="Tontafel. Mit A, S und D die Haltung wählen. Linksklick setzt einen Keil. Im Streiflicht mit Ziehen oder Pfeiltasten drehen."></canvas>
+<svg id="preview" aria-hidden="true"><g><path class="dark"/><path class="bright"/></g></svg></div>
+<div class="body"><div id="tools" role="group" aria-label="Griffelhaltung">
+<button data-tool="a" aria-pressed="true"><kbd>A</kbd>Waagerecht</button><button data-tool="s" aria-pressed="false"><kbd>S</kbd>Senkrecht</button><button data-tool="d" aria-pressed="false"><kbd>D</kbd>Winkelhaken</button></div>
+<div class="row settings"><label class="toggle"><input id="outline" type="checkbox" checked>Umrissvorschau</label>
+<div class="zoom"><span>Tafelzoom</span><button id="out" aria-label="Tafel verkleinern">−</button><output id="zoom">100 %</output><button id="in" aria-label="Tafel vergrößern">+</button></div></div>
+<p id="hint">Zum Verschieben Umschalt gedrückt halten und ziehen.</p>
+<div class="history"><button id="undo" disabled>Rückgängig</button><button id="redo" disabled>Wiederholen</button><button id="clear" disabled>Tafel leeren</button><output id="count" aria-live="polite">0 Keile</output></div>
+<p id="status" role="status"></p></div></section>
+<section id="reference" aria-labelledby="referenceTitle"><div class="head"><h2 id="referenceTitle">Vorlage · N5147</h2></div>
+<div class="refScroll" tabindex="0" role="region" aria-label="Vergrößerte Vorlage mit den Pfeiltasten verschieben"><img id="photo" src="../gruppe/Original.png" alt="Links steht ein senkrechter Keil. Rechts liegen zwei waagerechte Keile übereinander. Am Ende des unteren sitzt der Winkelhaken."></div>
+<div class="body"><div class="switch" role="group" aria-label="Vorlagenbild"><button id="original" aria-pressed="true">Originalfoto</button><button id="drawing" aria-pressed="false">Umzeichnung</button></div>
+<div class="zoom settings"><span>Vorlagenzoom</span><button id="refOut" aria-label="Vorlage verkleinern">−</button><output id="refZoom">100 %</output><button id="refIn" aria-label="Vorlage vergrößern">+</button></div>
+<p id="caption">Foto der Tafelrückseite · Penn Museum, Nippur.</p>
+<a href="../gruppe/Vergleich.html">Vergleich mit den simulierten Abdrücken</a></div></section>
+</div></main>
+<script src="vendor/three.js"></script><script src="stempel.js"></script><script src="../gruppe/winkelhaken.js"></script><script src="relief.js"></script><script src="haustiere/belege.js"></script><script src="haustiere/vorlage.js"></script><script src="schreiben.js"></script>
+</body></html>

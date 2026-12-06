@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keilabdruck im Vergleich · N5147</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#171716;color:#faf8ee;font:1.12rem/1.5 system-ui,sans-serif}
+main{width:min(100%,1850px);margin:auto;padding:clamp(.8rem,2vw,2rem)}
+h1,h2,p{margin:.25em 0 .55em}h1{font-size:clamp(2rem,4vw,3.3rem);line-height:1.12}h2{font-size:1.35rem}
+.controls,.zoom{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.controls{margin:1.2rem 0 .8rem;justify-content:space-between}
+button,a{font:inherit}button{min-height:46px;padding:.4em .8em;color:#fff;background:#343432;border:1px solid #aaa89c;border-radius:6px;cursor:pointer}
+button[aria-pressed=true]{background:#ffdc91;color:#1a1815;font-weight:700;border-color:#ffdc91}
+button:disabled{opacity:.48;cursor:default}a{color:#ffdc91}button:focus-visible,a:focus-visible,.viewport:focus-visible{outline:4px solid #91dcff;outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:.85rem}.with-ref{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(200px,.57fr)}
+figure{margin:0;min-width:0;background:#252522;border:1px solid #5c5b52;border-radius:7px;overflow:hidden}
+figcaption{padding:.65rem .8rem;font-weight:700}.viewport{width:100%;aspect-ratio:1380/940;overflow:auto;overscroll-behavior:contain;background:#151512;scrollbar-color:#a4a194 #2b2b28}
+.viewport img{display:block;width:100%;height:auto;max-width:none}.reference .viewport{aspect-ratio:auto;height:100%;min-height:0}
+.reference{display:flex;flex-direction:column}.reference .viewport{flex:1 1 0}.reference img{width:100%}
+.refctrl{display:flex;gap:.45rem;align-items:center;padding:.4rem .7rem;flex-wrap:wrap}.refctrl button{min-height:42px}
+.note{color:#dedccf;margin:1rem 0}.details{max-width:86ch;margin-top:1.4rem}summary{cursor:pointer;font-weight:650;padding:.4em 0}output{min-width:3.7em;text-align:center;font-variant-numeric:tabular-nums}
+@media(max-width:860px){.with-ref{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.reference{grid-column:1/-1}.reference .viewport{flex:auto;max-height:320px}.reference img{max-width:none}.reference{max-width:450px}.controls{gap:.65rem}.grid{gap:.4rem}figcaption{padding:.4rem}}
+</style>
+<main><h1>Keilabdruck im Vergleich</h1>
+<p>Waagerechter Keil · 11° Griffelneigung · 0,85 mm Eindringtiefe</p>
+<div class="controls"><div class="zoom" aria-label="Ansicht">
+<button id="top" aria-pressed="true">Draufsicht</button><button id="side" aria-pressed="false">Streiflicht</button></div>
+<div class="zoom" aria-label="Zoom der beiden Blender-Bilder"><span>Beide Abdrücke</span>
+<button id="out" aria-label="Beide Abdrücke verkleinern">−</button><output id="scale" aria-live="polite">100 %</output><button id="in" aria-label="Beide Abdrücke vergrößern">+</button></div></div>
+<div class="grid with-ref" id="grid">
+<figure><figcaption>Geometrischer Abdruck</figcaption><div tabindex="0" class="viewport paired" aria-label="Geometrischer Abdruck, mit Pfeiltasten verschieben"><img id="geo" src="bilder/oben-geometrisch.png" alt="Geometrischer Keil von oben"></div></figure>
+<figure><figcaption>Simulierter Abdruck</figcaption><div tabindex="0" class="viewport paired" aria-label="Simulierter Abdruck, mit Pfeiltasten verschieben"><img id="sim" src="bilder/oben-simuliert.png" alt="Simulierter Keil von oben"></div></figure>
+<figure class="reference" id="reference"><figcaption>Original · N5147</figcaption>
+<div tabindex="0" class="viewport" id="refpane" aria-label="Originalfoto, mit Pfeiltasten verschieben"><img id="refimg" src="../referenzen/N5147-Keilgruppe.png" alt="Frontalfoto der Rückseite. Die waagerechten Abdrücke liegen in mehreren Reihen übereinander."></div>
+<div class="refctrl"><button id="refout" aria-label="Vorlage verkleinern">−</button><output id="refscale" aria-live="polite">100 %</output><button id="refin" aria-label="Vorlage vergrößern">+</button></div></figure>
+</div>
+<p class="note" id="caption">Die Modelle haben denselben Bildmaßstab. Das Originalfoto zeigt mehrere Abdrücke und ist unabhängig vergrößerbar.</p>
+<details class="details"><summary>Versuchsbedingungen und Quellen</summary>
+<p><strong>Gemessener Endzustand:</strong> Die geometrische Vertiefung ist 0,85 mm tief. Nach dem simulierten Abheben bleiben rund 0,80 mm Tiefe und ein bis zu 0,17 mm hoher Rand. Bei gröberem Rechengitter (0,20 statt 0,14 mm) beträgt die Randhöhe rund 0,13 mm. Das sind Modellwerte.</p>
+<p>Die geometrische Probe ist der exakte Volumenabzug des starren dreikantigen Griffels an seiner tiefsten Position. Die zweite Probe zeigt die freie Oberfläche nach Eindrücken, Halten, Abheben und Entlasten. Beide Blender-Renderings verwenden das gleiche Tonmaterial, denselben Kameraausschnitt und innerhalb jeder Ansicht dasselbe Licht.</p>
+<p>Die dreidimensionale Materialpunkt-Simulation verwendet ein elastoplastisches Material mit von-Mises-Fließgrenze und reibungsfreiem Kontakt. Sie berechnet die Bewegung des Tons und das Zurückfedern. In skalierten Einheiten sind Schubmodul 1, Kompressionsmodul 6 und Fließgrenze 0,09. Neigung, Querschnitt, Tiefe und Materialparameter sind Versuchsannahmen. Das Originalfoto liefert eine Referenz für Umriss und Proportionen. Feuchte, Haftung am Schilf und Risse sind nicht modelliert.</p>
+<p>Streiflicht fällt rund 12° über der Oberfläche ein. Die Prüfkamera blickt schräg von vorn auf beide Proben.</p>
+<p>Originalfoto © Penn Museum. <a href="https://cdli.earth/dl/photo/P230128.jpg">CDLI-Originalaufnahme</a> · <a href="https://collections.penn.museum/collections/object/573697">Museumsdatensatz</a> · <a href="bilder/Keilvergleich.blend">Blender-Szene</a></p></details>
+</main>
+<script>
+const byId=id=>document.getElementById(id);
+const panes=[...document.querySelectorAll('.paired')];
+const levels=[1,1.5,2,3,4,6];let level=0,refLevel=0;
+function zoom(pane,factor) {
+  const cx=(pane.scrollLeft+pane.clientWidth/2)/pane.scrollWidth;
+  const cy=(pane.scrollTop+pane.clientHeight/2)/pane.scrollHeight;
+  pane.firstElementChild.style.width=(100*factor)+'%';
+  pane.scrollLeft=cx*pane.scrollWidth-pane.clientWidth/2;
+  pane.scrollTop=cy*pane.scrollHeight-pane.clientHeight/2;
+}
+function setZoom(delta,ref=false) {
+  const i=Math.max(0,Math.min(levels.length-1,(ref?refLevel:level)+delta));
+  if(ref)refLevel=i;else level=i;
+  const prefix=ref?'ref':'';
+  (ref?[byId('refpane')]:panes).forEach(p=>zoom(p,levels[i]));
+  byId(prefix+'scale').value=(levels[i]*100)+' %';
+  byId(prefix+'out').disabled=i===0;byId(prefix+'in').disabled=i===levels.length-1;
+}
+function changeView(view) {
+  const top=view==='oben';
+  byId('top').setAttribute('aria-pressed',top);byId('side').setAttribute('aria-pressed',!top);
+  byId('reference').style.display=top?'flex':'none';
+  byId('grid').classList.toggle('with-ref',top);
+  for (const [id,type,label] of [['geo','geometrisch','Geometrischer'],['sim','simuliert','Simulierter']]){
+    const img=byId(id);img.src='bilder/'+view+'-'+type+'.png';
+    img.alt=label+' Abdruck '+(top?'von oben':'von schräg vorn unter Streiflicht');
+  }
+  byId('caption').textContent=top?'Die Modelle haben denselben Bildmaßstab. Das Originalfoto zeigt mehrere Abdrücke und ist unabhängig vergrößerbar.':'Im flachen Seitenlicht lassen sich der Rand über dem Tafelniveau und die geneigten Flanken vergleichen.';
+}
+panes.forEach((pane,i)=>pane.addEventListener('scroll',()=>{
+  const other=panes[1-i];
+  if(Math.abs(other.scrollLeft-pane.scrollLeft)>1)other.scrollLeft=pane.scrollLeft;
+  if(Math.abs(other.scrollTop-pane.scrollTop)>1)other.scrollTop=pane.scrollTop;
+}));
+byId('top').onclick=()=>changeView('oben');byId('side').onclick=()=>changeView('streiflicht');
+for(const ref of [false,true]){
+ const prefix=ref?'ref':'';
+ byId(prefix+'in').onclick=()=>setZoom(1,ref);byId(prefix+'out').onclick=()=>setZoom(-1,ref);
+ byId(prefix+'out').disabled=true;
+}
+</script></html>

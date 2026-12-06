@@ -27,16 +27,15 @@ function bindReferenceZoom(refView,image){
 const groupReference=byId('reference'),animalReference=groupReference.cloneNode(true);
 const photo=byId('photo');
 bindReferenceZoom(photo.parentElement,photo);
-for(const [id,file,caption] of [
-  ['original','../gruppe/Original.png','Foto der Tafelrückseite · Penn Museum, Nippur.'],
-  ['drawing','umzeichnung.svg','Umzeichnung nach dem Foto. Gestrichelt sind ergänzte, beschädigte Konturen.']
-]){
-  byId(id).onclick=()=>{
-    byId('original').setAttribute('aria-pressed',id==='original');
-    byId('drawing').setAttribute('aria-pressed',id==='drawing');
-    photo.src=file;byId('caption').textContent=caption;
-  };
-}
+const groupPictures={
+  original:['../gruppe/Original.png','Foto der Tafelrückseite · Penn Museum, Nippur.'],
+  drawing:['umzeichnung.svg','Umzeichnung nach dem Foto. Gestrichelt sind ergänzte, beschädigte Konturen.']
+};
+bindPictureChoice(groupReference,groupPictures.original[0],view=>{
+  const [file,caption]=groupPictures[view];
+  photo.src=file;
+  byId('caption').textContent=caption;
+});
 byId('showRef').onchange=()=>{
   byId('reference').hidden=!byId('showRef').checked;
   byId('workspace').classList.toggle('solo',byId('reference').hidden);

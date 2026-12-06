@@ -23,7 +23,7 @@ Die hochauflösenden Tafelfotos liegen bei CDLI. Für die persönliche oder wiss
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Vorlagen.ps1
 ```
 
-Als Alternative, etwa bei lokal gesperrten PowerShell-Skripten, steht weiterhin `py tools/vorlagen_laden.py` für Python 3 mit Pillow bereit. Anschließend die Übung öffnen oder neu laden. Ohne eingerichtete Fotos lässt sich bereits mit den Umzeichnungen schreiben. Die Veränderungen am Bild sind Ausschnitte und Vergrößerungen. Die Größen der virtuellen Keile sind Annäherungen an die Fotos.
+Als Alternative, etwa bei lokal gesperrten PowerShell-Skripten, steht weiterhin `py tools/vorlagen_laden.py` für Python 3 mit Pillow bereit. Anschließend die Übung öffnen oder neu laden. Ohne eingerichtete Fotos lässt sich bereits mit den Umzeichnungen schreiben. Die Übung zeigt dann bei beiden Vorlagen die Umzeichnung, deaktiviert **Originalfoto** und weist auf diese Einrichtung hin. Die Veränderungen am Bild sind Ausschnitte und Vergrößerungen. Die Größen der virtuellen Keile sind Annäherungen an die Fotos.
 
 Object UM 29-16-294. Courtesy of the Penn Museum. [Übungstafel bei CDLI](https://cdli.earth/artifacts/228735)
 
@@ -44,4 +44,4 @@ Three.js wird unter der [beiliegenden MIT-Lizenz](web/vendor/Three-LICENSE.txt) 
 
 ## Prüfung für die Entwicklung
 
-`node web/tafel-test.mjs` vergleicht die zehn Reliefstempel und ihre Umrisse mit den Zielmaßen. `node web/griffel-test.mjs` prüft ohne Browser die Größenfolgen beider Vorlagen, das Weiterschalten und die gemerkten Größen je Haltung. Die Windows-Endabnahme läuft mit `node web/pruefen.mjs --release` nach der Fotoeinrichtung. Dieser Prüfer benötigt Node.js mit globalem WebSocket (getestet mit Node 24), Python, Edge und den Windows-Testhelfer `private_desktop.py` aus Lokalstudio. Er öffnet Edge mit einem eigenen Profil auf einem separaten, nicht angezeigten Desktop, trennt die Testseite vom Netz und prüft auch den vollständigen Browserneustart sowie 200 % Browserzoom.
+`node web/tafel-test.mjs` vergleicht die zehn Reliefstempel und ihre Umrisse mit den Zielmaßen. `node web/griffel-test.mjs` prüft ohne Browser die Größenfolgen beider Vorlagen, das Weiterschalten und die gemerkten Größen je Haltung. `node web/vorlagenbild-test.mjs` prüft ohne Browser die Wahl zwischen Originalfoto und Umzeichnung samt Rückfall bei fehlendem Foto. Die Windows-Endabnahme läuft mit `node web/pruefen.mjs --release` nach der Fotoeinrichtung. Dieser Prüfer benötigt Node.js mit globalem WebSocket (getestet mit Node 24), Python, Edge und den Windows-Testhelfer `private_desktop.py` aus Lokalstudio. Er öffnet Edge mit einem eigenen Profil auf einem separaten, nicht angezeigten Desktop, trennt die Testseite vom Netz und prüft auch den vollständigen Browserneustart sowie 200 % Browserzoom.

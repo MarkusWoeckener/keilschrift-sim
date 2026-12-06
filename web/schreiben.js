@@ -64,7 +64,8 @@ function writingBoard(){
     a:preparePose(stempel,-3.2,-1.85),s:preparePose(stempel,-93.2,-1.85),d:preparePose(winkelhaken,-161,0)
   },storageKey:'n5147-schreiben-v1'};
   const animals={choices:{},poses:{},storageKey:'um-29-16-294-schreiben-v1'};
-  for(const [id,t] of Object.entries(sheepLesson.types)){
+  const largestFirst=Object.entries(sheepLesson.types).sort(([,a],[,b])=>b.length-a.length);
+  for(const [id,t] of largestFirst){
     (animals.choices[t.key]??=[]).push(id);
     animals.poses[id]=prepareExercisePose(t);
     if(Object.hasOwn(group.choices,t.key)){

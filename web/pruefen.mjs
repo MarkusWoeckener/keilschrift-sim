@@ -77,6 +77,9 @@ try{
   if(process.argv.includes('--vorlagen')){
     const {checkTemplates}=await import('./vorlagen-test.mjs');
     await checkTemplates({call,evaluate,ready,url:pathToFileURL(path.resolve(root,'../Keilschrift.html')).href});
+  }else if(process.argv.includes('--speicherfehler')){
+    const {checkSaveRecovery}=await import('./speicherfehler-test.mjs');
+    await checkSaveRecovery({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href+'?uebung=haustiere'});
   }else if(process.argv.includes('--zwei-tabs')){
     const {checkTwoTabs}=await import('./zweitab-test.mjs');
     await checkTwoTabs(call,evaluate,pathToFileURL(path.join(root,'index.html')).href+'?uebung=haustiere');

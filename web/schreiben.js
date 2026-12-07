@@ -70,6 +70,7 @@ function writingBoard(){
   }
   const group=exercise(stylusSelection(sheepLesson.types,{a:'a',s:'s',d:'d'}),'n5147-schreiben-v1');
   const animals=exercise(stylusSelection(sheepLesson.types),'um-29-16-294-schreiben-v1');
+  const boards=boardStorage(localStorage);
   let {stylus,poses,storageKey}=animalExercise?animals:group;
   const canvas=byId('clay'), stage=byId('stage'), status=byId('status');
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
@@ -128,19 +129,12 @@ function writingBoard(){
   reed.visible=false;scene.add(reed);
 
   const fields=new Int16Array(nx*ny),rims=new Int16Array(nx*ny),caps=new Int16Array(nx*ny);
-  const unsaved=new Map();
-  let journal={actions:[],cursor:0},saveAllowed=true,canEdit=false;
   function validAction(p){
     return p===null||(Array.isArray(p)&&p.length===3&&Object.hasOwn(poses,p[0])&&
       Number.isInteger(p[1])&&Number.isInteger(p[2])&&p[1]>=0&&p[1]<nx&&p[2]>=0&&p[2]<ny);
   }
-  function readJournal(){
-    const saved=localStorage.getItem(storageKey);
-    if(saved===null)return {actions:[],cursor:0};
-    const data=JSON.parse(saved);
-    if(!data||!Array.isArray(data.actions)||!data.actions.every(validAction)||!Number.isInteger(data.cursor)||data.cursor<0||data.cursor>data.actions.length)throw Error();
-    return data;
-  }
+  // Verlauf, Schreibrecht und Speicherzustand der gewählten Tafel.
+  let tablet=boards.open(storageKey,validAction);
   function stamp([key,cx,cy]){
     const p=poses[key];
     for(let j=0;j<p.z.length;j++){
@@ -152,6 +146,7 @@ function writingBoard(){
     }
   }
   function rebuild(){
+    const journal=tablet.journal,canEdit=tablet.editing;
     fields.fill(0);rims.fill(0);caps.fill(32767);
     const start=journal.cursor?journal.actions.lastIndexOf(null,journal.cursor-1)+1:0;
     for(let j=start;j<journal.cursor;j++)stamp(journal.actions[j]);
@@ -164,19 +159,14 @@ function writingBoard(){
     byId('count').value=count+(count===1?' Keil':' Keile');
     byId('write').textContent=canEdit?'Schreiben':'Nur lesen';
     byId('clear').disabled=!canEdit||count===0;byId('undo').disabled=!canEdit||!journal.cursor;byId('redo').disabled=!canEdit||journal.cursor===journal.actions.length;
+    status.textContent=tablet.describe();
     renderer.shadowMap.needsUpdate=true;schedule();
   }
-  function save(){
-    if(!canEdit)return;
-    if(!saveAllowed){unsaved.set(storageKey,journal);return;}
-    try{localStorage.setItem(storageKey,JSON.stringify(journal));unsaved.delete(storageKey);status.textContent='';}
-    catch{unsaved.set(storageKey,journal);status.textContent='Speichern im Browser fehlgeschlagen. Die Tafel ist nur in dieser Sitzung verfügbar.';}
-  }
-  function commit(){rebuild();save();}
-  function add(action){if(!canEdit)return;journal.actions.splice(journal.cursor,Infinity,action);journal.cursor++;commit();}
+  const commit=changed=>{if(changed)rebuild();};
+  const add=action=>commit(tablet.add(action));
   byId('clear').onclick=()=>add(null);
-  byId('undo').onclick=()=>{if(canEdit&&journal.cursor){journal.cursor--;commit();}};
-  byId('redo').onclick=()=>{if(canEdit&&journal.cursor<journal.actions.length){journal.cursor++;commit();}};
+  byId('undo').onclick=()=>commit(tablet.undo());
+  byId('redo').onclick=()=>commit(tablet.redo());
 
   let inspecting=false,zoom=1,yaw=0,tilt=.62,panX=0,panY=0;
   let hover=null,lastPointer=null,drag=null,frame=0;
@@ -204,7 +194,7 @@ function writingBoard(){
     const ratio=renderer.getPixelRatio();
     if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setSize(w,h,false);
     cameraForSize();
-    hover=canEdit&&lastPointer&&!inspecting&&!drag?hit(...lastPointer):null;
+    hover=tablet.editing&&lastPointer&&!inspecting&&!drag?hit(...lastPointer):null;
     reed.visible=!!hover;
     marker.style.display=hover&&byId('outline').checked?'':'none';
     if(hover){
@@ -225,7 +215,7 @@ function writingBoard(){
   }
   function chooseStylus(value){
     stylus.choose(value);showStylus();
-    if(canEdit){journal.variants={...journal.variants,[stylus.direction]:stylus.key};save();}
+    if(tablet.setVariants({[stylus.direction]:stylus.key}))status.textContent=tablet.describe();
   }
   function mode(check){
     inspecting=check;byId('write').setAttribute('aria-pressed',!check);byId('inspect').setAttribute('aria-pressed',check);
@@ -242,7 +232,7 @@ function writingBoard(){
   document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>chooseStylus(b.dataset.tool));
   zoomControl('out','in','zoom',value=>{zoom=value;if(value===1){panX=0;panY=0;}cameraForSize();schedule();});
   canvas.onpointerdown=e=>{
-    if(drag||e.button!==0||(!canEdit&&!inspecting&&!e.shiftKey))return;
+    if(drag||e.button!==0||(!tablet.editing&&!inspecting&&!e.shiftKey))return;
     canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,pan:e.shiftKey,check:inspecting};
     lastPointer=[e.clientX,e.clientY];schedule();
@@ -282,49 +272,41 @@ function writingBoard(){
     }
   });
   new ResizeObserver(schedule).observe(canvas);
-  function refreshStoredBoard(){
-    try{journal=unsaved.get(storageKey)??readJournal();}
-    catch{
-      saveAllowed=false;
-      status.textContent='Lokaler Speicher nicht lesbar. Diese Sitzung bleibt im Arbeitsspeicher.';
-    }
-    stylus.restore(journal.variants);showStylus();
+  function showBoard(){
+    stylus.restore(tablet.journal.variants);showStylus();
     rebuild();
   }
+  function refreshStoredBoard(){tablet.refresh();showBoard();}
   // Keep localStorage writes synchronous while reserving this journal for a single editor.
   // Edge releases the Web Lock when a tab closes or its renderer terminates.
   let access;
   async function claimBoard(){
     const controller=new AbortController();
+    const claimed=tablet;
     access=controller;
-    canEdit=false;
-    status.textContent='Warte auf Schreibzugriff. Ist diese Tafel in einem anderen Tab geöffnet, schließe ihn, um hier weiterzuschreiben.';
+    claimed.release();
     refreshStoredBoard();
     try{
       await navigator.locks.request(storageKey,{signal:controller.signal},()=>{
         if(controller.signal.aborted)return;
-        canEdit=true;
-        status.textContent=saveAllowed?'':'Diese Tafel ist nur in dieser Sitzung verfügbar.';
-        refreshStoredBoard();
-        return new Promise(resolve=>controller.signal.addEventListener('abort',resolve,{once:true}));
+        claimed.claim();showBoard();
+        return new Promise(resolve=>controller.signal.addEventListener('abort',()=>{claimed.release();resolve();},{once:true}));
       });
     }catch{
       if(controller.signal.aborted)return;
-      canEdit=true;saveAllowed=false;
-      status.textContent='Sicherer Schreibzugriff ist im Browser nicht verfügbar. Diese Sitzung bleibt im Arbeitsspeicher.';
-      rebuild();
+      claimed.claim({exclusive:false});rebuild();
     }
   }
   window.addEventListener('storage',e=>{
-    if(!canEdit&&(e.key===storageKey||e.key===null))refreshStoredBoard();
+    if(!tablet.editing&&(e.key===storageKey||e.key===null))refreshStoredBoard();
   });
-  window.addEventListener('pagehide',()=>{canEdit=false;access.abort();});
+  window.addEventListener('pagehide',()=>{tablet.release();access.abort();});
   window.addEventListener('pageshow',e=>{if(e.persisted)claimBoard();});
   function switchTemplate(){
     access.abort();
+    tablet.release();
     ({stylus,poses,storageKey}=animalExercise?animals:group);
-    saveAllowed=!unsaved.has(storageKey);
-    journal={actions:[],cursor:0};
+    tablet=boards.open(storageKey,validAction);
     stylus.restore(undefined,'a');drag=null;lastPointer=null;
     mode(inspecting);claimBoard();
   }

@@ -1,21 +1,28 @@
 'use strict';
 // Measured in the 1300 × 2140 obverse crop. Each triangle records two head
 // corners and the visible end. Dashed edge indices run 0→1, 1→2, 2→0.
+// `covered` names overlaps seen on the photo: the wedge at index `by` runs over
+// the wedges listed in `cuts`. On their `edges` the contour is dashed within
+// ±`half` px of the covering wedge's axis (the x of its visible end).
 const sheepLesson=(()=>{
   const cut=(type,x1,y1,x2,y2,x3,y3,dashed=[])=>({type,points:[[x1,y1],[x2,y2],[x3,y3]],dashed});
   const occurrences={
     u2:{sign:'udu',line:2,box:[132,242,275,216],cuts:[
       cut('aL',184,273,174,299,371,303,[2]),cut('aM',177,306,170,330,326,342,[1,2]),
       cut('aL',172,345,165,375,383,382),cut('sL',255,277,306,287,264,443,[1]),
-      cut('sK',220,278,252,283,233,353,[0,1,2])]},
+      cut('sK',220,278,252,283,233,353,[0,1,2])],
+      covered:[{by:3,cuts:[0,1,2],edges:[1,2],half:17}]},
     u3:{sign:'udu',line:3,box:[128,423,297,187],cuts:[
       cut('aL',179,442,159,466,381,481,[0,2]),cut('aM',165,481,158,505,324,514,[1,2]),
       cut('aL',158,507,153,537,374,549,[1]),cut('sL',252,443,301,449,269,592,[1]),
-      cut('sK',220,448,250,451,234,518,[0,1,2])]},
+      cut('sK',220,448,250,451,234,518,[0,1,2])],
+      covered:[{by:3,cuts:[0,1,2],edges:[1,2],half:17}]},
     u4:{sign:'udu',line:4,box:[127,570,296,212],cuts:[
       cut('aL',166,592,153,616,386,632,[2]),cut('aM',159,620,150,648,320,657,[1,2]),
       cut('aL',159,648,149,678,389,698,[1]),cut('sL',252,591,295,600,274,757,[1]),
-      cut('sL',216,589,254,595,245,753,[1,2])]},
+      cut('sL',216,589,254,595,245,753,[1,2])],
+      // Two long verticals: the right one (index 3, axis 274) crosses the horizontals, not index 4.
+      covered:[{by:3,cuts:[0,1,2],edges:[1,2],half:17}]},
     ad:{sign:'ad₄',line:2,box:[913,262,240,185],cuts:[
       cut('fK',1019,275,943,332,1011,362,[1,2]),
       cut('fK',1066,299,1005,349,1103,412,[2]),
@@ -70,5 +77,23 @@ const sheepLesson=(()=>{
     fL:{key:'f',label:'lang',length:178,width:56,angle:34},
     eM:{key:'e',label:'mittel',length:79,width:38,angle:-32}
   };
-  return {occurrences,words,signs,types,pxPerMm};
+  // Splits each edge of a wedge into solid and dashed runs, as fractions 0…1 along the edge.
+  function outline(id,index){
+    const {cuts,covered=[]}=occurrences[id],cut=cuts[index];
+    return [0,1,2].map(edge=>{
+      const dashed=cut.dashed.includes(edge),a=cut.points[edge],b=cut.points[(edge+1)%3];
+      const bands=covered.filter(c=>c.cuts.includes(index)&&c.edges.includes(edge)).map(c=>{
+        const t=(cuts[c.by].points[2][0]-a[0])/(b[0]-a[0]),w=c.half/Math.abs(b[0]-a[0]);
+        return [t-w,t+w];
+      }).sort((p,q)=>p[0]-q[0]);
+      const segments=[];let at=0;
+      for(const [start,end] of bands){
+        if(start>at)segments.push({start:at,end:start,dashed});
+        segments.push({start,end,dashed:true});at=end;
+      }
+      if(at<1)segments.push({start:at,end:1,dashed});
+      return segments;
+    });
+  }
+  return {occurrences,words,signs,types,pxPerMm,outline};
 })();

@@ -70,7 +70,8 @@ function writingBoard(){
   }
   const group=exercise(stylusSelection(sheepLesson.types,{a:'a',s:'s',d:'d'}),'n5147-schreiben-v1');
   const animals=exercise(stylusSelection(sheepLesson.types),'um-29-16-294-schreiben-v1');
-  const boards=boardStorage(localStorage);
+  // Schon der Zugriff auf localStorage kann bei gesperrtem Speicher werfen. Erst im geschützten Lesen oder Schreiben zugreifen.
+  const boards=boardStorage({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
   let {stylus,poses,storageKey}=animalExercise?animals:group;
   const canvas=byId('clay'), stage=byId('stage'), status=byId('status');
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true});

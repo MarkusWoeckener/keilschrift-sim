@@ -61,5 +61,16 @@ export async function checkSaveRecovery({call,evaluate,ready,url}){
   assert(await evaluate("byId('redo').disabled"));
   await evaluate("byId('undo').click();byId('undo').click()");assert.equal(await count(),'1 Keil');
   assert.deepEqual((await saved()).actions,full.actions);
-  console.log('Speicherfehler: nach Vorlagenwechsel, Rückkehr und weiterem Abdruck vollständig gespeichert, Rückgängig und Wiederholen nach Neuladen an derselben Stelle.');
+  // Gesperrter Speicher: schon der Zugriff auf localStorage wirft. Die Tafel startet trotzdem und schreibt in der Sitzung.
+  await call('Page.enable');
+  const {identifier}=await call('Page.addScriptToEvaluateOnNewDocument',{source:
+    "Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Speicher gesperrt','SecurityError')}})"});
+  await call('Page.navigate',{url});
+  await waitFor("typeof board!=='undefined' && !!board && "+editing,'Tafel startet bei gesperrtem Speicher nicht');
+  assert.match(await status(),/nicht lesbar/);
+  await stamp(.5);
+  assert.equal(await count(),'1 Keil');
+  assert.match(await status(),/Eigene Änderungen liegen nur in dieser Sitzung vor/);
+  await call('Page.removeScriptToEvaluateOnNewDocument',{identifier});
+  console.log('Speicherfehler: nach Vorlagenwechsel, Rückkehr und weiterem Abdruck vollständig gespeichert, Rückgängig und Wiederholen nach Neuladen an derselben Stelle. Gesperrter Speicher: Tafel startet und schreibt in der Sitzung.');
 }

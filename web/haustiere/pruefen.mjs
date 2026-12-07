@@ -75,6 +75,34 @@ export async function checkSheep({call,evaluate,ready,proof,root,restartAtDouble
     }
     await button('showCuts');
   }
+  // Verdeckte Kanten der udu-Belege: Wort, Einzelzeichen und Hervorhebung zeichnen dieselben
+  // gestrichelten Abschnitte, und zwar genau die aus den Angaben des Belegs.
+  await button('drawing');
+  for(const [k,id] of ['u2','u3','u4'].entries()){
+    const dashes=`JSON.stringify([...document.querySelectorAll('#referenceImage g[data-cut^="${id}/"]')].map(g=>
+      [g.dataset.cut,[...g.querySelectorAll('line[stroke-dasharray]')].map(l=>['x1','y1','x2','y2'].map(a=>+(+l.getAttribute(a)).toFixed(2)))])
+      .sort((p,q)=>p[0].split('/')[1]-q[0].split('/')[1]))`;// Der hervorgehobene Keil liegt zuoberst.
+    const expected=await evaluate(`JSON.stringify(sheepLesson.occurrences.${id}.cuts.map((c,index)=>['${id}/'+index,
+      sheepLesson.outline('${id}',index).flatMap((segments,j)=>{const a=c.points[j],b=c.points[(j+1)%3];
+        return segments.filter(s=>s.dashed).map(s=>[a[0]+(b[0]-a[0])*s.start,a[1]+(b[1]-a[1])*s.start,
+          a[0]+(b[0]-a[0])*s.end,a[1]+(b[1]-a[1])*s.end].map(v=>+v.toFixed(2)));})]))`);
+    const highlighted=async view=>{
+      await button('showCuts');
+      for(let i=0;i<await evaluate("byId('cutNumber').length");i++){
+        await evaluate(`(()=>{const s=byId('cutNumber');s.selectedIndex=${i};s.dispatchEvent(new Event('change'));})()`);
+        assert.equal(await evaluate(dashes),expected,view+' mit Keil '+(i+1)+' hervorgehoben · '+id);
+      }
+      await button('showCuts');
+    };
+    await evaluate(`byId('words').children[${k}].click()`);
+    assert.equal(await evaluate(dashes),expected,'Wortansicht · '+id);
+    await highlighted('Wortansicht');
+    await evaluate("byId('signs').children[0].click()");
+    await evaluate(`byId('entry').nextElementSibling.querySelectorAll('button')[${k}].click()`);
+    assert.match(await evaluate("byId('entry').textContent"),new RegExp('^udu · Zeile '+(k+2)));
+    assert.equal(await evaluate(dashes),expected,'Einzelzeichen · '+id);
+    await highlighted('Einzelzeichen');
+  }
   await evaluate("byId('words').children[1].click()");await button('original');
   await button('refIn');assert.equal(await evaluate("byId('refZoom').value"),'125 %');await button('refOut');
   await key('f');await key('f');assert.match(await active(),/mittel/);

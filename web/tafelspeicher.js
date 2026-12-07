@@ -41,8 +41,8 @@ function boardStorage(storage){
       },
       // exclusive: false, wenn der Browser keine Sperre gegen gleichzeitiges Schreiben bietet.
       claim({exclusive=true}={}){
+        if(!exclusive){this.refresh();editing=true;blocked='unlocked';return;}
         editing=true;blocked=null;
-        if(!exclusive){blocked='unlocked';return;}
         let text,data;
         try{[text,data]=read();}
         catch{blocked='unreadable';base=undefined;return;}
@@ -60,7 +60,7 @@ function boardStorage(storage){
         const own=dirty?' Eigene Änderungen liegen nur in dieser Sitzung vor.':'';
         if(!editing)return 'Warte auf Schreibzugriff. Ist diese Tafel in einem anderen Tab geöffnet, schließe ihn, um hier weiterzuschreiben.'+own;
         switch(blocked){
-          case 'conflict':return 'Ein anderer Tab hat diese Tafel inzwischen geändert. Sein Stand bleibt gespeichert.'+own;
+          case 'conflict':return 'Ein anderer Tab hat diese Tafel inzwischen geändert. Sein Stand bleibt gespeichert, Neuladen zeigt ihn.'+own;
           case 'unreadable':return 'Lokaler Speicher nicht lesbar. Diese Sitzung bleibt im Arbeitsspeicher.'+own;
           case 'unlocked':return 'Sicherer Schreibzugriff ist im Browser nicht verfügbar. Diese Sitzung bleibt im Arbeitsspeicher.'+own;
         }

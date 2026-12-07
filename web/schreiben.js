@@ -162,11 +162,11 @@ function writingBoard(){
     status.textContent=tablet.describe();
     renderer.shadowMap.needsUpdate=true;schedule();
   }
-  const commit=changed=>{if(changed)rebuild();};
-  const add=action=>commit(tablet.add(action));
+  const redraw=changed=>{if(changed)rebuild();};
+  const add=action=>redraw(tablet.add(action));
   byId('clear').onclick=()=>add(null);
-  byId('undo').onclick=()=>commit(tablet.undo());
-  byId('redo').onclick=()=>commit(tablet.redo());
+  byId('undo').onclick=()=>redraw(tablet.undo());
+  byId('redo').onclick=()=>redraw(tablet.redo());
 
   let inspecting=false,zoom=1,yaw=0,tilt=.62,panX=0,panY=0;
   let hover=null,lastPointer=null,drag=null,frame=0;
@@ -290,6 +290,8 @@ function writingBoard(){
       await navigator.locks.request(storageKey,{signal:controller.signal},()=>{
         if(controller.signal.aborted)return;
         claimed.claim();showBoard();
+        // Bei geändertem fremdem Stand wird hier nie gespeichert. Die Sperre geht an den anderen Tab zurück.
+        if(claimed.state==='conflict')return;
         return new Promise(resolve=>controller.signal.addEventListener('abort',()=>{claimed.release();resolve();},{once:true}));
       });
     }catch{

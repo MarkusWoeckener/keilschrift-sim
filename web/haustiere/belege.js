@@ -84,10 +84,12 @@ const sheepLesson=(()=>{
       const dashed=cut.dashed.includes(edge),a=cut.points[edge],b=cut.points[(edge+1)%3];
       const bands=covered.filter(c=>c.cuts.includes(index)&&c.edges.includes(edge)).map(c=>{
         const t=(cuts[c.by].points[2][0]-a[0])/(b[0]-a[0]),w=c.half/Math.abs(b[0]-a[0]);
-        return [t-w,t+w];
-      }).sort((p,q)=>p[0]-q[0]);
+        return [Math.max(0,t-w),Math.min(1,t+w)];
+      }).filter(([start,end])=>start<end).sort((p,q)=>p[0]-q[0]);
       const segments=[];let at=0;
       for(const [start,end] of bands){
+        const last=segments.at(-1);
+        if(last?.dashed&&start<=at){if(end>at)last.end=at=end;continue;}// Overlapping bands merge.
         if(start>at)segments.push({start:at,end:start,dashed});
         segments.push({start,end,dashed:true});at=end;
       }

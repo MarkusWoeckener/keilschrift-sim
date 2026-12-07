@@ -1,7 +1,7 @@
 'use strict';
 function openSheepReference(reference,photo){
   const refView=photo.parentElement;
-  const {words,signs,occurrences,types}=sheepLesson;
+  const {words,signs,occurrences,types,outline}=sheepLesson;
   const directions={a:'waagerecht',s:'senkrecht',d:'Winkelhaken',f:'rechts abwärts',e:'rechts aufwärts'};
   const el=id=>reference.querySelector('#'+id);
   const svgNode=(tag,attrs={})=>{
@@ -101,7 +101,7 @@ function openSheepReference(reference,photo){
       const p=cut.points, node=svgNode('g',{'data-cut':id+'/'+index});
       const fill=active?'#ffd043':highlight?'#c9c4b9':'#514d43';
       node.append(svgNode('polygon',{points:p.map(v=>v.join(',')).join(' '),fill:cut.dashed.length===3&&!active?'#f2eee3':fill}));
-      for(const [j,segments] of sheepLesson.outline(id,index).entries()){
+      for(const [j,segments] of outline(id,index).entries()){
         const a=p[j],b=p[(j+1)%3];
         for(const {start,end,dashed} of segments){
           const props={x1:a[0]+(b[0]-a[0])*start,y1:a[1]+(b[1]-a[1])*start,

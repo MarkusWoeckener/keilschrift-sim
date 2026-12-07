@@ -27,9 +27,9 @@ for (const [id, occurrence] of Object.entries(occurrences)) {
     const outline = lesson.outline(id, index);
     assert.equal(outline.length, 3, `${id}/${index}: drei Kanten`);
     for (const [edge, segments] of outline.entries()) {
-      assert.equal(segments[0].start, 0);
-      assert.equal(segments.at(-1).end, 1);
-      for (let i = 1; i < segments.length; i++) assert.equal(segments[i].start, segments[i - 1].end);
+      assert.equal(segments[0].start, 0, `${id}/${index}/${edge}: beginnt am Eck`);
+      assert.equal(segments.at(-1).end, 1, `${id}/${index}/${edge}: endet am Eck`);
+      for (let i = 1; i < segments.length; i++) assert.equal(segments[i].start, segments[i - 1].end, `${id}/${index}/${edge}: lückenlos`);
       if (cut.dashed.includes(edge)) assert(segments.every(s => s.dashed), `${id}/${index}/${edge}: ganz gestrichelt`);
     }
   }
@@ -90,6 +90,13 @@ for (const id of Object.keys(occurrences).filter(id => !udu.includes(id))) {
   assert.equal(Math.round(a[0] + (b[0] - a[0]) * (band.start + band.end) / 2), axis);
   for (const id of ['u2', 'u3']) for (const index of occurrences[id].cuts.keys())
     assert.deepEqual(plain(moved.outline(id, index)), plain(lesson.outline(id, index)));
+}
+
+// Zusätzliche, überlappende oder über das Kantenende reichende Angaben ergeben weiter eine gültige Kante.
+{
+  const extra = load(all => { all.u2.covered.push({ by: 4, cuts: [0], edges: [1], half: 60 }, { by: 3, cuts: [0], edges: [1], half: 500 }); });
+  const segments = plain(extra.outline('u2', 0)[1]);
+  assert.deepEqual(segments, [{ start: 0, end: 1, dashed: true }], 'Überlappende Bänder verschmelzen innerhalb der Kante');
 }
 
 console.log('Verdeckte Keilkanten: alle drei udu-Belege aus ihren eigenen Angaben, Zeile 4 am rechten Senkrechten.');

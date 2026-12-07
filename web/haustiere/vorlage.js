@@ -1,7 +1,7 @@
 'use strict';
 function openSheepReference(reference,photo){
   const refView=photo.parentElement;
-  const {words,signs,occurrences,types}=sheepLesson;
+  const {words,signs,occurrences,types,outline}=sheepLesson;
   const directions={a:'waagerecht',s:'senkrecht',d:'Winkelhaken',f:'rechts abwärts',e:'rechts aufwärts'};
   const el=id=>reference.querySelector('#'+id);
   const svgNode=(tag,attrs={})=>{
@@ -56,7 +56,7 @@ function openSheepReference(reference,photo){
   el('showCuts').onchange=()=>{focusCut=0;update();};
   el('cutNumber').onchange=()=>{focusCut=el('cutNumber').selectedIndex;paint();};
   function strokes(){
-    return entry().ids.flatMap(id=>occurrences[id].cuts.map(c=>({id,cut:c})));
+    return entry().ids.flatMap(id=>occurrences[id].cuts.map((cut,index)=>({id,cut,index})));
   }
   function update(){
     const w=words.find(item=>item.line===line);
@@ -96,25 +96,20 @@ function openSheepReference(reference,photo){
     g.append(svgNode('rect',{x,y,width:w,height:h,fill:'#fffbee'}));
     const highlight=el('showCuts').checked;
     let selected;
-    for(const [i,{id,cut}] of strokes().entries()){
+    for(const [i,{id,cut,index}] of strokes().entries()){
       const active=highlight&&i===focusCut;
-      const p=cut.points, node=svgNode('g');
+      const p=cut.points, node=svgNode('g',{'data-cut':id+'/'+index});
       const fill=active?'#ffd043':highlight?'#c9c4b9':'#514d43';
       node.append(svgNode('polygon',{points:p.map(v=>v.join(',')).join(' '),fill:cut.dashed.length===3&&!active?'#f2eee3':fill}));
-      for(let j=0;j<3;j++){
-        const a=p[j],b=p[(j+1)%3],dashed=cut.dashed.includes(j);
-        const segment=(start,end,uncertain)=>{
+      for(const [j,segments] of outline(id,index).entries()){
+        const a=p[j],b=p[(j+1)%3];
+        for(const {start,end,dashed} of segments){
           const props={x1:a[0]+(b[0]-a[0])*start,y1:a[1]+(b[1]-a[1])*start,
             x2:a[0]+(b[0]-a[0])*end,y2:a[1]+(b[1]-a[1])*end,
             stroke:active?'#151c18':highlight?'#68685f':'#242821','stroke-width':active?4:2.8};
-          if(uncertain)props['stroke-dasharray']='6 5';
+          if(dashed)props['stroke-dasharray']='6 5';
           node.append(svgNode('line',props));
-        };
-        if(id.startsWith('u')&&types[cut.type].key==='a'&&j!==0){
-          const axis=occurrences[id].cuts.find(wedge=>wedge.type==='sL').points[2][0];
-          const t=(axis-a[0])/(b[0]-a[0]),half=17/Math.abs(b[0]-a[0]);
-          segment(0,t-half,dashed);segment(t-half,t+half,true);segment(t+half,1,dashed);
-        }else segment(0,1,dashed);
+        }
       }
       if(highlight)node.onclick=()=>{focusCut=i;el('cutNumber').selectedIndex=i;paint();};
       g.append(node);

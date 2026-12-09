@@ -62,6 +62,8 @@ async function connect(){
   ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
   await new Promise((ok,bad)=>{ws.onopen=ok;ws.onerror=bad});
   ws.onmessage=({data})=>{const m=JSON.parse(data);const p=pending.get(m.id);if(p){pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)}};
+  // --dunkel: alle Prüfungen mit dunkler Systemeinstellung, also im dunklen Erscheinungsbild ohne gespeicherte Wahl.
+  if(process.argv.includes('--dunkel'))await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'dark'}]});
 }
 async function closeBrowser(){
   if(ws?.readyState===1){ws.send(JSON.stringify({id:++seq,method:'Browser.close'}));ws.close();}
@@ -80,6 +82,9 @@ try{
   }else if(process.argv.includes('--speicherfehler')){
     const {checkSaveRecovery}=await import('./speicherfehler-test.mjs');
     await checkSaveRecovery({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href+'?uebung=haustiere'});
+  }else if(process.argv.includes('--erscheinungsbild')){
+    const {checkThemes}=await import('./erscheinungsbild-test.mjs');
+    await checkThemes({call,evaluate,root});
   }else if(process.argv.includes('--bedienung')){
     const {checkControls}=await import('./tafelbedienung-test.mjs');
     await checkControls({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href});

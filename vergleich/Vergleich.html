@@ -15,7 +15,7 @@ figcaption{padding:.65rem .8rem;font-weight:700}.viewport{width:100%;aspect-rati
 .viewport img{display:block;width:100%;height:auto;max-width:none}.reference .viewport{aspect-ratio:auto;height:100%;min-height:0}
 .reference{display:flex;flex-direction:column}.reference .viewport{flex:1 1 0}.reference img{width:100%}
 .refctrl{display:flex;gap:.45rem;align-items:center;padding:.4rem .7rem;flex-wrap:wrap}.refctrl button{min-height:42px}
-.note{color:#dedccf;margin:1rem 0}.details{max-width:86ch;margin-top:1.4rem}summary{cursor:pointer;font-weight:650;padding:.4em 0}output{min-width:3.7em;text-align:center;font-variant-numeric:tabular-nums}
+.note{color:#dedccf;margin:1rem 0}.details{max-width:86ch;margin-top:1.4rem}.photoHint{margin:0;padding:1rem}summary{cursor:pointer;font-weight:650;padding:.4em 0}output{min-width:3.7em;text-align:center;font-variant-numeric:tabular-nums}
 @media(max-width:860px){.with-ref{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.reference{grid-column:1/-1}.reference .viewport{flex:auto;max-height:320px}.reference img{max-width:none}.reference{max-width:450px}.controls{gap:.65rem}.grid{gap:.4rem}figcaption{padding:.4rem}}
 </style>
 <main><h1>Keilabdruck im Vergleich</h1>
@@ -28,7 +28,7 @@ figcaption{padding:.65rem .8rem;font-weight:700}.viewport{width:100%;aspect-rati
 <figure><figcaption>Geometrischer Abdruck</figcaption><div tabindex="0" class="viewport paired" aria-label="Geometrischer Abdruck, mit Pfeiltasten verschieben"><img id="geo" src="bilder/oben-geometrisch.png" alt="Geometrischer Keil von oben"></div></figure>
 <figure><figcaption>Simulierter Abdruck</figcaption><div tabindex="0" class="viewport paired" aria-label="Simulierter Abdruck, mit Pfeiltasten verschieben"><img id="sim" src="bilder/oben-simuliert.png" alt="Simulierter Keil von oben"></div></figure>
 <figure class="reference" id="reference"><figcaption>Original · N5147</figcaption>
-<div tabindex="0" class="viewport" id="refpane" aria-label="Originalfoto, mit Pfeiltasten verschieben"><img id="refimg" src="../referenzen/N5147-Keilgruppe.png" alt="Frontalfoto der Rückseite. Die waagerechten Abdrücke liegen in mehreren Reihen übereinander."></div>
+<div tabindex="0" class="viewport" id="refpane" aria-label="Originalfoto, mit Pfeiltasten verschieben"><img id="refimg" src="../referenzen/N5147-Keilgruppe.png" alt="Frontalfoto der Rückseite. Die waagerechten Abdrücke liegen in mehreren Reihen übereinander."><p class="photoHint" hidden>Das Originalfoto ist noch nicht eingerichtet. Im Projektordner einmalig mit Internetverbindung <code>tools\Vorlagen.ps1</code> oder <code>py tools/vorlagen_laden.py</code> ausführen (README, Abschnitt „Originalfotos lokal ergänzen“) und die Seite danach neu laden.</p></div>
 <div class="refctrl"><button id="refout" aria-label="Vorlage verkleinern">−</button><output id="refscale" aria-live="polite">100 %</output><button id="refin" aria-label="Vorlage vergrößern">+</button></div></figure>
 </div>
 <p class="note" id="caption">Die Modelle haben denselben Bildmaßstab. Das Originalfoto zeigt mehrere Abdrücke und ist unabhängig vergrößerbar.</p>
@@ -42,7 +42,8 @@ figcaption{padding:.65rem .8rem;font-weight:700}.viewport{width:100%;aspect-rati
 <script>
 const byId=id=>document.getElementById(id);
 const panes=[...document.querySelectorAll('.paired')];
-const levels=[1,1.5,2,3,4,6];let level=0,refLevel=0;
+const levels=[1,1.5,2,3,4,6];let level=0,refLevel=0,photoMissing=false;
+const topCaption=()=>'Die Modelle haben denselben Bildmaßstab.'+(photoMissing?'':' Das Originalfoto zeigt mehrere Abdrücke und ist unabhängig vergrößerbar.');
 function zoom(pane,factor) {
   const cx=(pane.scrollLeft+pane.clientWidth/2)/pane.scrollWidth;
   const cy=(pane.scrollTop+pane.clientHeight/2)/pane.scrollHeight;
@@ -67,7 +68,7 @@ function changeView(view) {
     const img=byId(id);img.src='bilder/'+view+'-'+type+'.png';
     img.alt=label+' Abdruck '+(top?'von oben':'von schräg vorn unter Streiflicht');
   }
-  byId('caption').textContent=top?'Die Modelle haben denselben Bildmaßstab. Das Originalfoto zeigt mehrere Abdrücke und ist unabhängig vergrößerbar.':'Im flachen Seitenlicht lassen sich der Rand über dem Tafelniveau und die geneigten Flanken vergleichen.';
+  byId('caption').textContent=top?topCaption():'Im flachen Seitenlicht lassen sich der Rand über dem Tafelniveau und die geneigten Flanken vergleichen.';
 }
 panes.forEach((pane,i)=>pane.addEventListener('scroll',()=>{
   const other=panes[1-i];
@@ -80,4 +81,16 @@ for(const ref of [false,true]){
  byId(prefix+'in').onclick=()=>setZoom(1,ref);byId(prefix+'out').onclick=()=>setZoom(-1,ref);
  byId(prefix+'out').disabled=true;
 }
+// Lokal eingerichtete Fotos: fehlt die Datei, erscheint der Einrichtungshinweis statt eines kaputten Bildes.
+function whenMissing(file,act){const probe=new Image();probe.onerror=act;probe.src=file;}
+function showPhotoHint(viewport,buttons){
+  viewport.querySelector('img').style.display='none';viewport.querySelector('.photoHint').hidden=false;
+  viewport.setAttribute('aria-label','Originalfoto nicht eingerichtet');
+  for(const b of buttons)b.disabled=true;
+}
+whenMissing('../referenzen/N5147-Keilgruppe.png',()=>{
+  showPhotoHint(byId('refpane'),[byId('refin'),byId('refout')]);
+  photoMissing=true;
+  if(byId('top').getAttribute('aria-pressed')==='true')byId('caption').textContent=topCaption();
+});
 </script></html>

@@ -20,8 +20,12 @@
 <p>Foto © Penn Museum. Alle Koordinaten beziehen sich auf den 1300 × 2140 Pixel großen Vorderseitenausschnitt mit Ursprung oben links (Beginn im CDLI-Sammelfoto bei 925, 905). Hauptbelege: udu in Z2, erstes ku₅ in Z3, erstes ri in Z4. Die anderen Wiederholungen sind bei „Weitere Belege“ einzeln zugänglich. Gestrichelte Kanten kennzeichnen ergänzte oder durch Überlagerung unsichere Abschnitte.</p>
 <p>Die altbabylonische Nippurer Tafel UM 29-16-571, Vorderseite I 17–19, wiederholt dieselben Einträge. Sie hilft bei der Zuordnung der kleinen Eindrücke im ku₅ und der kompakten Formen. Positionen und Größen für die App stammen aus UM 29-16-294.</p>
 <p><a href="https://cdli.earth/artifacts/228735/reader/126063">Primärfoto und Umschrift</a> · <a href="https://cdli.earth/artifacts/228774">Nippurer Parallelbeleg</a> · <a href="https://cdli.earth/inscriptions/2308275">Übersetzungsgrundlage, Einträge 17–19</a></p>
-<p><a href="parallel.png">Vergleichsfoto von UM 29-16-571, Spalte I, Zeilen 17–19 (Penn Museum)</a> · <a href="../nachweis/UM-Z3-Relief.png">Nachschrift von Zeile 3 als Relief</a> · <a href="../haustiere.html">Schreibtafel mit drehbarer Streiflichtansicht</a></p>
+<p><a id="parallel" href="parallel.png">Vergleichsfoto von UM 29-16-571, Spalte I, Zeilen 17–19 (Penn Museum)</a> · <a href="../nachweis/UM-Z3-Relief.png">Nachschrift von Zeile 3 als Relief</a> · <a href="../haustiere.html">Schreibtafel mit drehbarer Streiflichtansicht</a></p>
 <script src="belege.js"></script><script>
+// Das Vergleichsfoto wird lokal eingerichtet. Fehlt es, ist der Link als nicht verfügbar gekennzeichnet.
+{const link=document.querySelector('#parallel'),probe=new Image();
+probe.onerror=()=>{link.removeAttribute('href');link.textContent+=' (erst nach Einrichtung der Fotos, siehe README „Originalfotos lokal ergänzen“)';};
+probe.src='parallel.png';}
 for(const [id,t] of Object.entries(sheepLesson.types)){
   const row=document.querySelector('#sizes').insertRow(),lengths=[],names=new Set();
   for(const o of Object.values(sheepLesson.occurrences))for(const c of o.cuts){

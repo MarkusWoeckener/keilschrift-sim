@@ -89,6 +89,9 @@ function openSheepReference(reference,photo){
   function paint(){
     const box=entry().box,[x,y,w,h]=box;
     picture.replaceChildren();picture.setAttribute('viewBox',box.join(' '));
+    // Die Wortansicht übernimmt das Seitenverhältnis ihres Ausschnitts, damit keine leeren Streifen bleiben.
+    const ratio=sign?'':w+' / '+h;
+    picture.style.aspectRatio=ratio;refView.style.aspectRatio=ratio;
     picture.setAttribute('aria-label',(drawn()?'Umzeichnung':'Originalfoto')+' · '+el('entry').textContent);
     const defs=svgNode('defs'),clip=svgNode('clipPath',{id:'sampleCrop'});clip.append(svgNode('rect',{x,y,width:w,height:h}));defs.append(clip);
     const g=svgNode('g',{'clip-path':'url(#sampleCrop)'});picture.append(defs,g);

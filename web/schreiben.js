@@ -31,11 +31,17 @@ const groupPictures={
   original:['../gruppe/Original.png','Foto der Tafelrückseite · Penn Museum, Nippur.'],
   drawing:['umzeichnung.svg','Umzeichnung nach dem Foto. Gestrichelt sind ergänzte, beschädigte Konturen.']
 };
-bindPictureChoice(groupReference,groupPictures.original[0],view=>{
-  const [file,caption]=groupPictures[view];
-  photo.src=file;
-  byId('caption').textContent=caption;
-});
+// Das N5147-Foto erst anfragen, wenn die Keilgruppe tatsächlich gezeigt wird.
+let groupPictureBound=false;
+function bindGroupPicture(){
+  if(groupPictureBound)return;
+  groupPictureBound=true;
+  bindPictureChoice(groupReference,groupPictures.original[0],view=>{
+    const [file,caption]=groupPictures[view];
+    photo.src=file;
+    groupReference.querySelector('#caption').textContent=caption;
+  });
+}
 byId('showRef').onchange=()=>{
   byId('reference').hidden=!byId('showRef').checked;
   byId('workspace').classList.toggle('solo',byId('reference').hidden);
@@ -45,6 +51,7 @@ function showTemplate(){
   animalExercise=template.value==='haustiere';
   const reference=animalExercise?animalReference:groupReference;
   if(byId('reference')!==reference)byId('reference').replaceWith(reference);
+  if(!animalExercise)bindGroupPicture();
   if(animalExercise&&!byId('referenceImage')){
     const photo=byId('photo'),view=photo.parentElement;
     openSheepReference(reference,photo);

@@ -17,8 +17,17 @@ figcaption{padding:.65rem .8rem;font-weight:700}.viewport{width:100%;aspect-rati
 .refctrl{display:flex;gap:.45rem;align-items:center;padding:.4rem .7rem;flex-wrap:wrap}.refctrl button{min-height:42px}
 .note{color:#dedccf;margin:1rem 0}.details{max-width:86ch;margin-top:1.4rem}.photoHint{margin:0;padding:1rem}summary{cursor:pointer;font-weight:650;padding:.4em 0}output{min-width:3.7em;text-align:center;font-variant-numeric:tabular-nums}
 @media(max-width:860px){.with-ref{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.reference{grid-column:1/-1}.reference .viewport{flex:auto;max-height:320px}.reference img{max-width:none}.reference{max-width:450px}.controls{gap:.65rem}.grid{gap:.4rem}figcaption{padding:.4rem}}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.themeToggle{white-space:nowrap}
+/* Helles Erscheinungsbild (#23). Die gerenderten Bilder bleiben unverändert. */
+:root[data-theme=light] body{background:#f3f0e7;color:#22231f}:root[data-theme=light] a{color:#6b4b00}
+:root[data-theme=light] button{color:#22231f;background:#fffdf7;border-color:#77746a}
+:root[data-theme=light] button[aria-pressed=true]{background:#6b4b00;color:#fff;border-color:#6b4b00}
+:root[data-theme=light] :is(button,a,.viewport):focus-visible{outline-color:#0966a0}
+:root[data-theme=light] figure{background:#fbf9f2;border-color:#a29e91}:root[data-theme=light] .viewport{background:#e9e4d6;scrollbar-color:#77746a #e9e4d6}
+:root[data-theme=light] .note{color:#3d3c35}
 </style>
-<main><h1>Keilabdruck im Vergleich</h1>
+<script src="../web/erscheinungsbild.js"></script>
+<main><div class="topbar"><h1>Keilabdruck im Vergleich</h1><button class="themeToggle" data-theme-toggle aria-pressed="false">Dunkler Modus</button></div>
 <p>Waagerechter Keil · 11° Griffelneigung · 0,85 mm Eindringtiefe</p>
 <div class="controls"><div class="zoom" aria-label="Ansicht">
 <button id="top" aria-pressed="true">Draufsicht</button><button id="side" aria-pressed="false">Streiflicht</button></div>

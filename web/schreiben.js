@@ -4,7 +4,7 @@ const template=byId('template');
 const linkedTemplate=new URLSearchParams(location.search).get('uebung');
 const selectedTemplate=['#haustiere','#n5147'].includes(location.hash)?location.hash.slice(1):linkedTemplate;
 template.value=selectedTemplate==='haustiere'?'haustiere':'n5147';
-let animalExercise;
+let animalExercise,sheepReference;
 const zoomLevels=[100,125,150,200,300,400,600,800];
 function zoomControl(less,more,label,onChange){
   let index=0;
@@ -15,6 +15,7 @@ function zoomControl(less,more,label,onChange){
     onChange(zoomLevels[index]/100,old/100);
   }
   byId(less).onclick=()=>set(index-1);byId(more).onclick=()=>set(index+1);set(0);
+  return {step:delta=>set(index+delta),reset:()=>set(0)};
 }
 function bindReferenceZoom(refView,image){
   zoomControl('refOut','refIn','refZoom',(zoom,old)=>{
@@ -54,12 +55,12 @@ function showTemplate(){
   if(!animalExercise)bindGroupPicture();
   if(animalExercise&&!byId('referenceImage')){
     const photo=byId('photo'),view=photo.parentElement;
-    openSheepReference(reference,photo);
+    sheepReference=openSheepReference(reference,photo);
     bindReferenceZoom(view,byId('referenceImage'));
   }
   byId('showRef').onchange();
   document.title=animalExercise?'Haustiere · UM 29-16-294':'Keilschrift schreiben · N5147';
-  byId('clay').setAttribute('aria-label',animalExercise?'Schreibtafel. A waagerecht, S senkrecht, D Winkelhaken, F rechts abwärts, E rechts aufwärts. Erneut drücken für die nächste Größe. Klick setzt den Abdruck.':groupInstructions);
+  byId('clay').setAttribute('aria-label',animalExercise?'Schreibtafel. A waagerecht, S senkrecht, D Winkelhaken, F rechts abwärts, E rechts aufwärts. Erneut drücken für die nächste Größe. Klick oder Leertaste setzt den Abdruck an der Vorschau, Pfeiltasten verschieben die Vorschau, mit Umschalt in größeren Schritten. Mausrad zoomt. Im Streiflicht drehen die Pfeiltasten, 0 oder Pos1 setzt die Ansicht zurück.':groupInstructions);
   for(const item of document.querySelectorAll('[data-animal]'))item.hidden=!animalExercise;
 }
 showTemplate();
@@ -177,7 +178,7 @@ function writingBoard(){
   byId('redo').onclick=()=>redraw(tablet.redo());
 
   let inspecting=false,zoom=1,yaw=0,tilt=.62,panX=0,panY=0;
-  let hover=null,lastPointer=null,drag=null,frame=0;
+  let hover=null,lastPointer=null,keyAim=null,drag=null,frame=0;
   const marker=byId('preview').querySelector('g'),paths=marker.querySelectorAll('path');
   const plane=new THREE.Plane(new THREE.Vector3(0,0,1),0),ray=new THREE.Raycaster();
   function cameraForSize(){
@@ -190,19 +191,35 @@ function writingBoard(){
     camera.up.set(-Math.sin(a)*Math.cos(t),Math.cos(a)*Math.cos(t),Math.sin(t));
     camera.lookAt(panX,panY,0);camera.updateProjectionMatrix();camera.updateMatrixWorld();
   }
-  function hit(clientX,clientY){
+  function planePoint(clientX,clientY){
     const r=canvas.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(2*(clientX-r.left)/r.width-1,1-2*(clientY-r.top)/r.height),camera);
-    const p=ray.ray.intersectPlane(plane,new THREE.Vector3());
+    return ray.ray.intersectPlane(plane,new THREE.Vector3());
+  }
+  function hit(clientX,clientY){
+    const p=planePoint(clientX,clientY);
     if(!p||Math.abs(p.y)>hh||Math.abs(p.x)>edge(p.y))return null;
     return [Math.round((p.x+hw)/step),Math.round((p.y+hh)/step)];
+  }
+  // Zielpunkt der Umrissvorschau: unter der Maus oder, ohne Maus über der Tafel, per Pfeiltasten gesetzt.
+  function aim(){
+    if(!tablet.editing||inspecting||drag)return null;
+    return lastPointer?hit(...lastPointer):keyAim;
+  }
+  const tabletCentre=()=>[(nx-1)/2,(ny-1)/2];
+  // Pfeiltasten verschieben die Vorschau um 0,1 mm, mit Umschalt um 1 mm, und halten sie auf der Tafel.
+  function moveAim(dx,dy){
+    let [gx,gy]=aim()??tabletCentre();
+    gx=THREE.MathUtils.clamp(gx+dx,0,nx-1);gy=THREE.MathUtils.clamp(gy+dy,0,ny-1);
+    const limit=Math.floor((edge(gy*step-hh)+hw)/step+1e-9),lowest=nx-1-limit;
+    keyAim=[THREE.MathUtils.clamp(gx,lowest,limit),gy];lastPointer=null;schedule();
   }
   function render(){
     frame=0;const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
     const ratio=renderer.getPixelRatio();
     if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setSize(w,h,false);
     cameraForSize();
-    hover=tablet.editing&&lastPointer&&!inspecting&&!drag?hit(...lastPointer):null;
+    hover=aim();
     reed.visible=!!hover;
     marker.style.display=hover&&byId('outline').checked?'':'none';
     if(hover){
@@ -212,6 +229,7 @@ function writingBoard(){
       const scale=w/(camera.right-camera.left);
       marker.setAttribute('transform','translate('+(w/2+(x-panX)*scale)+' '+(h/2-(y-panY)*scale)+') scale('+scale+')');
     }
+    placeOverlay(w,h);
     renderer.render(scene,camera);
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(render);}
@@ -229,16 +247,43 @@ function writingBoard(){
     inspecting=check;byId('write').setAttribute('aria-pressed',!check);byId('inspect').setAttribute('aria-pressed',check);
     stage.classList.toggle('inspect',check);byId('outline').disabled=check;
     for(const b of document.querySelectorAll('[data-tool]'))b.disabled=check;
-    sun.position.copy(check?new THREE.Vector3(-6,3,1.45):new THREE.Vector3(-4,3.5,6)).multiplyScalar(3);
+    sun.position.copy(check?inspectSun:writeSun);
     renderer.shadowMap.needsUpdate=true;
-    byId('hint').textContent=check?'Zum Drehen ziehen oder auf der Tafel die Pfeiltasten drücken. Umschalt + Ziehen verschiebt die Ansicht.':'Zum Verschieben Umschalt gedrückt halten und ziehen.';
-    lastPointer=null;cameraForSize();schedule();
+    byId('hint').textContent=check?'Zum Drehen ziehen oder auf der Tafel die Pfeiltasten drücken. Umschalt + Ziehen verschiebt die Ansicht, das Mausrad zoomt. 0 oder Pos1 setzt die Ansicht zurück.':'Leertaste setzt einen Keil an der Vorschau, die Pfeiltasten verschieben sie (mit Umschalt weiter). Mausrad zoomt. Zum Verschieben der Ansicht Umschalt gedrückt halten und ziehen.';
+    byId('resetView').hidden=!check;
+    lastPointer=null;keyAim=null;cameraForSize();schedule();
   }
   function orbit(dx,dy){yaw-=dx;tilt=THREE.MathUtils.clamp(tilt+dy,.015,Math.PI-.015);}
   byId('write').onclick=()=>mode(false);byId('inspect').onclick=()=>mode(true);
   byId('outline').onchange=schedule;
   document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>chooseStylus(b.dataset.tool));
-  zoomControl('out','in','zoom',value=>{zoom=value;if(value===1){panX=0;panY=0;}cameraForSize();schedule();});
+  const tabletZoom=zoomControl('out','in','zoom',value=>{zoom=value;if(value===1){panX=0;panY=0;}cameraForSize();schedule();});
+  // Mausrad über der Tafel: eine Zoomstufe je Rastung, der Punkt unter dem Mauszeiger bleibt stehen.
+  // Feine Touchpad-Schritte werden gesammelt, bis sie zusammen etwa eine Rastung ergeben.
+  let wheelSum=0,wheelTime=-Infinity;
+  canvas.addEventListener('wheel',e=>{
+    if(e.ctrlKey||e.metaKey)return;
+    e.preventDefault();
+    const delta=e.deltaY*(e.deltaMode===1?40:e.deltaMode===2?800:1),now=e.timeStamp;
+    if(now-wheelTime>400||Math.sign(delta)!==Math.sign(wheelSum))wheelSum=0;
+    wheelTime=now;wheelSum+=delta;
+    if(Math.abs(wheelSum)<60)return;
+    const direction=wheelSum<0?1:-1;wheelSum=0;
+    const before=planePoint(e.clientX,e.clientY);
+    tabletZoom.step(direction);
+    const after=planePoint(e.clientX,e.clientY);
+    if(zoom!==1&&before&&after){
+      panX=THREE.MathUtils.clamp(panX+before.x-after.x,-hw,hw);
+      panY=THREE.MathUtils.clamp(panY+before.y-after.y,-hh,hh);
+      cameraForSize();
+    }
+    lastPointer=[e.clientX,e.clientY];schedule();
+  },{passive:false});
+  // Ausgangsansicht des Streiflichts: keine Drehung, Ausgangsneigung, mittig, 100 %.
+  function resetView(){
+    yaw=0;tilt=.62;panX=0;panY=0;tabletZoom.reset();cameraForSize();schedule();
+  }
+  byId('resetView').onclick=resetView;
   canvas.onpointerdown=e=>{
     if(drag||e.button!==0||(!tablet.editing&&!inspecting&&!e.shiftKey))return;
     canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
@@ -246,7 +291,7 @@ function writingBoard(){
     lastPointer=[e.clientX,e.clientY];schedule();
   };
   canvas.onpointermove=e=>{
-    lastPointer=[e.clientX,e.clientY];
+    lastPointer=[e.clientX,e.clientY];keyAim=null;
     if(drag&&drag.id===e.pointerId){
       const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
       if(!drag.moved&&Math.hypot(dx,dy)<3)return;
@@ -268,17 +313,104 @@ function writingBoard(){
   };
   canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null;schedule();};
   canvas.onpointerleave=()=>{lastPointer=null;schedule();};
+  // Per Tab auf die Tafel: Vorschau erscheint in der Mitte. Beim Klick mit der Maus folgt sie der Maus.
+  canvas.addEventListener('focus',()=>{if(!lastPointer&&!keyAim&&canvas.matches(':focus-visible')){keyAim=tabletCentre();schedule();}});
+  canvas.addEventListener('blur',()=>{keyAim=null;schedule();});
   window.addEventListener('keydown',e=>{
     const k=e.key.toLowerCase();
     if(e.altKey||e.target.isContentEditable||e.target.matches?.('input:not([type=checkbox]),textarea,select'))return;
     if(e.ctrlKey||e.metaKey){
       if(k==='z'||k==='y'){e.preventDefault();byId(k==='y'||e.shiftKey?'redo':'undo').click();}return;
     }
+    // Leertaste, 0 und Pos1 nur, wenn kein Bedienelement den Fokus hat. Diese behalten ihre normale Funktion.
+    const free=e.target===canvas||e.target===document.body||e.target===document.documentElement;
+    const arrow=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key);
     if(!inspecting&&stylus.has(k)){e.preventDefault();if(!e.repeat)chooseStylus(k);}
-    else if(inspecting&&e.target===canvas&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
+    else if(e.key===' '&&free){
+      e.preventDefault();
+      const p=!inspecting&&!e.repeat&&aim();
+      if(p)add([stylus.key,...p]);
+    }
+    else if(inspecting&&free&&(e.key==='0'||e.key==='Home')){e.preventDefault();resetView();}
+    else if(inspecting&&e.target===canvas&&arrow){
       e.preventDefault();orbit(e.key==='ArrowLeft'?-.16:e.key==='ArrowRight'?.16:0,e.key==='ArrowUp'?-.12:e.key==='ArrowDown'?.12:0);schedule();
     }
+    else if(!inspecting&&e.target===canvas&&arrow){
+      e.preventDefault();const distance=e.shiftKey?40:4;
+      moveAim(e.key==='ArrowLeft'?-distance:e.key==='ArrowRight'?distance:0,e.key==='ArrowUp'?distance:e.key==='ArrowDown'?-distance:0);
+    }
   });
+  // Bildexport: feste Draufsicht der ganzen Tafel im Streiflicht, unabhängig von Zoom, Verschiebung und Drehung.
+  const inspectSun=new THREE.Vector3(-6,3,1.45).multiplyScalar(3),writeSun=new THREE.Vector3(-4,3.5,6).multiplyScalar(3);
+  const exportWidth=3200;
+  function exportImage(){
+    const worldWidth=2*hw+.8,worldHeight=2*hh+.8,height=Math.round(exportWidth*worldHeight/worldWidth);
+    const view=new THREE.OrthographicCamera(-worldWidth/2,worldWidth/2,worldHeight/2,-worldHeight/2,.1,100);
+    view.position.set(0,0,24);view.up.set(0,1,0);view.lookAt(0,0,0);view.updateProjectionMatrix();view.updateMatrixWorld();
+    const ratio=renderer.getPixelRatio(),size=renderer.getSize(new THREE.Vector2()),reedShown=reed.visible;
+    sun.position.copy(inspectSun);reed.visible=false;renderer.shadowMap.needsUpdate=true;
+    renderer.setPixelRatio(1);renderer.setSize(exportWidth,height,false);
+    let url;
+    try{renderer.render(scene,view);url=canvas.toDataURL('image/png');}
+    finally{
+      sun.position.copy(inspecting?inspectSun:writeSun);reed.visible=reedShown;renderer.shadowMap.needsUpdate=true;
+      renderer.setPixelRatio(ratio);renderer.setSize(size.x,size.y,false);render();
+    }
+    return url;
+  }
+  function exportFileName(date=new Date()){
+    const two=n=>String(n).padStart(2,'0');
+    return 'Keilschrift-'+template.value+'-'+date.getFullYear()+'-'+two(date.getMonth()+1)+'-'+two(date.getDate())+'-'+two(date.getHours())+two(date.getMinutes())+'.png';
+  }
+  byId('saveImage').onclick=()=>{
+    const data=atob(exportImage().split(',')[1]),bytes=new Uint8Array(data.length);
+    for(let i=0;i<data.length;i++)bytes[i]=data.charCodeAt(i);
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));link.download=exportFileName();
+    document.body.append(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+  };
+
+  // Umzeichnung halbtransparent über der Tafel. Sie liegt in Tafelkoordinaten und folgt Zoom und Verschiebung.
+  const overlay=byId('overlay'),overlayStore=overlaySettings({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
+  const overlayInputs={opacity:byId('overlayOpacity'),size:byId('overlaySize'),x:byId('overlayX'),y:byId('overlayY')};
+  let overlayAspect=333/227;
+  function overlayState(){return overlayStore.get(template.value);}
+  function showOverlaySettings(){
+    const state=overlayState();
+    byId('overlayOn').checked=state.on;byId('overlaySettings').hidden=!state.on;
+    for(const [name,input] of Object.entries(overlayInputs)){input.value=state[name];input.nextElementSibling.value=state[name]+' %';}
+    schedule();
+  }
+  // Inhalt der Überlagerung: bei N5147 die feste Umzeichnung, bei den Haustieren das gewählte Wort oder Zeichen.
+  function fillOverlay(){
+    if(animalExercise&&sheepReference){
+      let svg=overlay.querySelector('svg');
+      if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('preserveAspectRatio','none');overlay.replaceChildren(svg);}
+      overlayAspect=sheepReference.drawOverlay(svg);
+      sheepReference.onChange=()=>{overlayAspect=sheepReference.drawOverlay(svg);schedule();};
+    }else{
+      if(sheepReference)sheepReference.onChange=()=>{};
+      if(!overlay.querySelector('img')){const image=new Image();image.src='umzeichnung.svg';image.alt='';overlay.replaceChildren(image);}
+      overlayAspect=333/227;
+    }
+    schedule();
+  }
+  function placeOverlay(w,h){
+    const state=overlayState();
+    overlay.hidden=!state.on||inspecting;
+    if(overlay.hidden)return;
+    const scale=w/(camera.right-camera.left);
+    const width=Math.min(.9*2*hw,.9*2*hh*overlayAspect)*state.size/100,height=width/overlayAspect;
+    const x=state.x/100*2*hw,y=state.y/100*2*hh;
+    Object.assign(overlay.style,{opacity:state.opacity/100,width:width*scale+'px',height:height*scale+'px',
+      left:(w/2+(x-panX)*scale-width*scale/2)+'px',top:(h/2-(y-panY)*scale-height*scale/2)+'px'});
+  }
+  byId('overlayOn').onchange=()=>{overlayStore.set(template.value,{on:byId('overlayOn').checked});showOverlaySettings();};
+  for(const [name,input] of Object.entries(overlayInputs))input.oninput=()=>{overlayStore.set(template.value,{[name]:Number(input.value)});showOverlaySettings();};
+  byId('overlayReset').onclick=()=>{overlayStore.reset(template.value);showOverlaySettings();};
+  fillOverlay();showOverlaySettings();
+
   new ResizeObserver(schedule).observe(canvas);
   function showBoard(){
     stylus.restore(tablet.journal.variants);showStylus();
@@ -318,10 +450,10 @@ function writingBoard(){
     ({stylus,poses,storageKey}=animalExercise?animals:group);
     tablet=boards.open(storageKey,validAction);
     stylus.restore(undefined,'a');drag=null;lastPointer=null;
-    mode(inspecting);claimBoard();
+    mode(inspecting);fillOverlay();showOverlaySettings();claimBoard();
   }
   mode(false);claimBoard();
-  return {fields,camera,renderer,render,switchTemplate};
+  return {fields,camera,renderer,render,switchTemplate,exportImage,exportFileName,resetView};
 }
 let board;
 template.onchange=()=>{

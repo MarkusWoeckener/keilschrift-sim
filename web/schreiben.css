@@ -14,3 +14,5 @@ button kbd{font:700 .92em ui-monospace,monospace;border:1px solid currentColor;b
 .templateChoice{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;margin-bottom:1rem;font-weight:700}
 #template{font:inherit;color:#173f32;background:#fffdf7;border:2px solid var(--green);border-radius:6px;min-height:46px;max-width:100%;padding:.35em .6em}
 #template:focus-visible{outline:4px solid #0966a0;outline-offset:2px}
+#overlay{position:absolute;pointer-events:none;mix-blend-mode:multiply}#overlay img,#overlay svg{display:block;width:100%;height:100%}
+.overlayControls{margin-top:.6rem}#overlaySettings{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;align-items:center;border:1px solid var(--line);border-radius:8px;margin:.4rem 0 0;padding:.5rem .8rem}#overlaySettings legend{font-weight:600;padding:0 .3em}#overlaySettings label{display:flex;align-items:center;gap:.45em;flex-wrap:wrap}#overlaySettings input[type=range]{width:9rem;min-height:44px;accent-color:var(--green)}#overlaySettings output{min-width:3.4em;font-variant-numeric:tabular-nums}

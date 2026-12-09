@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict';
+
+// Tafelbedienung im Browser: Tastatur (#24), Mausrad (#27), Ansicht zurücksetzen (#28), Bildexport (#25),
+// Umzeichnung auf der Tafel (#26). Läuft mit node web/pruefen.mjs --bedienung.
+export async function checkControls({call,evaluate,ready,url}){
+  const loaded=()=>ready('typeof board!=="undefined" && !!board');
+  await call('Page.navigate',{url});await loaded();
+  await evaluate("localStorage.removeItem('vorlage-auf-tafel-v1');localStorage.removeItem('n5147-schreiben-v1')");
+  await call('Page.reload');await loaded();
+  const click=id=>evaluate('byId('+JSON.stringify(id)+').click()');
+  const count=()=>evaluate("parseInt(byId('count').value,10)");
+  const journal=()=>evaluate("JSON.parse(localStorage.getItem('n5147-schreiben-v1')||'{\"actions\":[],\"cursor\":0}')");
+  const key=async(k,code,extra={})=>{for(const type of ['keyDown','keyUp'])await call('Input.dispatchKeyEvent',{type,key:k,code,windowsVirtualKeyCode:extra.vk,modifiers:extra.modifiers||0,autoRepeat:false});};
+  const keyDown=(k,code,extra={})=>call('Input.dispatchKeyEvent',{type:'keyDown',key:k,code,windowsVirtualKeyCode:extra.vk,autoRepeat:!!extra.repeat,modifiers:extra.modifiers||0});
+  const space=()=>key(' ','Space',{vk:32});
+  const arrow=(name,shift)=>key('Arrow'+name,'Arrow'+name,{vk:{Left:37,Up:38,Right:39,Down:40}[name],modifiers:shift?8:0});
+  const preview=()=>evaluate("board.render(); document.querySelector('#preview g').style.display!=='none'");
+  const scroll=()=>evaluate('scrollY');
+  const canvasBox=()=>evaluate("(()=>{byId('clay').scrollIntoView({block:'center'});const r=byId('clay').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()");
+
+  // #24: Per Tab auf die Tafel erscheint die Vorschau in der Mitte, Leertaste setzt dort einen Keil.
+  await canvasBox();
+  await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:1,y:1});
+  await evaluate("byId('inspect').focus()");
+  await key('Tab','Tab',{vk:9});
+  assert(await evaluate("document.activeElement===byId('clay')"),'Tafel per Tab erreichbar');
+  assert(await preview(),'Vorschau erscheint ohne Maus');
+  const y0=await scroll();
+  await space();
+  assert.equal(await count(),1);
+  assert.deepEqual((await journal()).actions.at(-1).slice(1),[280,200],'Keil in der Mitte');
+  // Gehaltene Leertaste: nur ein Keil.
+  await keyDown(' ','Space',{vk:32});await keyDown(' ','Space',{vk:32,repeat:true});await keyDown(' ','Space',{vk:32,repeat:true});
+  await call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
+  assert.equal(await count(),2,'Gehaltene Leertaste setzt nur einen Keil');
+  await click('undo');assert.equal(await count(),1);
+  await click('redo');assert.equal(await count(),2);await click('undo');
+  // Pfeiltasten: kleine und große Schritte, Seite scrollt nicht.
+  await arrow('Right');await arrow('Up');await arrow('Left',true);await arrow('Down',true);await arrow('Down',true);
+  await space();
+  assert.deepEqual((await journal()).actions.at(-1).slice(1),[280+4-40,200+4-80]);
+  assert.equal(await scroll(),y0,'Pfeiltasten und Leertaste scrollen die Seite nicht');
+  // Am Rand bleibt die Vorschau auf der Tafel.
+  for(let i=0;i<30;i++){await arrow('Left',true);await arrow('Down',true);}
+  await space();
+  const [,cx,cy]=(await journal()).actions.at(-1);
+  assert(cx>=0&&cy>=0&&cx<30&&cy<30,'Vorschau bleibt in der Ecke auf der Tafel: '+cx+','+cy);
+  assert.equal(await count(),3);
+  // Bedienelemente behalten die Leertaste.
+  await evaluate("byId('outline').focus()");await space();
+  assert.equal(await evaluate("byId('outline').checked"),false,'Leertaste schaltet das Kontrollkästchen');
+  assert.equal(await count(),3);
+  await space();assert.equal(await evaluate("byId('outline').checked"),true);
+  // Im Streiflicht setzt die Leertaste nichts, die Pfeiltasten drehen.
+  await click('inspect');await evaluate("byId('clay').focus()");
+  const cam=await evaluate('board.render(),board.camera.position.toArray()');
+  await space();assert.equal(await count(),3);
+  await arrow('Left');await arrow('Up');
+  assert.notDeepEqual(await evaluate('board.render(),board.camera.position.toArray()'),cam,'Pfeiltasten drehen im Streiflicht');
+
+  // #28: Ansicht zurücksetzen per Schaltfläche und Taste.
+  assert(await evaluate("!byId('resetView').hidden"));
+  await click('in');await click('in');
+  await key('0','Digit0',{vk:48});
+  assert.deepEqual(await evaluate('board.render(),board.camera.position.toArray()'),cam,'Taste 0 stellt die Ausgangsansicht her');
+  assert.equal(await evaluate("byId('zoom').value"),'100 %');
+  await arrow('Right');await click('in');await key('Home','Home',{vk:36});
+  assert.deepEqual(await evaluate('board.render(),board.camera.position.toArray()'),cam,'Pos1 stellt die Ausgangsansicht her');
+  await arrow('Right');await click('resetView');
+  assert.deepEqual(await evaluate('board.render(),board.camera.position.toArray()'),cam,'Schaltfläche stellt die Ausgangsansicht her');
+  assert.equal(await count(),3,'Schreibverlauf unverändert');
+  await click('write');
+  assert(await evaluate("byId('resetView').hidden"),'Nur im Streiflicht sichtbar');
+
+  // #27: Mausrad zoomt um den Mauspunkt, feine Touchpad-Schritte sammeln sich.
+  const [bx,by,bw,bh]=await canvasBox();
+  const px=bx+bw*.7,py=by+bh*.35;
+  const under=()=>evaluate(`(()=>{const r=byId('clay').getBoundingClientRect();board.render();
+    const v=new THREE.Vector3(2*(${px}-r.left)/r.width-1,1-2*(${py}-r.top)/r.height,0).unproject(board.camera);return [v.x,v.y]})()`);
+  const wheel=deltaY=>call('Input.dispatchMouseEvent',{type:'mouseWheel',x:px,y:py,deltaX:0,deltaY});
+  const before=await under(),ys=await scroll();
+  await wheel(-100);
+  assert.equal(await evaluate("byId('zoom').value"),'125 %');
+  const after=await under();
+  assert(Math.hypot(after[0]-before[0],after[1]-before[1])<.02,'Punkt unter der Maus bleibt: '+before+' / '+after);
+  assert.equal(await scroll(),ys,'Seite scrollt über der Tafel nicht');
+  for(let i=0;i<4;i++)await wheel(-8);
+  assert.equal(await evaluate("byId('zoom').value"),'125 %','Kleine Touchpadschritte springen nicht sofort');
+  let steps=4;
+  while(steps<20&&await evaluate("byId('zoom').value")==='125 %'){await wheel(-8);steps++;}
+  assert.equal(await evaluate("byId('zoom').value"),'150 %','Gesammelte Touchpadschritte ergeben eine Stufe');
+  assert(steps>=8,'Erst nach mehreren feinen Schritten: '+steps);
+  await new Promise(r=>setTimeout(r,500));
+  await wheel(100);await new Promise(r=>setTimeout(r,450));await wheel(100);
+  assert.equal(await evaluate("byId('zoom').value"),'100 %');
+  assert.deepEqual(await evaluate('board.render(),[board.camera.position.x,board.camera.position.y]'),[0,0],'Bei 100 % wieder mittig');
+  assert(await evaluate("byId('out').disabled && !byId('in').disabled"));
+  await click('inspect');await wheel(-100);assert.equal(await evaluate("byId('zoom').value"),'125 %','Auch im Streiflicht');
+  await click('resetView');await click('write');
+  await call('Input.dispatchMouseEvent',{type:'mouseWheel',x:bx+bw/2,y:by-60,deltaX:0,deltaY:200});
+  await new Promise(r=>setTimeout(r,300));
+  assert.notEqual(await scroll(),ys,'Außerhalb der Tafel scrollt die Seite');
+  assert.equal(await evaluate("byId('zoom').value"),'100 %');
+
+  // #26: Umzeichnung auf der Tafel, je Vorlage gemerkt, fängt keine Klicks ab.
+  assert(await evaluate("byId('overlay').hidden && byId('overlaySettings').hidden"));
+  await click('overlayOn');
+  assert(await evaluate("board.render(),!byId('overlay').hidden && !byId('overlaySettings').hidden && !!byId('overlay').querySelector('img[src$=\"umzeichnung.svg\"]')"));
+  await evaluate("const o=byId('overlayOpacity');o.value=70;o.oninput()");
+  await evaluate("byId('overlayOpacity').focus()");await arrow('Right');
+  assert.equal(await evaluate("byId('overlayOpacity').value"),'75','Deckkraft per Tastatur');
+  await evaluate("const s=byId('overlaySize');s.value=150;s.oninput();const x=byId('overlayX');x.value=10;x.oninput()");
+  const box=()=>evaluate("board.render(),(()=>{const r=byId('overlay').getBoundingClientRect();return [r.x,r.y,r.width,r.height,+getComputedStyle(byId('overlay')).opacity]})()");
+  const o1=await box();assert.equal(o1[4],.75);
+  const cutsBefore=await evaluate('board.fields.reduce((a,h)=>a+(h<0),0)');
+  const [ox,oy]=[o1[0]+o1[2]/2,o1[1]+o1[3]/2];
+  assert.equal(await evaluate(`document.elementFromPoint(${ox},${oy}).id`),'clay','Überlagerung fängt keine Klicks ab');
+  await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:ox,y:oy});
+  for(const type of ['mousePressed','mouseReleased'])await call('Input.dispatchMouseEvent',{type,x:ox,y:oy,button:'left',clickCount:1});
+  assert.equal(await count(),4);
+  assert(await evaluate('board.fields.reduce((a,h)=>a+(h<0),0)')>cutsBefore);
+  await click('in');const o2=await box();
+  assert(Math.abs(o2[2]/o1[2]-1.25)<.01,'Überlagerung folgt dem Tafelzoom');
+  await click('out');
+  await click('inspect');assert(await evaluate("board.render(),byId('overlay').hidden"),'Im Streiflicht ausgeblendet');await click('write');
+  await call('Page.reload');await loaded();
+  assert.deepEqual((await box()).map(v=>Math.round(v)),o1.map(v=>Math.round(v)),'Einstellungen nach Neuladen');
+  await click('overlayReset');
+  assert.equal(await evaluate("byId('overlayOpacity').value+'/'+byId('overlaySize').value+'/'+byId('overlayX').value+'/'+byId('overlayOn').checked"),'45/100/0/true');
+  await evaluate("byId('template').value='haustiere';byId('template').onchange()");await loaded();
+  assert(await evaluate("board.render(),byId('overlay').hidden && !byId('overlayOn').checked"),'Haustiere mit eigener Einstellung');
+  await click('overlayOn');
+  assert(await evaluate("board.render(),!!byId('overlay').querySelector('svg polygon')"));
+  const wordAspect=await evaluate("(()=>{const r=byId('overlay').getBoundingClientRect();return r.width/r.height})()");
+  await evaluate("byId('signs').children[0].click()");
+  const signAspect=await evaluate("board.render(),(()=>{const r=byId('overlay').getBoundingClientRect();return r.width/r.height})()");
+  assert(wordAspect>3&&signAspect<2,'Überlagerung folgt Wort und Einzelzeichen: '+wordAspect+' '+signAspect);
+  await evaluate("byId('words').children[0].click()");
+  await evaluate("byId('template').value='n5147';byId('template').onchange()");await loaded();
+
+  // #25: Bildexport, unabhängig von Ansicht und Überlagerung, reproduzierbar.
+  const exported=()=>evaluate("board.exportImage()");
+  const first=await exported();
+  assert(first.startsWith('data:image/png'));
+  const size=await evaluate(`new Promise(done=>{const i=new Image();i.onload=()=>done([i.naturalWidth,i.naturalHeight]);i.src=${JSON.stringify(first)}})`);
+  assert.deepEqual(size,[3200,2335]);
+  await click('inspect');await arrow('Left');await click('in');
+  const camBefore=await evaluate('board.render(),board.camera.position.toArray()');
+  assert.equal(await exported(),first,'Ansicht und Überlagerung beeinflussen den Export nicht');
+  assert.deepEqual(await evaluate('board.render(),board.camera.position.toArray()'),camBefore,'Ansicht nach dem Export unverändert');
+  assert.equal(await evaluate("byId('zoom').value"),'125 %');
+  await click('resetView');await click('write');
+  assert.match(await evaluate("board.exportFileName(new Date(2026,11,7,10,30))"),/^Keilschrift-n5147-2026-12-07-1030\.png$/);
+  await click('clear');const blank=await exported();assert.notEqual(blank,first,'Leere Tafel exportierbar');
+  await click('undo');assert.equal(await exported(),first);
+  await call('Browser.setDownloadBehavior',{behavior:'deny'}).catch(()=>{});
+  await click('saveImage');
+  console.log('Tafelbedienung: Leertaste und Pfeiltasten, Mausrad, Ansicht zurücksetzen, Umzeichnung auf der Tafel und Bildexport geprüft.');
+}

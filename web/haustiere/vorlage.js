@@ -86,18 +86,15 @@ function openSheepReference(reference,photo){
     el('caption').textContent=drawn()?'Umzeichnung nach dem Foto. Gestrichelt sind verdeckte oder unsichere Konturen.':'Foto der Vorderseite © Penn Museum. Nachbarzeilen können in den Ausschnitt hineinragen.';
     paint();
   }
-  function paint(){
+  // Bild des gewählten Worts oder Zeichens in ein SVG zeichnen. Die Vorlage nutzt dafür Foto oder Umzeichnung samt
+  // Hervorhebung, die Überlagerung auf der Tafel immer die schlichte Umzeichnung.
+  function draw(target,{photo=false,highlight=false,clipId='sampleCrop'}={}){
     const box=entry().box,[x,y,w,h]=box;
-    picture.replaceChildren();picture.setAttribute('viewBox',box.join(' '));
-    // Die Wortansicht übernimmt das Seitenverhältnis ihres Ausschnitts, damit keine leeren Streifen bleiben.
-    const ratio=sign?'':w+' / '+h;
-    picture.style.aspectRatio=ratio;refView.style.aspectRatio=ratio;
-    picture.setAttribute('aria-label',(drawn()?'Umzeichnung':'Originalfoto')+' · '+el('entry').textContent);
-    const defs=svgNode('defs'),clip=svgNode('clipPath',{id:'sampleCrop'});clip.append(svgNode('rect',{x,y,width:w,height:h}));defs.append(clip);
-    const g=svgNode('g',{'clip-path':'url(#sampleCrop)'});picture.append(defs,g);
-    if(!drawn()){g.append(svgNode('image',{href:'haustiere/zeilen.png',x:100,y:200,width:1070,height:610}));return;}
+    target.replaceChildren();target.setAttribute('viewBox',box.join(' '));
+    const defs=svgNode('defs'),clip=svgNode('clipPath',{id:clipId});clip.append(svgNode('rect',{x,y,width:w,height:h}));defs.append(clip);
+    const g=svgNode('g',{'clip-path':'url(#'+clipId+')'});target.append(defs,g);
+    if(photo){g.append(svgNode('image',{href:'haustiere/zeilen.png',x:100,y:200,width:1070,height:610}));return;}
     g.append(svgNode('rect',{x,y,width:w,height:h,fill:'#fffbee'}));
-    const highlight=el('showCuts').checked;
     let selected;
     for(const [i,{id,cut,index}] of strokes().entries()){
       const active=highlight&&i===focusCut;
@@ -120,5 +117,20 @@ function openSheepReference(reference,photo){
     }
     if(selected)g.append(selected);
   }
+  let onEntryChange=()=>{};
+  function paint(){
+    const [,,w,h]=entry().box;
+    // Die Wortansicht übernimmt das Seitenverhältnis ihres Ausschnitts, damit keine leeren Streifen bleiben.
+    const ratio=sign?'':w+' / '+h;
+    picture.style.aspectRatio=ratio;refView.style.aspectRatio=ratio;
+    draw(picture,{photo:!drawn(),highlight:el('showCuts').checked});
+    picture.setAttribute('aria-label',(drawn()?'Umzeichnung':'Originalfoto')+' · '+el('entry').textContent);
+    onEntryChange();
+  }
   pictureSwitch=bindPictureChoice(reference,'haustiere/zeilen.png',view=>{shownView=view;update();});
+  // Für die Umzeichnung auf der Tafel: aktuelles Wort oder Zeichen zeichnen und über Wechsel informieren.
+  return {
+    drawOverlay(target){draw(target,{clipId:'overlayCrop'});const [,,w,h]=entry().box;return w/h;},
+    set onChange(callback){onEntryChange=callback;}
+  };
 }

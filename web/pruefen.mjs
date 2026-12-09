@@ -80,6 +80,9 @@ try{
   }else if(process.argv.includes('--speicherfehler')){
     const {checkSaveRecovery}=await import('./speicherfehler-test.mjs');
     await checkSaveRecovery({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href+'?uebung=haustiere'});
+  }else if(process.argv.includes('--bedienung')){
+    const {checkControls}=await import('./tafelbedienung-test.mjs');
+    await checkControls({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href});
   }else if(process.argv.includes('--zwei-tabs')){
     const {checkTwoTabs}=await import('./zweitab-test.mjs');
     await checkTwoTabs(call,evaluate,pathToFileURL(path.join(root,'index.html')).href+'?uebung=haustiere');

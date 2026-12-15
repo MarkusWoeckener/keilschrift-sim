@@ -183,7 +183,9 @@ fn skinStep(q:u32, src:ptr<storage,array<f32>,read_write>, dst:ptr<storage,array
     }catch(e){fehler=e;gerät=null;pipelines=null;return false;}
   }
   function grund(){return fehler?String(fehler.message||fehler):'';}
-  async function rechnen(sz,beiFortschritt,stueck=60){
+  // beiFortschritt bekommt Zwischenstände höchstens alle bildAbstand ms. Jedes Zurücklesen hält die Grafikkarte an,
+  // deshalb wird nur gelesen, wenn ein Bild fällig ist.
+  async function rechnen(sz,beiFortschritt,stueck=60,bildAbstand=50){
     if(!await verfuegbar())throw fehler;
     const d=gerät,p=pipelines,n=sz.n,G=sz.gx*sz.gy*sz.gz,ns=sz.sx*sz.sy,S=GPUBufferUsage.STORAGE,C=GPUBufferUsage.COPY_DST,R=GPUBufferUsage.COPY_SRC;
     const puffer=(daten,usage=S|C|R)=>{const b=d.createBuffer({size:Math.max(16,daten.byteLength),usage});d.queue.writeBuffer(b,0,daten);return b;};
@@ -206,7 +208,7 @@ fn skinStep(q:u32, src:ptr<storage,array<f32>,read_write>, dst:ptr<storage,array
     const gruppen=k=>Math.ceil(k/WG);
     // Große Dispatches in zwei Dimensionen teilen, falls mehr als 65535 Arbeitsgruppen nötig wären.
     const dispatch=(pass,k)=>{const g=gruppen(k);if(g>65535)throw Error('Zu viele Teilchen für einen Dispatch: '+k);pass.dispatchWorkgroups(g);};
-    let gpuMs=0;
+    let gpuMs=0,bild=performance.now();
     try{
       for(let from=0;from<sz.steps;from+=stueck){
         const bis=Math.min(sz.steps,from+stueck),enc=d.createCommandEncoder(),pass=enc.beginComputePass();
@@ -220,17 +222,17 @@ fn skinStep(q:u32, src:ptr<storage,array<f32>,read_write>, dst:ptr<storage,array
         }
         pass.end();
         const ziel=bis%2?b.b:b.a;
-        const letzter=bis===sz.steps;
-        if(letzter||beiFortschritt)enc.copyBufferToBuffer(ziel,0,lesen,0,4*ns);
+        const letzter=bis===sz.steps,faellig=!letzter&&beiFortschritt&&performance.now()-bild>=bildAbstand;
+        if(letzter||faellig)enc.copyBufferToBuffer(ziel,0,lesen,0,4*ns);
         const t0=performance.now();
         d.queue.submit([enc.finish()]);
-        if(letzter||beiFortschritt){
+        if(letzter||faellig){
           await lesen.mapAsync(GPUMapMode.READ);
           if(fehler)throw fehler;
           const z=new Float32Array(lesen.getMappedRange().slice(0));lesen.unmap();
           gpuMs+=performance.now()-t0;
           if(letzter)for(let q=0;q<ns;q++)sz.skin[q]=z[q];
-          if(beiFortschritt)beiFortschritt(bis,sz.steps,z,Mpm.tipAt(sz,bis));
+          if(faellig){beiFortschritt(bis,sz.steps,z,Mpm.tipAt(sz,bis));bild=performance.now();}
         }else{await d.queue.onSubmittedWorkDone();gpuMs+=performance.now()-t0;if(fehler)throw fehler;}
       }
     }finally{for(const k of Object.keys(b))b[k].destroy();lesen.destroy();}

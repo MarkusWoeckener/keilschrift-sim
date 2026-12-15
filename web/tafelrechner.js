@@ -23,7 +23,7 @@ function tafelRechner({nx,ny,unit,modelle,ersatz,stempeln,aufloesen,speicher=nul
   const anfang='tafel-v1-'+nx+'x'+ny;
   const cache=new Map(),geladen=new Map(),gespeichert=new Map();
   let geschuetzt=new Set(),aktuell=anfang,angezeigt=null,ziel=null,aktiv=false,lauf=Promise.resolve(),speicherKette=Promise.resolve();
-  const statistik={abdruecke:0,modelle:{},ersatz:0,fehler:0,bilder:0};
+  const statistik={abdruecke:0,modelle:{},ersatz:0,fehler:0,bilder:0,letzter:null};
   // Zwei 32-Bit-FNV-Prüfsummen hintereinander, je Aktion fortgeschrieben.
   function kennung(vorher,a){
     const text=vorher+'|'+a.join(',');
@@ -91,7 +91,8 @@ function tafelRechner({nx,ny,unit,modelle,ersatz,stempeln,aufloesen,speicher=nul
     let ok=false;
     try{
       if(await m.verfuegbar()){
-        await m.eindruecken(feld,a,{beiBild:anwenden=>{
+        const t0=performance.now(),bilder=statistik.bilder;
+        const zeit=await m.eindruecken(feld,a,{beiBild:anwenden=>{
           // Einsinken nur zeigen, solange der Abdruck zum angezeigten Ziel gehört (auch nach weiteren Klicks).
           const t=ziel;if(t.tafel!==z.tafel||t.cursor<=index||t.actions[index]!==z.actions[index])return;
           statistik.bilder++;
@@ -99,6 +100,8 @@ function tafelRechner({nx,ny,unit,modelle,ersatz,stempeln,aufloesen,speicher=nul
           for(let i=0;i<n;i++)zwischen[i]=Math.max(-32767,Math.min(32767,Math.round(f[i]/unit)));
           beiBild(zwischen);
         }});
+        // Für pruefen.mjs --ton: Zeiten des letzten Abdrucks (gesamt, Teile, Zahl der Zwischenbilder).
+        statistik.letzter={...zeit,gesamtMs:performance.now()-t0,bilder:statistik.bilder-bilder};
         ok=true;
       }
     }catch(e){statistik.fehler++;}

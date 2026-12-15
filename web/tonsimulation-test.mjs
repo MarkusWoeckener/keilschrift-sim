@@ -57,7 +57,11 @@ export async function checkTone({call,evaluate,ready,events,url}){
     assert.deepEqual(action.slice(3),[tool==='d'?43:11,'mpm-webgpu-v1'],'Neuer Abdruck als Simulation');
     assert(await evaluate('board.engine.rechnet'),'Abdruck rechnet asynchron');
     assert.match(await tone(),/rechnet/);
-    times[tool]=Math.round(await idle(tool));
+    times[tool+'Warten']=Math.round(await idle(tool));
+    // Zeit im Rechner selbst (ohne die Abfragepausen dieser Prüfung), aufgeteilt in CPU-Vorbereitung, Grafikkarte, Übernahme.
+    const z=await evaluate('board.engine.statistik.letzter');
+    times[tool]=Math.round(z.gesamtMs);
+    times[tool+'Teile']={vorbereiten:Math.round(z.vorbereitenMs),gpu:Math.round(z.gpuMs),rechnen:Math.round(z.rechnenMs),anwenden:Math.round(z.anwendenMs),bilder:z.bilder};
     assert(await evaluate('board.engine.statistik.bilder')>frames,'Einsinken mit Zwischenbildern');
     const rms=await deviation(action);
     assert(rms<=limit,`${tool.toUpperCase()}: RMS ${rms.toFixed(4)} mm über ${limit} mm`);
@@ -115,6 +119,6 @@ export async function checkTone({call,evaluate,ready,events,url}){
   const rms=await deviation(fallback);
   assert(rms<=.02,'Höhenfeld ohne WebGPU: RMS '+rms);
   await call('Page.removeScriptToEvaluateOnNewDocument',{identifier});
-  console.log('Tonsimulation: '+JSON.stringify({gpu,msJeAbdruck:{keil:times.a,winkelhaken:times.d},rms:{keil:times.aRms,winkelhaken:times.dRms},
+  console.log('Tonsimulation: '+JSON.stringify({gpu,msJeAbdruck:{keil:times.a,winkelhaken:times.d},teile:{keil:times.aTeile,winkelhaken:times.dTeile},bisFertigGemeldet:{keil:times.aWarten,winkelhaken:times.dWarten},rms:{keil:times.aRms,winkelhaken:times.dRms},
     checks:['A und D auf leerer Tafel','Einsinken','schnelle Klicks','Rückgängig während der Rechnung','Laden ohne Rechnen','Geräteverlust','ohne WebGPU']}));
 }

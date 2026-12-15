@@ -14,13 +14,14 @@ const temp=await fs.mkdtemp(path.join(os.tmpdir(),'n5147-web-'));
 const runner=path.join(os.homedir(),'.codex','skills','lokalstudio','scripts');
 const edge=process.platform==='win32'?path.join(process.env['ProgramFiles(x86)'],'Microsoft','Edge','Application','msedge.exe'):'';
 const helper='import sys;from pathlib import Path;sys.path.insert(0,sys.argv[1]);from private_desktop import run;sys.exit(run(Path(sys.argv[2]),sys.argv[3:],Path.cwd()))';
+// --ton braucht die echte Grafikkarte: dann WebGPU statt SwiftShader.
+const tone=process.argv.includes('--ton');
 const headless=['-c',helper,runner,edge,'--headless','--no-first-run','--disable-extensions',
-  '--disable-background-networking','--disable-sync','--use-angle=swiftshader','--enable-unsafe-swiftshader',
+  '--disable-background-networking','--disable-sync',...(tone?['--enable-unsafe-webgpu']:['--use-angle=swiftshader','--enable-unsafe-swiftshader']),
   ...(release?['--window-size=1600,1000','--force-device-scale-factor=1']:[]),
   '--user-data-dir='+temp];
 // --ton prüft die Tonsimulation auf der Grafikkarte. Alle anderen Prüfungen laufen ohne WebGPU, also mit dem
 // Höhenfeld: es rechnet synchron und wiederholbar, die Prüfungen vergleichen Tafeln bitgenau.
-const tone=process.argv.includes('--ton');
 const windows=process.platform==='win32';
 const browser=process.env.BROWSER||'/opt/pw-browsers/chromium';
 const start=()=>windows?spawn('python',[...headless,'--remote-debugging-port=0','--remote-debugging-address=127.0.0.1','about:blank'],

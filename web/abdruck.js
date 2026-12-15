@@ -50,12 +50,10 @@ function abdruckModelle(nx,ny){
   const simulation={async:true,
     verfuegbar:()=>typeof MpmGpu!=='undefined'&&MpmGpu?MpmGpu.verfuegbar():Promise.resolve(false),
     async eindruecken(field,action,{beiBild}={}){
-      const scene=Mpm.vorbereiten(field,nx,ny,action);let shown=0;
-      await MpmGpu.rechnen(scene,beiBild&&((step,steps,skin)=>{
-        const now=performance.now();if(step===steps||now-shown<50)return;shown=now;
-        beiBild(copy=>Mpm.anwenden(copy,nx,ny,scene,skin));
-      }));
-      Mpm.anwenden(field,nx,ny,scene);
+      const t0=performance.now(),scene=Mpm.vorbereiten(field,nx,ny,action),t1=performance.now();
+      const r=await MpmGpu.rechnen(scene,beiBild&&((step,steps,skin)=>beiBild(copy=>Mpm.anwenden(copy,nx,ny,scene,skin))));
+      const t2=performance.now();Mpm.anwenden(field,nx,ny,scene);
+      return {vorbereitenMs:t1-t0,rechnenMs:t2-t1,gpuMs:r.gpuMs,anwendenMs:performance.now()-t2};
     }};
   return {models,exercisePoses,templatePoses,stampPose,valid,resolve,stamp,heightfield,simulation};
 }

@@ -393,7 +393,9 @@ function writingBoard(){
     const two=n=>String(n).padStart(2,'0');
     return 'Keilschrift-'+template.value+'-'+date.getFullYear()+'-'+two(date.getMonth()+1)+'-'+two(date.getDate())+'-'+two(date.getHours())+two(date.getMinutes())+'.png';
   }
-  byId('saveImage').onclick=()=>{
+  // Erst exportieren, wenn alle Abdrücke im Verlauf fertig gerechnet sind (MPM rechnet asynchron).
+  byId('saveImage').onclick=async()=>{
+    await engine.idle();
     const data=atob(exportImage().split(',')[1]),bytes=new Uint8Array(data.length);
     for(let i=0;i<data.length;i++)bytes[i]=data.charCodeAt(i);
     const link=document.createElement('a');

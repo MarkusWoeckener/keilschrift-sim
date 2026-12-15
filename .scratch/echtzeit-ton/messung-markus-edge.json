@@ -1,0 +1,320 @@
+{
+ "datum": "2026-12-15T11:27:48.136Z",
+ "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36 Edg/160.0.0.0",
+ "kerne": 12,
+ "gpu": "nvidia · blackwell",
+ "gpuGrund": null,
+ "bildschirm": [
+  2048,
+  1152,
+  1.25
+ ],
+ "tafel": [
+  561,
+  401,
+  0.025
+ ],
+ "ergebnisse": [
+  {
+   "kandidat": "Stempel (heute)",
+   "haltung": "a",
+   "winkel": 11,
+   "einstellung": "",
+   "laeufe": [
+    3.1,
+    1.6,
+    1.5,
+    1.4,
+    1.4
+   ],
+   "medianMs": 1.5
+  },
+  {
+   "kandidat": "Stempel (heute)",
+   "haltung": "d",
+   "winkel": 43,
+   "einstellung": "",
+   "laeufe": [
+    42.6,
+    1.5,
+    1.7,
+    1.5,
+    1.6
+   ],
+   "medianMs": 1.6
+  },
+  {
+   "kandidat": "Stempel gestreckt (Ersatzmodell)",
+   "haltung": "a",
+   "winkel": 25,
+   "einstellung": "neuer Winkel (Stempel neu abgetastet)",
+   "laeufe": [
+    39,
+    26.9,
+    24
+   ],
+   "medianMs": 26.9
+  },
+  {
+   "kandidat": "Stempel gestreckt (Ersatzmodell)",
+   "haltung": "d",
+   "winkel": 30,
+   "einstellung": "neuer Winkel (Stempel neu abgetastet)",
+   "laeufe": [
+    34.8,
+    33.3,
+    32.5
+   ],
+   "medianMs": 33.3
+  },
+  {
+   "kandidat": "Höhenfeld mit Verdrängung",
+   "haltung": "a",
+   "winkel": 11,
+   "einstellung": "1 Durchgang",
+   "laeufe": [
+    9.3,
+    7.7,
+    7.7,
+    7.9,
+    7.8
+   ],
+   "medianMs": 7.8
+  },
+  {
+   "kandidat": "Höhenfeld mit Verdrängung",
+   "haltung": "d",
+   "winkel": 43,
+   "einstellung": "1 Durchgang",
+   "laeufe": [
+    4.1,
+    3.8,
+    3.9,
+    3.8,
+    4
+   ],
+   "medianMs": 3.9
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "a",
+   "winkel": 11,
+   "einstellung": "WebGPU · Gitter 0,28 mm · 1 Teilchen/Zelle · Tempo 2,1",
+   "laeufe": [
+    33.6,
+    26.7,
+    31.7
+   ],
+   "medianMs": 31.7
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "d",
+   "winkel": 43,
+   "einstellung": "WebGPU · Gitter 0,28 mm · 1 Teilchen/Zelle · Tempo 2,1",
+   "laeufe": [
+    26.7,
+    23.1,
+    20.4
+   ],
+   "medianMs": 23.1
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "a",
+   "winkel": 11,
+   "einstellung": "WebGPU · Gitter 0,2 mm · 1 Teilchen/Zelle · Tempo 2,1",
+   "laeufe": [
+    42.9,
+    41.4,
+    42
+   ],
+   "medianMs": 42
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "d",
+   "winkel": 43,
+   "einstellung": "WebGPU · Gitter 0,2 mm · 1 Teilchen/Zelle · Tempo 2,1",
+   "laeufe": [
+    31.4,
+    29.4,
+    31.6
+   ],
+   "medianMs": 31.4
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "a",
+   "winkel": 11,
+   "einstellung": "WebGPU · Gitter 0,2 mm · 8 Teilchen/Zelle · Tempo 2,1",
+   "laeufe": [
+    151.6,
+    135.3,
+    137.8
+   ],
+   "medianMs": 137.8
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "d",
+   "winkel": 43,
+   "einstellung": "WebGPU · Gitter 0,2 mm · 8 Teilchen/Zelle · Tempo 2,1",
+   "laeufe": [
+    75.5,
+    72.5,
+    72.9
+   ],
+   "medianMs": 72.9
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "a",
+   "winkel": 11,
+   "einstellung": "WebGPU · Gitter 0,28 mm · 8 Teilchen/Zelle · Tempo 0,7",
+   "laeufe": [
+    99.7,
+    103.3,
+    101.2
+   ],
+   "medianMs": 101.2
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "d",
+   "winkel": 43,
+   "einstellung": "WebGPU · Gitter 0,28 mm · 8 Teilchen/Zelle · Tempo 0,7",
+   "laeufe": [
+    65.8,
+    66.3,
+    67.9
+   ],
+   "medianMs": 66.3
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "a",
+   "winkel": 11,
+   "einstellung": "WebGPU · Gitter 0,14 mm · 8 Teilchen/Zelle · Tempo 2,1",
+   "laeufe": [
+    488,
+    480.5,
+    483.9
+   ],
+   "medianMs": 483.9
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "d",
+   "winkel": 43,
+   "einstellung": "WebGPU · Gitter 0,14 mm · 8 Teilchen/Zelle · Tempo 2,1",
+   "laeufe": [
+    226.7,
+    224.2,
+    227.5
+   ],
+   "medianMs": 226.7
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "a",
+   "winkel": 11,
+   "einstellung": "WASM · Gitter 0,28 mm · 1 Teilchen/Zelle · Tempo 2,1",
+   "laeufe": [
+    369.1
+   ],
+   "medianMs": 369.1
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "d",
+   "winkel": 43,
+   "einstellung": "WASM · Gitter 0,28 mm · 1 Teilchen/Zelle · Tempo 2,1",
+   "laeufe": [
+    154.1
+   ],
+   "medianMs": 154.1
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "a",
+   "winkel": 11,
+   "einstellung": "WASM · Gitter 0,2 mm · 1 Teilchen/Zelle · Tempo 2,1",
+   "laeufe": [
+    1160.5
+   ],
+   "medianMs": 1160.5
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "d",
+   "winkel": 43,
+   "einstellung": "WASM · Gitter 0,2 mm · 1 Teilchen/Zelle · Tempo 2,1",
+   "laeufe": [
+    571.7
+   ],
+   "medianMs": 571.7
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "a",
+   "winkel": 11,
+   "einstellung": "WASM · Gitter 0,2 mm · 8 Teilchen/Zelle · Tempo 2,1",
+   "laeufe": [
+    7677.7
+   ],
+   "medianMs": 7677.7
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "d",
+   "winkel": 43,
+   "einstellung": "WASM · Gitter 0,2 mm · 8 Teilchen/Zelle · Tempo 2,1",
+   "laeufe": [
+    3713.6
+   ],
+   "medianMs": 3713.6
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "a",
+   "winkel": 11,
+   "einstellung": "WASM · Gitter 0,28 mm · 8 Teilchen/Zelle · Tempo 0,7",
+   "laeufe": [
+    5035.7
+   ],
+   "medianMs": 5035.7
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "d",
+   "winkel": 43,
+   "einstellung": "WASM · Gitter 0,28 mm · 8 Teilchen/Zelle · Tempo 0,7",
+   "laeufe": [
+    2401.7
+   ],
+   "medianMs": 2401.7
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "a",
+   "winkel": 11,
+   "einstellung": "WebGPU · Gitter 0,14 mm · 8 Teilchen/Zelle · Tempo 0,7 · Ruhephase voll (wie ton.cpp)",
+   "laeufe": [
+    1505.2,
+    1287.3
+   ],
+   "medianMs": 1505.2
+  },
+  {
+   "kandidat": "MPM im Ausschnitt",
+   "haltung": "a",
+   "winkel": 11,
+   "einstellung": "JS · Gitter 0,28 mm · 1 Teilchen/Zelle · Tempo 2,1",
+   "laeufe": [
+    3098.8
+   ],
+   "medianMs": 3098.8
+  }
+ ]
+}

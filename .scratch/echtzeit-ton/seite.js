@@ -59,12 +59,16 @@ async function eindruecken(kid,zustand,aktion,{zwischen,optionen=mpmOptionen(),w
   if(!k.feldbasiert){zustand.eindruecken(aktion);return {ms:performance.now()-t0,text:k.name};}
   if(kid==='hoehenfeld'){
     if(!einsinken){const r=Hoehenfeld.eindruecken(zustand.feld,nx,ny,aktion);return {ms:performance.now()-t0,text:k.name,zellen:r.zellen};}
-    const bilder=[];
-    const r=Hoehenfeld.eindruecken(zustand.feld,nx,ny,aktion,{bilder:12,beiBild:()=>bilder.push(Float32Array.from(zustand.feld))});
+    // Der Zustand wird immer in einem Durchgang gerechnet, damit Neuaufbau und Einzelabdruck dieselbe Tafel ergeben.
+    // Das Einsinken zeigen 12 Teilschritte auf einer Kopie, nur als Bild.
+    const vorher=Float32Array.from(zustand.feld);
+    const r=Hoehenfeld.eindruecken(zustand.feld,nx,ny,aktion);
     const ms=performance.now()-t0;
-    // Die Teilschritte sind schon gerechnet und werden über etwa 1 s abgespielt.
+    const bilder=[];
+    Hoehenfeld.eindruecken(vorher,nx,ny,aktion,{bilder:12,beiBild:()=>bilder.push(Float32Array.from(vorher))});
+    bilder.pop();bilder.push(Float32Array.from(zustand.feld));
     if(zwischen)for(const [i,b] of bilder.entries()){zwischen({feld:b,schritt:i+1,schritte:bilder.length});await new Promise(r=>setTimeout(r,80));}
-    return {ms,text:k.name+' · 12 Teilschritte',zellen:r.zellen};
+    return {ms,text:k.name+' · Einsinken gezeigt',zellen:r.zellen};
   }
   if(werk==='gpu'){
     const sz=Mpm.vorbereiten(zustand.feld,nx,ny,aktion,optionen),basis=Float32Array.from(zustand.feld);
@@ -341,7 +345,7 @@ async function messreihe(){
   for(const key of ['a','d'])add('stempel',key,posen[key].winkel,'',{},5);
   for(const key of ['a','d'])add('gestreckt',key,key==='a'?25:30,'neuer Winkel (Stempel neu abgetastet)',{},3);
   for(const key of ['a','d'])add('hoehenfeld',key,posen[key].winkel,'1 Durchgang',{},5);
-  add('hoehenfeld','a',11,'12 Teilschritte (Einsinken)',{einsinken:true},3);
+  
   const mpm=[[.28,1,2.1],[.2,1,2.1],[.2,2,2.1],[.28,2,.7],[.14,2,2.1]];
   for(const werk of gpu?['gpu','wasm']:['wasm'])for(const [h,ppc,tempo] of mpm){
     if(werk==='wasm'&&h===.14)continue; // auf der CPU etwa 40 s, im Bericht aus der Cloud-Messung

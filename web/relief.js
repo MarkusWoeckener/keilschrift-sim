@@ -21,12 +21,13 @@ function makeCeiling(profile, stamp) {
 }
 
 // The reference dimensions are the visible length and head width of the base profiles in mm.
-function prepareExercisePose(type) {
+// stretch lengthens the stamp along the reed axis (stamp model for another reed angle, #34).
+function prepareExercisePose(type, stretch=1) {
   const hook = type.key === 'd';
   const lengthScale = type.length / (sheepLesson.pxPerMm * (hook ? 1.225 : 4.325));
   const breadthScale = type.width / (sheepLesson.pxPerMm * (hook ? 1.6 : 1.55));
   return preparePose(hook ? winkelhaken : stempel, -type.angle, hook ? 0 : -1.85,
-    lengthScale, breadthScale, breadthScale);
+    stretch===1 ? lengthScale : lengthScale*stretch, breadthScale, breadthScale);
 }
 
 // Resample once around the reed tip. Placement and preview then use the same cells.

@@ -56,6 +56,13 @@ function boardStorage(storage){
       undo(){return journal.cursor>0&&change(()=>journal.cursor--);},
       redo(){return journal.cursor<journal.actions.length&&change(()=>journal.cursor++);},
       setVariants(variants){return change(()=>{journal.variants={...journal.variants,...variants};});},
+      // Griffelwinkel je Griffelkennung (#34), wie die Größen.
+      setAngles(angles){return change(()=>{journal.winkel={...angles};});},
+      // Modellkennung eines Abdrucks nachträglich ändern (Rückfall von MPM auf das Höhenfeld, #34).
+      // Nur für genau diese Aktion des aktuellen Verlaufs.
+      retag(index,action,model){
+        return journal.actions[index]===action&&change(()=>{action[4]=model;});
+      },
       describe(){
         const own=dirty?' Eigene Änderungen liegen nur in dieser Sitzung vor.':'';
         if(!editing)return 'Warte auf Schreibzugriff. Ist diese Tafel in einem anderen Tab geöffnet, schließe ihn, um hier weiterzuschreiben.'+own;
@@ -72,6 +79,43 @@ function boardStorage(storage){
     open(key,validAction){
       if(!boards.has(key))boards.set(key,open(key,validAction));
       return boards.get(key);
+    }
+  };
+}
+
+// Gespeicherte Tafelstände (#34) in IndexedDB: je Tafel die Stände am Cursor und einige Zwischenstände,
+// als Int16 in stempel.unit, gekennzeichnet durch die Prüfsumme des Verlaufs bis dorthin (web/tafelrechner.js).
+// Der Verlauf im localStorage bleibt die Wahrheit. Fehlt IndexedDB, ist es gesperrt oder schlägt das Schreiben
+// fehl, liefert lesen() nichts und schreiben() tut nichts: Die Tafel wird dann aus dem Verlauf neu gerechnet.
+function tafelstaende(indexedDB,{warten=3000}={}){
+  let db=null;
+  const name='keilschrift-tafelstaende',store='staende';
+  function oeffnen(){
+    if(!db)db=new Promise((ok,nein)=>{
+      const r=indexedDB().open(name,1);
+      r.onupgradeneeded=()=>{r.result.createObjectStore(store,{keyPath:'id'}).createIndex('tafel','tafel');};
+      r.onsuccess=()=>ok(r.result);r.onerror=()=>nein(r.error);r.onblocked=()=>nein(Error('IndexedDB blockiert'));
+      setTimeout(()=>nein(Error('IndexedDB antwortet nicht')),warten);
+    });
+    return db;
+  }
+  const fertig=tx=>new Promise((ok,nein)=>{tx.oncomplete=ok;tx.onerror=tx.onabort=()=>nein(tx.error);});
+  return {
+    async lesen(tafel){
+      try{
+        const d=await oeffnen(),tx=d.transaction(store,'readonly');
+        const r=tx.objectStore(store).index('tafel').getAll(tafel);
+        const liste=await new Promise((ok,nein)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>nein(r.error);});
+        return liste.map(e=>({kennung:e.kennung,daten:e.daten}));
+      }catch{return [];}
+    },
+    async schreiben(tafel,eintraege,weg){
+      try{
+        const d=await oeffnen(),tx=d.transaction(store,'readwrite'),s=tx.objectStore(store);
+        for(const {kennung,daten} of eintraege)s.put({id:tafel+'|'+kennung,tafel,kennung,daten});
+        for(const kennung of weg)s.delete(tafel+'|'+kennung);
+        await fertig(tx);return true;
+      }catch{return false;}
     }
   };
 }

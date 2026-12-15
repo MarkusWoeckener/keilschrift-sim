@@ -1,4 +1,5 @@
 // Headless Edge on a verified non-displayed desktop; a disposable browser profile.
+// Außerhalb von Windows (Cloud): Chromium direkt, BROWSER=<Pfad> oder /opt/pw-browsers/chromium.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import fs from 'node:fs/promises';
@@ -11,18 +12,29 @@ const proof=release?await fs.mkdtemp(path.join(os.tmpdir(),'keilschrift-abnahme-
 await fs.mkdir(proof,{recursive:true});
 const temp=await fs.mkdtemp(path.join(os.tmpdir(),'n5147-web-'));
 const runner=path.join(os.homedir(),'.codex','skills','lokalstudio','scripts');
-const edge=path.join(process.env['ProgramFiles(x86)'],'Microsoft','Edge','Application','msedge.exe');
+const edge=process.platform==='win32'?path.join(process.env['ProgramFiles(x86)'],'Microsoft','Edge','Application','msedge.exe'):'';
 const helper='import sys;from pathlib import Path;sys.path.insert(0,sys.argv[1]);from private_desktop import run;sys.exit(run(Path(sys.argv[2]),sys.argv[3:],Path.cwd()))';
+// --ton braucht die echte Grafikkarte: dann WebGPU statt SwiftShader.
+const tone=process.argv.includes('--ton');
 const headless=['-c',helper,runner,edge,'--headless','--no-first-run','--disable-extensions',
-  '--disable-background-networking','--disable-sync','--use-angle=swiftshader','--enable-unsafe-swiftshader',
+  '--disable-background-networking','--disable-sync',...(tone?['--enable-unsafe-webgpu']:['--use-angle=swiftshader','--enable-unsafe-swiftshader']),
   ...(release?['--window-size=1600,1000','--force-device-scale-factor=1']:[]),
   '--user-data-dir='+temp];
-const start=()=>spawn('python',[...headless,'--remote-debugging-port=0','--remote-debugging-address=127.0.0.1','about:blank'],
-  {windowsHide:true,stdio:['ignore','ignore','inherit']});
+// --ton prüft die Tonsimulation auf der Grafikkarte. Alle anderen Prüfungen laufen ohne WebGPU, also mit dem
+// Höhenfeld: es rechnet synchron und wiederholbar, die Prüfungen vergleichen Tafeln bitgenau.
+const windows=process.platform==='win32';
+const browser=process.env.BROWSER||'/opt/pw-browsers/chromium';
+const start=()=>windows?spawn('python',[...headless,'--remote-debugging-port=0','--remote-debugging-address=127.0.0.1','about:blank'],
+  {windowsHide:true,stdio:['ignore','ignore','inherit']})
+  :spawn(browser,['--headless','--no-first-run','--no-sandbox','--disable-extensions','--use-angle=swiftshader','--enable-unsafe-swiftshader',
+    ...(tone?['--enable-unsafe-webgpu']:[]),...(release?['--window-size=1600,1000','--force-device-scale-factor=1']:[]),
+    '--user-data-dir='+temp,'--remote-debugging-port=0','--remote-debugging-address=127.0.0.1','about:blank'],{stdio:['ignore','ignore','ignore']});
 let child=start();
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 let ws;
 const pending=new Map();let seq=0;
+// Ereignisse des Browsers (Konsole, Protokoll) für Prüfungen, die Fehlermeldungen ausschließen.
+const events=[];
 async function evaluate(expression,sessionId){
   const v=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true},sessionId);
   if(v.exceptionDetails)throw Error(v.exceptionDetails.exception?.description||JSON.stringify(v.exceptionDetails));
@@ -44,7 +56,8 @@ async function ready(condition='typeof boards!=="undefined" && boards.length===2
       status:document.querySelector('#status')?.textContent
     })`);
     if(!state.waiting){
-      if(state.ready)return;
+      // Die Schreibtafel rechnet beim Laden aus dem Verlauf oder liest gespeicherte Stände (#34).
+      if(state.ready){await evaluate('typeof board!=="undefined"&&board?.idle?board.idle().then(()=>true):true');return;}
       if(state.status)throw Error(state.status);
     }
     await delay(150);
@@ -61,9 +74,10 @@ async function connect(){
   const targets=await (await fetch('http://127.0.0.1:'+endpoint+'/json/list')).json();
   ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
   await new Promise((ok,bad)=>{ws.onopen=ok;ws.onerror=bad});
-  ws.onmessage=({data})=>{const m=JSON.parse(data);const p=pending.get(m.id);if(p){pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)}};
+  ws.onmessage=({data})=>{const m=JSON.parse(data);if(m.method){events.push(m);return;}const p=pending.get(m.id);if(p){pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)}};
   // --dunkel: alle Prüfungen mit dunkler Systemeinstellung, also im dunklen Erscheinungsbild ohne gespeicherte Wahl.
   if(process.argv.includes('--dunkel'))await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'dark'}]});
+  if(!tone){await call('Page.enable');await call('Page.addScriptToEvaluateOnNewDocument',{source:"Object.defineProperty(Navigator.prototype,'gpu',{get:()=>undefined,configurable:true})"});}
 }
 async function closeBrowser(){
   if(ws?.readyState===1){ws.send(JSON.stringify({id:++seq,method:'Browser.close'}));ws.close();}
@@ -76,7 +90,10 @@ async function closeBrowser(){
 try{
   await connect();
   if(!release)await call('Emulation.setDeviceMetricsOverride',{width:1740,height:960,deviceScaleFactor:1.25,mobile:false});
-  if(process.argv.includes('--vorlagen')){
+  if(tone){
+    const {checkTone}=await import('./tonsimulation-test.mjs');
+    await checkTone({call,evaluate,ready,events,url:pathToFileURL(path.join(root,'index.html')).href});
+  }else if(process.argv.includes('--vorlagen')){
     const {checkTemplates}=await import('./vorlagen-test.mjs');
     await checkTemplates({call,evaluate,ready,url:pathToFileURL(path.resolve(root,'../Keilschrift.html')).href});
   }else if(process.argv.includes('--speicherfehler')){

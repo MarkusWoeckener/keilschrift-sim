@@ -63,7 +63,8 @@ export async function checkTemplates({call,evaluate,ready,url}){
   async function checkButtonCycle(tool,labels){
     for(const [index,label] of [...labels,labels[0]].entries()){
       await evaluate(`document.querySelector('[data-tool=${tool}]').click()`);
-      assert.equal(await variant(),`${tool.toUpperCase()} · ${label} (${index%labels.length+1} von ${labels.length})`);
+      const text=await variant(),prefix=`${tool.toUpperCase()} · ${label} (${index%labels.length+1} von ${labels.length}) · `;
+      assert(text.startsWith(prefix)&&/^\d+°$/.test(text.slice(prefix.length)),text);
     }
   }
   await evaluate("window.sameCanvas=byId('clay');true");

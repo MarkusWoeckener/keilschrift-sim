@@ -46,18 +46,20 @@ export async function checkSheep({call,evaluate,ready,proof,root,restartAtDouble
       await key(k);assert((await active()).includes('· '+label+' ('),'Richtung/Größe '+k+' '+label);
     }
     await key('a');await button('in');await evaluate("byId('clay').scrollIntoView({block:'center'});board.render()");
-    await pressAt(0,0);const first=await fingerprint();
+    await pressAt(0,0);
     await evaluate('window.soloA=board.fields.slice();true');
-    await button('undo');await pressAt(.2,0);await evaluate('window.soloB=board.fields.slice();true');
+    await button('undo');await pressAt(.2,0);await evaluate('window.soloB=board.fields.slice();true');const second=await fingerprint();
     await pressAt(0,0);const pair=await fingerprint();
+    // Live-Abdruck (#34): Wo beide Keile schneiden, ist die Tafel mindestens so tief wie der flachere Einzelabdruck.
+    // Die frühere Regel „tieferer Schnitt gewinnt“ gilt nur für Stempeltafeln, die Verdrängung ändert die Nachbarschaft.
     const overlap=await evaluate(`(()=>{let deep=0,wrong=0;board.fields.forEach((z,i)=>{
-      if(soloA[i]<0&&soloB[i]<0)deep++;
-      if((soloA[i]<0||soloB[i]<0)&&z!==Math.min(soloA[i],soloB[i]))wrong++;
+      if(soloA[i]<0&&soloB[i]<0){deep++;if(z>Math.max(soloA[i],soloB[i]))wrong++;}
     });return {deep,wrong}})()`);
     assert(overlap.deep>0);assert.equal(overlap.wrong,0);
-    await button('undo');await button('undo');await pressAt(0,0);await pressAt(.2,0);
+    // Mit Verdrängung zählt die Reihenfolge: derselbe Verlauf ergibt dieselbe Tafel.
+    await button('undo');await button('undo');await pressAt(.2,0);await pressAt(0,0);
     assert.equal(await fingerprint(),pair);
-    await button('undo');assert.equal(await fingerprint(),first);await button('redo');assert.equal(await fingerprint(),pair);
+    await button('undo');assert.equal(await fingerprint(),second);await button('redo');assert.equal(await fingerprint(),pair);
     await button('undo');await button('undo');assert.equal(await fingerprint(),blank);await button('out');
   }
   assert.equal(await evaluate("byId('words').children.length"),3);assert.equal(await evaluate("byId('signs').children.length"),6);

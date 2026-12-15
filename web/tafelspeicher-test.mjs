@@ -160,4 +160,161 @@ const stored = (storage, k = key) => JSON.parse(storage.getItem(k));
   assert.match(board.describe(), /Sicherer Schreibzugriff/);
 }
 
-console.log('Tafelspeicher: Speicherfehler mit Vorlagenwechsel, Neuladen, Schutz vor fremdem Stand, unlesbarer Speicher und fehlende Sperre bestanden.');
+// ---- Tafelstand aus dem Verlauf (#34): Stempeltafeln wie vorher, Zwischenstände, gespeicherte Stände ----
+const tone = vm.createContext({ atob, console, performance, setTimeout, DOMException });
+for (const file of ['stempel.js', '../gruppe/winkelhaken.js', 'haustiere/belege.js', 'relief.js', 'griffelform.js',
+  'hoehenfeld.js', 'tafelrechner.js', 'abdruck.js', 'tafelspeicher.js']) {
+  vm.runInContext(readFileSync(new URL(file, import.meta.url), 'utf8'), tone, { filename: file });
+}
+const run = code => vm.runInContext(code, tone);
+const nx = 561, ny = 401, unit = run('stempel.unit'), types = run('sheepLesson.types');
+const models = run(`abdruckModelle(${nx},${ny})`);
+// Gespeicherte Stände im Arbeitsspeicher, mit derselben Schnittstelle wie tafelstaende().
+function memoryStates() {
+  const data = new Map();
+  return { data, writes: 0,
+    async lesen(board) { return [...data.values()].filter(e => e.board === board).map(e => ({ kennung: e.kennung, daten: e.daten.slice() })); },
+    async schreiben(board, entries, gone) {
+      this.writes++;
+      for (const { kennung, daten } of entries) data.set(board + '|' + kennung, { board, kennung, daten: daten.slice() });
+      for (const kennung of gone) data.delete(board + '|' + kennung);
+      return true;
+    } };
+}
+function engine({ speicher = null, extra = {}, onFallback } = {}) {
+  return run('tafelRechner')({ nx, ny, unit, modelle: { 'hoehenfeld-v1': models.heightfield, ...extra }, ersatz: models.heightfield,
+    stempeln: models.stamp, aufloesen: models.resolve, speicher, beiRueckfall: onFallback });
+}
+
+// Eine Tafel aus einer früheren Fassung (Aktionen [key, cx, cy], ohne Modellkennung) lädt zellgenau wie vorher.
+{
+  const oldPoses = { a: run('preparePose(stempel,-3.2,-1.85)'), s: run('preparePose(stempel,-93.2,-1.85)'), d: run('preparePose(winkelhaken,-161,0)') };
+  for (const [id, t] of Object.entries(types)) oldPoses[id] = run('prepareExercisePose')(t);
+  // Unveränderte Abschrift von rebuild() und stamp() vor #34.
+  function before({ actions, cursor }) {
+    const fields = new Int16Array(nx * ny), rims = new Int16Array(nx * ny), caps = new Int16Array(nx * ny).fill(32767);
+    const start = cursor ? actions.lastIndexOf(null, cursor - 1) + 1 : 0;
+    for (let j = start; j < cursor; j++) {
+      const [key, cx, cy] = actions[j], p = oldPoses[key];
+      for (let k = 0; k < p.z.length; k++) {
+        const x = cx + p.offsets[2 * k], y = cy + p.offsets[2 * k + 1];
+        if (x < 0 || x >= nx || y < 0 || y >= ny) continue;
+        const i = y * nx + x;
+        rims[i] = Math.max(rims[i], p.z[k]); caps[i] = Math.min(caps[i], p.cap[k]); fields[i] = Math.min(rims[i], caps[i]);
+      }
+    }
+    return fields;
+  }
+  const legacy = { actions: [['aL', 100, 120], ['sL', 140, 150], ['fK', 300, 220], null, ['a', 280, 200], ['s', 290, 210],
+    ['d', 330, 190], ['eM', 400, 100], ['dK', 3, 398], ['aK', 560, 0], ['fM', 200, 300]], cursor: 10 };
+  const storage = profile({ [key]: JSON.stringify(legacy) });
+  const board = context.boardStorage(storage).open(key, action => models.valid(action, { ...types, a: 1, s: 1, d: 1 }));
+  board.claim();
+  assert.equal(board.state, 'saved', 'Alter Verlauf ist gültig');
+  for (const cursor of [3, 10, 4, 11]) {
+    const e = engine();
+    e.ziel(key, board.journal.actions, cursor);
+    assert.deepEqual(new Int16Array(e.fields), before({ actions: legacy.actions, cursor }), 'Stempeltafel zellgenau wie vorher bei Cursor ' + cursor);
+  }
+  assert(models.valid(['a', 1, 2, 25, 'hoehenfeld-v1'], { a: 1 }));
+  assert(!models.valid(['a', 1, 2, 61], { a: 1 }), 'Winkel außerhalb des Bereichs');
+  assert(!models.valid(['a', 1, 2, 11.5], { a: 1 }), 'Nur ganze Grad');
+  assert(!models.valid(['a', 1, 2, 11, 'unbekannt'], { a: 1 }), 'Unbekanntes Modell');
+}
+
+// Live-Tafel: Rückgängig rechnet vom nächsten Zwischenstand aus, gespeicherte Stände sparen das Rechnen beim Laden.
+const live = [];
+for (let i = 0; i < 60; i++) live.push([['a', 's', 'd'][i % 3], 60 + (i * 47) % 440, 60 + (i * 29) % 280, 6 + (i * 5) % 50, 'hoehenfeld-v1']);
+const states = memoryStates();
+const first = engine({ speicher: states });
+await first.ziel(key, live, 60, { speichern: true });
+await first.idle();
+const full = first.fields.slice();
+assert.equal(first.statistik.abdruecke, 60);
+first.statistik.abdruecke = 0;
+first.ziel(key, live, 59, { speichern: true });
+assert(first.statistik.abdruecke <= 10, 'Rückgängig bei 60 Abdrücken rechnet ' + first.statistik.abdruecke + ' Abdrücke nach');
+const undone = first.fields.slice();
+first.statistik.abdruecke = 0;
+first.ziel(key, live, 60, { speichern: true });
+assert.equal(first.statistik.abdruecke, 0, 'Wiederholen nutzt den gemerkten Stand');
+assert.deepEqual(first.fields, full);
+await first.idle();
+assert(states.data.size > 0 && states.data.size <= 16, 'Gespeicherte Stände je Tafel begrenzt: ' + states.data.size);
+{
+  const reloaded = engine({ speicher: states });
+  await reloaded.ziel(key, live, 60);
+  assert.equal(reloaded.statistik.abdruecke, 0, 'Laden mit passendem Stand rechnet keinen Abdruck');
+  assert.deepEqual(reloaded.fields, full);
+  reloaded.ziel(key, live, 59);
+  assert(reloaded.statistik.abdruecke <= 10);
+  assert.deepEqual(reloaded.fields, undone, 'Rückgängig nach dem Laden ergibt denselben Stand');
+}
+{
+  // Ein anderer Verlauf (ein Keil verschoben) passt zu keinem gespeicherten Stand nach der Änderung.
+  const changed = live.map((a, i) => i === 55 ? [a[0], a[1] + 1, ...a.slice(2)] : a);
+  const fresh = engine(), reloaded = engine({ speicher: states });
+  fresh.ziel(key, changed, 60);
+  await reloaded.ziel(key, changed, 60);
+  assert(reloaded.statistik.abdruecke >= 5 && reloaded.statistik.abdruecke <= 10, 'Nur ab dem letzten passenden Zwischenstand gerechnet: ' + reloaded.statistik.abdruecke);
+  assert.deepEqual(reloaded.fields, fresh.fields, 'Neu gerechnet wie ohne gespeicherte Stände');
+  const other = engine({ speicher: states });
+  await other.ziel(otherKey, live, 60);
+  assert.equal(other.statistik.abdruecke, 60, 'Stände gehören zu ihrer Tafel');
+  assert.deepEqual(other.fields, full);
+}
+{
+  // Gesperrtes oder blockiertes IndexedDB: kein Fehler, die Tafel wird aus dem Verlauf gerechnet.
+  const locked = run('tafelstaende')(() => { throw new DOMException('gesperrt', 'SecurityError'); });
+  assert.equal((await locked.lesen(key)).length, 0);
+  assert.equal(await locked.schreiben(key, [{ kennung: 'x', daten: new Int16Array(1) }], []), false);
+  const silent = run('tafelstaende')(() => ({ open: () => ({}) }), { warten: 30 });
+  assert.equal((await silent.lesen(key)).length, 0, 'IndexedDB antwortet nicht');
+  for (const speicher of [locked, silent]) {
+    const e = engine({ speicher });
+    await e.ziel(key, live, 60, { speichern: true });
+    await e.idle();
+    assert.deepEqual(e.fields, full);
+  }
+}
+
+// Asynchrones Modell (wie MPM): Reihenfolge, Rückgängig während der Rechnung, Rückfall mit Umzeichnen.
+{
+  const order = [], tick = () => new Promise(resolve => setTimeout(resolve, 5));
+  let available = true;
+  const slow = { async: true, verfuegbar: async () => available,
+    async eindruecken(field, action, { beiBild }) { order.push(action.slice(0, 3).join()); await tick(); beiBild(copy => copy[0] = 0); models.heightfield.eindruecken(field, action); } };
+  const sim = live.slice(0, 4).map(a => [...a.slice(0, 4), 'mpm-webgpu-v1']);
+  const slowly = engine({ extra: { 'mpm-webgpu-v1': slow } });
+  for (let c = 1; c <= 4; c++) await slowly.ziel(key, sim, c);
+  const quickly = engine({ extra: { 'mpm-webgpu-v1': slow } });
+  order.length = 0;
+  for (let c = 1; c <= 4; c++) quickly.ziel(key, sim, c);
+  assert.equal(quickly.rechnet, true);
+  await quickly.idle();
+  assert.deepEqual(order, sim.map(a => a.slice(0, 3).join()), 'Schnelle Klicks in Reihenfolge');
+  assert.deepEqual(quickly.fields, slowly.fields, 'Schnelle Klicks wie langsame');
+  // Rückgängig während der Rechnung: Die Tafel entspricht danach dem Verlauf.
+  quickly.ziel(key, [...sim, sim[0]], 5);
+  quickly.ziel(key, [...sim, sim[0]], 4);
+  await quickly.idle();
+  assert.deepEqual(quickly.fields, slowly.fields, 'Rückgängig während der Rechnung');
+  // Ohne Grafikkarte: Ein neuer Abdruck wird als Höhenfeld gekennzeichnet und so gerechnet.
+  available = false;
+  const journal = sim.map(a => a.slice()), retagged = [];
+  const fallback = engine({ extra: { 'mpm-webgpu-v1': slow }, onFallback: (index, action) => {
+    if (action !== journal[index]) return false; action[4] = 'hoehenfeld-v1'; retagged.push(index); return true; } });
+  await fallback.ziel(key, journal, 4);
+  assert.deepEqual(retagged, [0, 1, 2, 3]);
+  assert(journal.every(a => a[4] === 'hoehenfeld-v1'));
+  const plain = engine();
+  plain.ziel(key, journal, 4);
+  assert.deepEqual(fallback.fields, plain.fields);
+  // Ältere Simulationsabdrücke ohne Grafikkarte: Höhenfeld als Ersatz, die Kennung bleibt.
+  const substitute = engine({ extra: { 'mpm-webgpu-v1': slow } });
+  await substitute.ziel(key, sim, 4);
+  assert.equal(substitute.statistik.ersatz, 4);
+  assert(sim.every(a => a[4] === 'mpm-webgpu-v1'));
+}
+
+console.log('Tafelspeicher: Speicherfehler mit Vorlagenwechsel, Neuladen, Schutz vor fremdem Stand, unlesbarer Speicher und fehlende Sperre bestanden. Tafelstand: ältere Stempeltafeln zellgenau, Rückgängig über Zwischenstände, gespeicherte Stände beim Laden, gesperrtes IndexedDB, asynchrones Modell mit Rückfall.');

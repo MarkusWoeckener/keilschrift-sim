@@ -9,7 +9,7 @@
 <div id="workspace">
 <section aria-labelledby="tabletTitle"><div class="head"><h2 id="tabletTitle">Tontafel</h2>
 <div class="switch" aria-label="Tafelansicht" role="group"><button id="write" aria-pressed="true">Schreiben</button><button id="inspect" aria-pressed="false">Streiflicht</button></div><button id="resetView" type="button" hidden>Ansicht zurücksetzen</button></div>
-<div id="stage"><canvas id="clay" tabindex="0" aria-label="Tontafel. Mit A, S und D die Haltung wählen. Erneut drücken für die nächste Größe. Linksklick oder Leertaste setzt einen Keil an der Vorschau, Pfeiltasten verschieben die Vorschau, mit Umschalt in größeren Schritten. Mausrad zoomt. Im Streiflicht mit Ziehen oder Pfeiltasten drehen, 0 oder Pos1 setzt die Ansicht zurück."></canvas>
+<div id="stage"><canvas id="clay" tabindex="0" aria-label="Tontafel. Mit A, S und D die Haltung wählen. Erneut drücken für die nächste Größe. Linksklick oder Leertaste setzt einen Keil an der Vorschau, Pfeiltasten verschieben die Vorschau, mit Umschalt in größeren Schritten. Mausrad stellt den Griffelwinkel ein, nach vorn steiler, Umschalt + Mausrad zoomt. Im Streiflicht mit Ziehen oder Pfeiltasten drehen, 0 oder Pos1 setzt die Ansicht zurück."></canvas>
 <div id="overlay" aria-hidden="true" hidden></div><svg id="preview" aria-hidden="true"><g><path class="dark"/><path class="bright"/></g></svg></div>
 <div class="body"><div id="tools" role="group" aria-label="Griffelhaltung">
 <button data-tool="a" aria-pressed="true"><kbd>A</kbd>Waagerecht</button><button data-tool="s" aria-pressed="false"><kbd>S</kbd>Senkrecht</button><button data-tool="d" aria-pressed="false"><kbd>D</kbd>Winkelhaken</button>
@@ -24,9 +24,9 @@
 <label>Waagerecht <input id="overlayX" type="range" min="-50" max="50" step="1"><output></output></label>
 <label>Senkrecht <input id="overlayY" type="range" min="-50" max="50" step="1"><output></output></label>
 <button id="overlayReset" type="button">Ausgangslage</button></fieldset></div>
-<p id="hint">Leertaste setzt einen Keil an der Vorschau, die Pfeiltasten verschieben sie (mit Umschalt weiter). Mausrad zoomt. Zum Verschieben der Ansicht Umschalt gedrückt halten und ziehen.</p>
+<p id="hint">Leertaste setzt einen Keil an der Vorschau, die Pfeiltasten verschieben sie (mit Umschalt weiter). Mausrad stellt den Griffelwinkel ein (nach vorn steiler), Umschalt + Mausrad zoomt. Zum Verschieben der Ansicht Umschalt gedrückt halten und ziehen.</p>
 <div class="history"><button id="undo" disabled>Rückgängig</button><button id="redo" disabled>Wiederholen</button><button id="clear" disabled>Tafel leeren</button><button id="saveImage" type="button">Als Bild speichern</button><output id="count" aria-live="polite">0 Keile</output></div>
-<p id="status" role="status"></p></div></section>
+<p id="ton" role="status"></p><p id="status" role="status"></p></div></section>
 <section id="reference" aria-labelledby="referenceTitle"><div class="head"><h2 id="referenceTitle">Vorlage · N5147</h2></div>
 <div class="refScroll" tabindex="0" role="region" aria-label="Vergrößerte Vorlage mit den Pfeiltasten verschieben"><img id="photo" alt="Links steht ein senkrechter Keil. Rechts liegen zwei waagerechte Keile übereinander. Am Ende des unteren sitzt der Winkelhaken."></div>
 <div class="body"><div class="switch" role="group" aria-label="Vorlagenbild"><button id="original" aria-pressed="true">Originalfoto</button><button id="drawing" aria-pressed="false">Umzeichnung</button></div>
@@ -35,5 +35,5 @@
 <p id="caption">Foto der Tafelrückseite · Penn Museum, Nippur.</p>
 <a href="../gruppe/Vergleich.html">Vergleich mit den simulierten Abdrücken</a></div></section>
 </div></main>
-<script src="vendor/three.js"></script><script src="stempel.js"></script><script src="../gruppe/winkelhaken.js"></script><script src="relief.js"></script><script src="haustiere/belege.js"></script><script src="haustiere/vorlage.js"></script><script src="griffel.js"></script><script src="tafelspeicher.js"></script><script src="tafelvorlage.js"></script><script src="vorlagenbild.js"></script><script src="schreiben.js"></script>
+<script src="vendor/three.js"></script><script src="stempel.js"></script><script src="../gruppe/winkelhaken.js"></script><script src="relief.js"></script><script src="haustiere/belege.js"></script><script src="haustiere/vorlage.js"></script><script src="griffel.js"></script><script src="griffelform.js"></script><script src="hoehenfeld.js"></script><script src="mpm.js"></script><script src="mpm-webgpu.js"></script><script src="tafelspeicher.js"></script><script src="tafelrechner.js"></script><script src="abdruck.js"></script><script src="tafelvorlage.js"></script><script src="vorlagenbild.js"></script><script src="schreiben.js"></script>
 </body></html>

@@ -4,12 +4,14 @@ import vm from 'node:vm';
 
 // Griffelauswahl ohne Browser: dieselben Regeln gelten für Tasten und Schaltflächen.
 const context = vm.createContext({});
-for (const file of ['haustiere/belege.js', 'griffel.js']) {
+for (const file of ['haustiere/belege.js', 'griffel.js', 'griffelform.js']) {
   vm.runInContext(readFileSync(new URL(file, import.meta.url), 'utf8'), context, { filename: file });
 }
 const types = vm.runInContext('sheepLesson.types', context);
-const group = () => context.stylusSelection(types, { a: 'a', s: 's', d: 'd' });
-const animals = () => context.stylusSelection(types);
+const Griffel = vm.runInContext('Griffel', context);
+const rule = { baseAngle: Griffel.grundwinkel, range: Griffel.bereichFuer };
+const group = () => context.stylusSelection(types, { a: 'a', s: 's', d: 'd' }, rule);
+const animals = () => context.stylusSelection(types, undefined, rule);
 const plain = value => JSON.parse(JSON.stringify(value));
 
 // Größenfolge je Vorlage: groß nach klein, bei N5147 zuerst die Vorlagengröße.
@@ -27,7 +29,7 @@ function cycle(selection, direction, labels) {
   for (const [index, label] of [...labels, labels[0]].entries()) {
     selection.choose(direction);
     assert.equal(selection.describe(),
-      `${direction.toUpperCase()} · ${label} (${index % labels.length + 1} von ${labels.length})`);
+      `${direction.toUpperCase()} · ${label} (${index % labels.length + 1} von ${labels.length}) · ${Griffel.grundwinkel(selection.key)}°`);
   }
 }
 {
@@ -60,11 +62,11 @@ function cycle(selection, direction, labels) {
 {
   const selection = animals();
   selection.choose('a'); selection.choose('a'); selection.choose('a');
-  assert.equal(selection.describe(), 'A · kurz (3 von 3)');
+  assert.equal(selection.describe(), 'A · kurz (3 von 3) · 6°');
   selection.choose('s');
   assert.equal(selection.key, 'sL');
   selection.choose('a');
-  assert.equal(selection.describe(), 'A · kurz (3 von 3)');
+  assert.equal(selection.describe(), 'A · kurz (3 von 3) · 6°');
   assert.deepEqual(plain(selection.variants()), { a: 'aK', s: 'sL', d: 'dK', f: 'fL', e: 'eM' });
 }
 
@@ -92,6 +94,46 @@ function cycle(selection, direction, labels) {
   selection.restore({}, 'x');
   assert.equal(selection.direction, 'a', 'Unbekannte Haltung fällt auf A zurück');
 }
+// Griffelwinkel (#34): 1° je Schritt, Bereich 6° bis 60°, je Griffelkennung gemerkt, mit dem Verlauf wiederhergestellt.
+{
+  const selection = group();
+  assert.equal(selection.angle, 11, 'Grundwinkel Keil');
+  assert.equal(selection.describe(), 'A · Vorlagengröße (1 von 4) · 11°');
+  assert.equal(selection.turn(1), true);
+  assert.equal(selection.describe(), 'A · Vorlagengröße (1 von 4) · 12°');
+  assert.equal(selection.turn(-2), true);
+  assert.equal(selection.angle, 10);
+  for (let i = 0; i < 10; i++) selection.turn(-1);
+  assert.equal(selection.angle, 6, 'Flachster Winkel');
+  assert.equal(selection.turn(-1), false, 'Am flachen Ende bleibt der Winkel stehen');
+  for (let i = 0; i < 60; i++) selection.turn(1);
+  assert.equal(selection.angle, 60, 'Steilster Winkel');
+  assert.equal(selection.turn(1), false, 'Am steilen Ende bleibt der Winkel stehen');
+  for (let i = 0; i < 35; i++) selection.turn(-1);
+  assert.equal(selection.angle, 25);
+  selection.choose('d');
+  assert.equal(selection.angle, 43, 'Grundwinkel Winkelhaken');
+  selection.turn(-3);
+  selection.choose('a');
+  assert.equal(selection.angle, 25, 'Winkel je Haltung gemerkt');
+  selection.choose('a');
+  assert.equal(selection.key, 'aL');
+  assert.equal(selection.angle, Griffel.grundwinkel('aL'), 'Jede Größe hat ihren eigenen Grundwinkel');
+  assert.deepEqual(plain(selection.angles()), { a: 25, d: 40 }, 'Nur abweichende Winkel werden gespeichert');
+  const restored = group();
+  restored.restore({ a: 'a', d: 'd' }, 'a', { ...plain(selection.angles()), s: 99, aM: 7.5, fK: 20 });
+  assert.equal(restored.angle, 25, 'Winkel aus dem Verlauf');
+  assert.deepEqual(plain(restored.angles()), { a: 25, d: 40 }, 'Ungültige und fremde Winkel fallen weg');
+  restored.restore(undefined);
+  assert.equal(restored.angle, 11, 'Ohne gespeicherten Verlauf gilt der Grundwinkel');
+  // Liegt der Grundwinkel einer Größe unter 6° (aL), reicht ihr Bereich bis zu ihm.
+  const animal = animals();
+  assert.equal(animal.key, 'aL');
+  assert.deepEqual(plain(Griffel.bereichFuer('aL')), [Griffel.grundwinkel('aL'), 60]);
+  assert.equal(animal.turn(-1), false);
+  assert.equal(animal.turn(1), true);
+  assert.equal(animal.angle, Griffel.grundwinkel('aL') + 1);
+}
 assert.throws(() => animals().choose('x'));
 
-console.log('Größenfolgen, Weiterschalten und gemerkte Größen beider Vorlagen stimmen.');
+console.log('Größenfolgen, Weiterschalten, gemerkte Größen und Griffelwinkel beider Vorlagen stimmen.');

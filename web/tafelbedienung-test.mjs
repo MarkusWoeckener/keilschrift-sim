@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
-// Tafelbedienung im Browser: Tastatur (#24), Mausrad (#27), Ansicht zurücksetzen (#28), Bildexport (#25),
-// Umzeichnung auf der Tafel (#26). Läuft mit node web/pruefen.mjs --bedienung.
+// Tafelbedienung im Browser: Tastatur (#24), Mausrad (#27, ab #34 Griffelwinkel und Umschalt-Zoom),
+// Ansicht zurücksetzen (#28), Bildexport (#25), Umzeichnung auf der Tafel (#26). Läuft mit node web/pruefen.mjs --bedienung.
 export async function checkControls({call,evaluate,ready,url}){
   const loaded=()=>ready('typeof board!=="undefined" && !!board');
   await call('Page.navigate',{url});await loaded();
@@ -28,7 +28,7 @@ export async function checkControls({call,evaluate,ready,url}){
   const y0=await scroll();
   await space();
   assert.equal(await count(),1);
-  assert.deepEqual((await journal()).actions.at(-1).slice(1),[280,200],'Keil in der Mitte');
+  assert.deepEqual((await journal()).actions.at(-1).slice(1,3),[280,200],'Keil in der Mitte');
   // Gehaltene Leertaste: nur ein Keil.
   await keyDown(' ','Space',{vk:32});await keyDown(' ','Space',{vk:32,repeat:true});await keyDown(' ','Space',{vk:32,repeat:true});
   await call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
@@ -38,7 +38,7 @@ export async function checkControls({call,evaluate,ready,url}){
   // Pfeiltasten: kleine und große Schritte, Seite scrollt nicht.
   await arrow('Right');await arrow('Up');await arrow('Left',true);await arrow('Down',true);await arrow('Down',true);
   await space();
-  assert.deepEqual((await journal()).actions.at(-1).slice(1),[280+4-40,200+4-80]);
+  assert.deepEqual((await journal()).actions.at(-1).slice(1,3),[280+4-40,200+4-80]);
   assert.equal(await scroll(),y0,'Pfeiltasten und Leertaste scrollen die Seite nicht');
   // Am Rand bleibt die Vorschau auf der Tafel.
   for(let i=0;i<30;i++){await arrow('Left',true);await arrow('Down',true);}
@@ -72,31 +72,81 @@ export async function checkControls({call,evaluate,ready,url}){
   await click('write');
   assert(await evaluate("byId('resetView').hidden"),'Nur im Streiflicht sichtbar');
 
-  // #27: Mausrad zoomt um den Mauspunkt, feine Touchpad-Schritte sammeln sich.
+  // #27/#34: Im Schreibmodus stellt das Mausrad den Griffelwinkel ein, Umschalt + Mausrad zoomt um den Mauspunkt,
+  // feine Touchpad-Schritte sammeln sich. Im Streiflicht zoomt das Mausrad.
   const [bx,by,bw,bh]=await canvasBox();
   const px=bx+bw*.7,py=by+bh*.35;
   const under=()=>evaluate(`(()=>{const r=byId('clay').getBoundingClientRect();board.render();
     const v=new THREE.Vector3(2*(${px}-r.left)/r.width-1,1-2*(${py}-r.top)/r.height,0).unproject(board.camera);return [v.x,v.y]})()`);
-  const wheel=deltaY=>call('Input.dispatchMouseEvent',{type:'mouseWheel',x:px,y:py,deltaX:0,deltaY});
-  const before=await under(),ys=await scroll();
+  const wheel=(deltaY,{shift=false,deltaX=0}={})=>call('Input.dispatchMouseEvent',{type:'mouseWheel',x:px,y:py,deltaX,deltaY,modifiers:shift?8:0});
+  const variant=()=>evaluate("byId('variant').textContent");
+  const outline=()=>evaluate("document.querySelector('#preview path').getAttribute('d')");
+  await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:px,y:py});
+  assert.match(await variant(),/^A · .* · 11°$/,'Grundwinkel des Keils');
+  const outline11=await outline();
   await wheel(-100);
-  assert.equal(await evaluate("byId('zoom').value"),'125 %');
+  assert.match(await variant(),/· 12°$/,'Rad nach vorn macht den Griffel steiler');
+  assert.equal(await evaluate("byId('zoom').value"),'100 %','Rad ohne Umschalt zoomt im Schreibmodus nicht');
+  assert.notEqual(await outline(),outline11,'Umrissvorschau folgt dem Winkel');
+  await new Promise(r=>setTimeout(r,450));
+  await wheel(100);await new Promise(r=>setTimeout(r,450));await wheel(100);
+  assert.match(await variant(),/· 10°$/);
+  for(let i=0;i<4;i++)await wheel(-8);
+  assert.match(await variant(),/· 10°$/,'Kleine Touchpadschritte ändern den Winkel nicht sofort');
+  let turns=4;
+  while(turns<20&&/· 10°$/.test(await variant())){await wheel(-8);turns++;}
+  assert.match(await variant(),/· 11°$/,'Gesammelte Touchpadschritte ergeben ein Grad');
+  assert(turns>=8,'Erst nach mehreren feinen Schritten: '+turns);
+  // Am Ende des Bereichs bleibt der Winkel stehen.
+  for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,420));await wheel(800);}
+  assert.match(await variant(),/· 6°$/,'Flachster Winkel 6°');
+  await new Promise(r=>setTimeout(r,420));
+  for(let i=0;i<60;i++)await wheel(-100);
+  assert.match(await variant(),/· 60°$/,'Steilster Winkel 60°');
+  await new Promise(r=>setTimeout(r,420));
+  for(let i=0;i<35;i++)await wheel(100);
+  assert.match(await variant(),/^A · .* · 25°$/);
+  // Winkel je Griffel gemerkt, Tastatur schreibt mit dem eingestellten Winkel, Verlauf und Neuladen behalten ihn.
+  await key('s','KeyS');assert.match(await variant(),/^S · .* · 11°$/);
+  await key('a','KeyA');assert.match(await variant(),/^A · .* · 25°$/);
+  await evaluate("byId('clay').focus()");await space();
+  assert.deepEqual((await journal()).actions.at(-1).slice(3,4),[25],'Abdruck mit eingestelltem Winkel');
+  assert.equal((await journal()).winkel.a,25,'Winkel im Verlauf gespeichert');
+  await click('undo');
+  await call('Page.reload');await loaded();
+  assert.match(await variant(),/^A · .* · 25°$/,'Winkel nach Neuladen');
+  assert.equal(await evaluate("byId('clay').getAttribute('aria-label').includes('Umschalt + Mausrad zoomt')"),true,'Screenreader-Text nennt den Umschalt-Zoom');
+  await canvasBox();await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:px,y:py});
+  const before=await under(),ys=await scroll();
+  await wheel(-100,{shift:true});
+  assert.equal(await evaluate("byId('zoom').value"),'125 %','Umschalt + Mausrad zoomt');
+  assert.match(await variant(),/· 25°$/,'Umschalt + Mausrad ändert den Winkel nicht');
   const after=await under();
   assert(Math.hypot(after[0]-before[0],after[1]-before[1])<.02,'Punkt unter der Maus bleibt: '+before+' / '+after);
   assert.equal(await scroll(),ys,'Seite scrollt über der Tafel nicht');
-  for(let i=0;i<4;i++)await wheel(-8);
-  assert.equal(await evaluate("byId('zoom').value"),'125 %','Kleine Touchpadschritte springen nicht sofort');
+  // Edge und Chrome unter Windows melden Umschalt + Rad als waagerechtes Scrollen.
+  await new Promise(r=>setTimeout(r,450));
+  await wheel(0,{shift:true,deltaX:-100});
+  assert.equal(await evaluate("byId('zoom').value"),'150 %','Umschalt + waagerechtes Rad zoomt');
+  await new Promise(r=>setTimeout(r,450));
+  for(let i=0;i<4;i++)await wheel(-8,{shift:true});
+  assert.equal(await evaluate("byId('zoom').value"),'150 %','Kleine Touchpadschritte springen nicht sofort');
   let steps=4;
-  while(steps<20&&await evaluate("byId('zoom').value")==='125 %'){await wheel(-8);steps++;}
-  assert.equal(await evaluate("byId('zoom').value"),'150 %','Gesammelte Touchpadschritte ergeben eine Stufe');
+  while(steps<20&&await evaluate("byId('zoom').value")==='150 %'){await wheel(-8,{shift:true});steps++;}
+  assert.equal(await evaluate("byId('zoom').value"),'200 %','Gesammelte Touchpadschritte ergeben eine Stufe');
   assert(steps>=8,'Erst nach mehreren feinen Schritten: '+steps);
   await new Promise(r=>setTimeout(r,500));
-  await wheel(100);await new Promise(r=>setTimeout(r,450));await wheel(100);
+  for(let i=0;i<3;i++){await wheel(100,{shift:true});await new Promise(r=>setTimeout(r,450));}
   assert.equal(await evaluate("byId('zoom').value"),'100 %');
   assert.deepEqual(await evaluate('board.render(),[board.camera.position.x,board.camera.position.y]'),[0,0],'Bei 100 % wieder mittig');
   assert(await evaluate("byId('out').disabled && !byId('in').disabled"));
-  await click('inspect');await wheel(-100);assert.equal(await evaluate("byId('zoom').value"),'125 %','Auch im Streiflicht');
+  await click('inspect');await wheel(-100);assert.equal(await evaluate("byId('zoom').value"),'125 %','Im Streiflicht zoomt das Rad');
+  assert.match(await variant(),/· 25°$/);
+  await new Promise(r=>setTimeout(r,450));
+  await wheel(-100,{shift:true});assert.equal(await evaluate("byId('zoom').value"),'150 %','Im Streiflicht auch mit Umschalt');
   await click('resetView');await click('write');
+  for(let i=0;i<14;i++)await wheel(800);
+  assert.match(await variant(),/· 11°$/);
   await call('Input.dispatchMouseEvent',{type:'mouseWheel',x:bx+bw/2,y:by-60,deltaX:0,deltaY:200});
   await new Promise(r=>setTimeout(r,300));
   assert.notEqual(await scroll(),ys,'Außerhalb der Tafel scrollt die Seite');

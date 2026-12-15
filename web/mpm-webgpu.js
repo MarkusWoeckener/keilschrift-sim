@@ -208,7 +208,7 @@ fn skinStep(q:u32, src:ptr<storage,array<f32>,read_write>, dst:ptr<storage,array
     const gruppen=k=>Math.ceil(k/WG);
     // Große Dispatches in zwei Dimensionen teilen, falls mehr als 65535 Arbeitsgruppen nötig wären.
     const dispatch=(pass,k)=>{const g=gruppen(k);if(g>65535)throw Error('Zu viele Teilchen für einen Dispatch: '+k);pass.dispatchWorkgroups(g);};
-    let gpuMs=0,bild=performance.now();
+    let gpuMs=0,bild=performance.now(),vorher=null;
     try{
       for(let from=0;from<sz.steps;from+=stueck){
         const bis=Math.min(sz.steps,from+stueck),enc=d.createCommandEncoder(),pass=enc.beginComputePass();
@@ -227,13 +227,18 @@ fn skinStep(q:u32, src:ptr<storage,array<f32>,read_write>, dst:ptr<storage,array
         const t0=performance.now();
         d.queue.submit([enc.finish()]);
         if(letzter||faellig){
-          await lesen.mapAsync(GPUMapMode.READ);
+          await lesen.mapAsync(GPUMapMode.READ);vorher=null;
           if(fehler)throw fehler;
           const z=new Float32Array(lesen.getMappedRange().slice(0));lesen.unmap();
           gpuMs+=performance.now()-t0;
           if(letzter)for(let q=0;q<ns;q++)sz.skin[q]=z[q];
           if(faellig){beiFortschritt(bis,sz.steps,z,Mpm.tipAt(sz,bis));bild=performance.now();}
-        }else{await d.queue.onSubmittedWorkDone();gpuMs+=performance.now()-t0;if(fehler)throw fehler;}
+        }else{
+          // Ein Stück im Voraus einreihen: auf das vorige Stück warten, nicht auf dieses. So steht die Grafikkarte
+          // zwischen zwei Stücken nicht leer, und Zwischenbilder kommen trotzdem im Takt der Rechnung.
+          const fertig=d.queue.onSubmittedWorkDone().catch(()=>{});
+          if(vorher)await vorher;vorher=fertig;gpuMs+=performance.now()-t0;if(fehler)throw fehler;
+        }
       }
     }finally{for(const k of Object.keys(b))b[k].destroy();lesen.destroy();}
     return {gpuMs,gerät:gerät?.beschreibung};

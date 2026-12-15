@@ -133,7 +133,7 @@ Das Höhenfeld trifft die Größenordnung der MPM-Rechnung. Bei größerem Absta
 | **WebGPU (WGSL als Text in JS)** | kein Build, Quelltext lesbar, schnellstes Rechenwerk | braucht eine Grafikkarte mit WebGPU in Edge; Rückfall auf CPU nötig; Treiberunterschiede |
 | **Worker** | Seite bleibt bedienbar | per file:// nur aus Blob-URL (wie hier), nicht aus einer Datei |
 
-Die Empfehlung (Höhenfeld) braucht **keine** `.wasm`. Markus muss darüber erst entscheiden, wenn später eine CPU-MPM-Stufe kommen soll.
+Die Empfehlung (MPM über WebGPU mit Höhenfeld als Rückfall) braucht **keine** `.wasm`: WGSL und JavaScript sind Text. Markus muss darüber erst entscheiden, wenn eine CPU-MPM-Stufe kommen soll.
 
 ## 6. Genauigkeit
 

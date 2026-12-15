@@ -208,7 +208,7 @@ fn skinStep(q:u32, src:ptr<storage,array<f32>,read_write>, dst:ptr<storage,array
     const gruppen=k=>Math.ceil(k/WG);
     // Große Dispatches in zwei Dimensionen teilen, falls mehr als 65535 Arbeitsgruppen nötig wären.
     const dispatch=(pass,k)=>{const g=gruppen(k);if(g>65535)throw Error('Zu viele Teilchen für einen Dispatch: '+k);pass.dispatchWorkgroups(g);};
-    let gpuMs=0,bild=performance.now(),vorher=null;
+    let gpuMs=0,bild=performance.now(),vorher=null,gezeigt=false;
     try{
       for(let from=0;from<sz.steps;from+=stueck){
         const bis=Math.min(sz.steps,from+stueck),enc=d.createCommandEncoder(),pass=enc.beginComputePass();
@@ -222,7 +222,9 @@ fn skinStep(q:u32, src:ptr<storage,array<f32>,read_write>, dst:ptr<storage,array
         }
         pass.end();
         const ziel=bis%2?b.b:b.a;
-        const letzter=bis===sz.steps,faellig=!letzter&&beiFortschritt&&performance.now()-bild>=bildAbstand;
+        const letzter=bis===sz.steps,faellig=!letzter&&beiFortschritt&&
+          // Mindestens ein Zwischenbild zur Hälfte, auch wenn die ganze Rechnung schneller ist als bildAbstand.
+          (performance.now()-bild>=bildAbstand||!gezeigt&&bis>=sz.steps/2);
         if(letzter||faellig)enc.copyBufferToBuffer(ziel,0,lesen,0,4*ns);
         const t0=performance.now();
         d.queue.submit([enc.finish()]);
@@ -232,7 +234,7 @@ fn skinStep(q:u32, src:ptr<storage,array<f32>,read_write>, dst:ptr<storage,array
           const z=new Float32Array(lesen.getMappedRange().slice(0));lesen.unmap();
           gpuMs+=performance.now()-t0;
           if(letzter)for(let q=0;q<ns;q++)sz.skin[q]=z[q];
-          if(faellig){beiFortschritt(bis,sz.steps,z,Mpm.tipAt(sz,bis));bild=performance.now();}
+          if(faellig){beiFortschritt(bis,sz.steps,z,Mpm.tipAt(sz,bis));bild=performance.now();gezeigt=true;}
         }else{
           // Ein Stück im Voraus einreihen: auf das vorige Stück warten, nicht auf dieses. So steht die Grafikkarte
           // zwischen zwei Stücken nicht leer, und Zwischenbilder kommen trotzdem im Takt der Rechnung.

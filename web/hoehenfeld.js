@@ -9,7 +9,7 @@
 // Die Hangrutschung (p.rutschen) ist vorhanden, aber abgeschaltet: an der treppigen Kontaktgrenze erzeugt sie Riefen.
 // Feld: Float32Array in mm, Zeilen in y, Schritt Griffel.schritt. Ändert das Feld an Ort und Stelle.
 var Hoehenfeld=(()=>{
-  // Kalibriert mit .scratch/echtzeit-ton/messen.mjs --kalibrieren gegen web/stempel.js (11°) und gruppe/winkelhaken.js (43°).
+  // Kalibriert mit .scratch/echtzeit-ton/messen.mjs --kalibrieren gegen die früheren vorberechneten Stempel (11° und 43°, bis #43 im Repository).
   const standard={rand:1.2,anteil11:.45,anteil43:.3,weite:.45,abfall:.6,steigung:.25,rutschen:0,kopf:0,rueck:.08,ueberlauf:0,bilder:1};
   function anteil(p,winkel){
     const t=(winkel-11)/32;

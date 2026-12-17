@@ -28,16 +28,17 @@ export async function checkWriting({url,proof,call,evaluate,ready}){
     assert.equal(await evaluate(`board.render();document.querySelector('[data-tool="${tool}"]').getAttribute('aria-pressed')`),'true');
     assert(await evaluate("!!document.querySelector('#preview path').getAttribute('d') && document.querySelector('#preview g').style.display!=='none'"));
     await draw(...p);
-    const last=(await state()).actions.at(-1);assert.equal(last[0],tool);
+    const last=(await state()).actions.at(-1);assert.equal(last[0],tool+'1','Flachste Tiefe der Stellung');
     assert(Math.abs((last[1]-280)*.025-(x-198.5)/31.5)<.06);
     assert(Math.abs((last[2]-200)*.025-(196.5-y)/31.5)<.06);
     const depth=await evaluate(`(()=>{
       let lowest=0;
       for(let y=-8;y<=8;y++)for(let x=-8;x<=8;x++)
         lowest=Math.min(lowest,board.fields[(${last[2]}+y)*561+${last[1]}+x]);
-      return -lowest*stempel.unit;
+      return -lowest*1e-4;
     })()`);
-    assert(Math.abs(depth-(tool==='d'?.6216:.8003))<.035,'Tiefe am Kopf des gewählten Stempels');
+    // Der Grund federt im Höhenfeld um 8 % der Eindrucktiefe zurück (Hoehenfeld.standard.rueck).
+    assert(Math.abs(depth-.92*(tool==='d'?.35:.2))<.02,'Tiefe am Kopf der gewählten Tiefenstufe');
     depths.push(+depth.toFixed(4));
   }
   assert.equal(await count(),'4 Keile');const four=await fingerprint();assert.notEqual(four,blank);

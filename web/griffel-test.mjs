@@ -2,109 +2,91 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-// Griffelauswahl ohne Browser: dieselben Regeln gelten für Tasten und Schaltflächen.
+// Griffelauswahl ohne Browser (#43): ein Griffel für alle Vorlagen, Tiefen je Stellung, Winkel je Stellung.
 const context = vm.createContext({});
-for (const file of ['haustiere/belege.js', 'griffel.js', 'griffelform.js']) {
+for (const file of ['griffel.js', 'griffelform.js']) {
   vm.runInContext(readFileSync(new URL(file, import.meta.url), 'utf8'), context, { filename: file });
 }
-const types = vm.runInContext('sheepLesson.types', context);
 const Griffel = vm.runInContext('Griffel', context);
-const rule = { baseAngle: Griffel.grundwinkel, range: Griffel.bereichFuer };
-const group = () => context.stylusSelection(types, { a: 'a', s: 's', d: 'd' }, rule);
-const animals = () => context.stylusSelection(types, undefined, rule);
+const select = () => context.stylusSelection(Griffel);
 const plain = value => JSON.parse(JSON.stringify(value));
 
-// Größenfolge je Vorlage: groß nach klein, bei N5147 zuerst die Vorlagengröße.
-assert.deepEqual(plain(animals().choices), {
-  a: ['aL', 'aM', 'aK'], s: ['sL', 'sK'], d: ['dK'], f: ['fL', 'fM', 'fK'], e: ['eM'],
+// Fünf Stellungen mit je drei Tiefen, von flach nach tief.
+assert.deepEqual(plain(select().choices), {
+  a: ['a1', 'a2', 'a3'], s: ['s1', 's2', 's3'], d: ['d1', 'd2', 'd3'],
+  f: ['f1', 'f2', 'f3'], e: ['e1', 'e2', 'e3'],
 });
-assert.deepEqual(plain(group().choices), {
-  a: ['a', 'aL', 'aM', 'aK'], s: ['s', 'sL', 'sK'], d: ['d', 'dK'],
-});
-assert.equal(group().has('f'), false);
-assert.equal(animals().has('f'), true);
+for (const [pose, { tiefen }] of Object.entries(Griffel.stellungen))
+  assert(tiefen.every(([, t], i) => !i || t > tiefen[i - 1][1]), `${pose}: Tiefen aufsteigend`);
 
-// Erneutes Wählen der aktiven Haltung schaltet weiter und springt nach der kleinsten Größe zum Anfang.
-function cycle(selection, direction, labels) {
+// Erneutes Wählen der aktiven Stellung schaltet weiter und springt nach der tiefsten Stufe zur flachsten.
+function cycle(selection, direction, labels, angle) {
   for (const [index, label] of [...labels, labels[0]].entries()) {
     selection.choose(direction);
     assert.equal(selection.describe(),
-      `${direction.toUpperCase()} · ${label} (${index % labels.length + 1} von ${labels.length}) · ${Griffel.grundwinkel(selection.key)}°`);
+      `${direction.toUpperCase()} · ${label} (${index % labels.length + 1} von ${labels.length}) · ${angle}°`);
   }
 }
 {
-  const selection = group();
-  cycle(selection, 'a', ['Vorlagengröße', 'lang', 'mittel', 'kurz']);
-  cycle(selection, 's', ['Vorlagengröße', 'lang', 'kurz']);
-  cycle(selection, 'd', ['Vorlagengröße', 'kompakt']);
-}
-{
-  const selection = animals();
-  cycle(selection, 'a', ['lang', 'mittel', 'kurz']);
-  cycle(selection, 'f', ['lang', 'mittel', 'kurz']);
-  cycle(selection, 's', ['lang', 'kurz']);
-  cycle(selection, 'd', ['kompakt']);
-  cycle(selection, 'e', ['mittel']);
+  const selection = select();
+  const wedge = ['flach 0,2 mm', 'mittel 0,35 mm', 'tief 0,55 mm'];
+  for (const pose of ['a', 's', 'f', 'e']) cycle(selection, pose, wedge, 11);
+  cycle(selection, 'd', ['flach 0,35 mm', 'mittel 0,5 mm', 'tief 0,65 mm'], 43);
 }
 
-// Beim Laden ist A aktiv, aber noch nicht gewählt: der erste Druck auf A bleibt bei der Größe.
+// Beim Laden ist A aktiv, aber noch nicht gewählt: der erste Druck auf A bleibt bei der Tiefe.
 {
-  const selection = group();
+  const selection = select();
   assert.equal(selection.direction, 'a');
-  assert.equal(selection.key, 'a');
+  assert.equal(selection.key, 'a1');
   selection.choose('a');
-  assert.equal(selection.key, 'a');
+  assert.equal(selection.key, 'a1');
   selection.choose('a');
-  assert.equal(selection.key, 'aL');
+  assert.equal(selection.key, 'a2');
 }
 
-// Zuletzt verwendete Größe je Haltung bleibt beim Haltungswechsel erhalten.
+// Zuletzt verwendete Tiefe je Stellung bleibt beim Stellungswechsel erhalten.
 {
-  const selection = animals();
+  const selection = select();
   selection.choose('a'); selection.choose('a'); selection.choose('a');
-  assert.equal(selection.describe(), 'A · kurz (3 von 3) · 6°');
+  assert.equal(selection.describe(), 'A · tief 0,55 mm (3 von 3) · 11°');
   selection.choose('s');
-  assert.equal(selection.key, 'sL');
+  assert.equal(selection.key, 's1');
   selection.choose('a');
-  assert.equal(selection.describe(), 'A · kurz (3 von 3) · 6°');
-  assert.deepEqual(plain(selection.variants()), { a: 'aK', s: 'sL', d: 'dK', f: 'fL', e: 'eM' });
+  assert.equal(selection.key, 'a3');
+  assert.deepEqual(plain(selection.variants()), { a: 'a3', s: 's1', d: 'd1', f: 'f1', e: 'e1' });
 }
 
-// Gespeicherte Größen gelten je Vorlage. Unbekannte Kennungen fallen auf die größte Variante zurück.
+// Gespeicherte Tiefen. Größen früherer Fassungen zeigen auf die nächstliegende Tiefe, Unbekanntes auf die flachste.
 {
-  const selection = group();
+  const selection = select();
   selection.choose('s'); selection.choose('d');
-  selection.restore({ a: 'aK', s: 'fK', d: 'dK', f: 'fM' }, 'a');
+  selection.restore({ a: 'a2', s: 'sL', d: 'd', f: 'aK', e: 'x' }, 'a');
   assert.equal(selection.direction, 'a');
-  assert.equal(selection.key, 'aK');
-  assert.deepEqual(plain(selection.variants()), { a: 'aK', s: 's', d: 'dK' });
+  assert.deepEqual(plain(selection.variants()), { a: 'a2', s: 's2', d: 'd3', f: 'f1', e: 'e1' });
   selection.choose('a');
-  assert.equal(selection.key, 'aK', 'Nach dem Laden wählt der erste Druck nur die Haltung');
+  assert.equal(selection.key, 'a2', 'Nach dem Laden wählt der erste Druck nur die Stellung');
   selection.choose('a');
-  assert.equal(selection.key, 'a');
+  assert.equal(selection.key, 'a3');
   selection.restore(undefined);
-  assert.deepEqual(plain(selection.variants()), { a: 'a', s: 's', d: 'd' });
-  assert.equal(selection.direction, 'a');
-}
-{
-  const selection = animals();
+  assert.deepEqual(plain(selection.variants()), { a: 'a1', s: 's1', d: 'd1', f: 'f1', e: 'e1' });
   selection.choose('d');
-  selection.restore({ a: 'aM' });
-  assert.equal(selection.direction, 'd', 'Ohne Angabe bleibt die Haltung erhalten');
+  selection.restore({ a: 'a2' });
+  assert.equal(selection.direction, 'd', 'Ohne Angabe bleibt die Stellung erhalten');
   selection.restore({}, 'x');
-  assert.equal(selection.direction, 'a', 'Unbekannte Haltung fällt auf A zurück');
+  assert.equal(selection.direction, 'a', 'Unbekannte Stellung fällt auf A zurück');
 }
-// Griffelwinkel (#34): 1° je Schritt, Bereich 6° bis 60°, je Griffelkennung gemerkt, mit dem Verlauf wiederhergestellt.
+
+// Griffelwinkel (#34): 1° je Schritt, Bereich 3° bis 60°, je Stellung gemerkt, mit dem Verlauf wiederhergestellt.
 {
-  const selection = group();
+  const selection = select();
   assert.equal(selection.angle, 11, 'Grundwinkel Keil');
-  assert.equal(selection.describe(), 'A · Vorlagengröße (1 von 4) · 11°');
   assert.equal(selection.turn(1), true);
-  assert.equal(selection.describe(), 'A · Vorlagengröße (1 von 4) · 12°');
+  assert.equal(selection.describe(), 'A · flach 0,2 mm (1 von 3) · 12°');
   assert.equal(selection.turn(-2), true);
   assert.equal(selection.angle, 10);
   for (let i = 0; i < 10; i++) selection.turn(-1);
-  assert.equal(selection.angle, 6, 'Flachster Winkel');
+  assert.equal(selection.angle, 3, 'Flachster Winkel');
   assert.equal(selection.turn(-1), false, 'Am flachen Ende bleibt der Winkel stehen');
   for (let i = 0; i < 60; i++) selection.turn(1);
   assert.equal(selection.angle, 60, 'Steilster Winkel');
@@ -115,25 +97,24 @@ function cycle(selection, direction, labels) {
   assert.equal(selection.angle, 43, 'Grundwinkel Winkelhaken');
   selection.turn(-3);
   selection.choose('a');
-  assert.equal(selection.angle, 25, 'Winkel je Haltung gemerkt');
+  assert.equal(selection.angle, 25, 'Winkel je Stellung gemerkt');
   selection.choose('a');
-  assert.equal(selection.key, 'aL');
-  assert.equal(selection.angle, Griffel.grundwinkel('aL'), 'Jede Größe hat ihren eigenen Grundwinkel');
+  assert.equal(selection.key, 'a2');
+  assert.equal(selection.angle, 25, 'Eine andere Tiefe behält den Winkel der Stellung');
   assert.deepEqual(plain(selection.angles()), { a: 25, d: 40 }, 'Nur abweichende Winkel werden gespeichert');
-  const restored = group();
-  restored.restore({ a: 'a', d: 'd' }, 'a', { ...plain(selection.angles()), s: 99, aM: 7.5, fK: 20 });
+  const restored = select();
+  restored.restore({ a: 'a1', d: 'd1' }, 'a', { ...plain(selection.angles()), s: 99, f: 7.5, aK: 20 });
   assert.equal(restored.angle, 25, 'Winkel aus dem Verlauf');
   assert.deepEqual(plain(restored.angles()), { a: 25, d: 40 }, 'Ungültige und fremde Winkel fallen weg');
   restored.restore(undefined);
   assert.equal(restored.angle, 11, 'Ohne gespeicherten Verlauf gilt der Grundwinkel');
-  // Liegt der Grundwinkel einer Größe unter 6° (aL), reicht ihr Bereich bis zu ihm.
-  const animal = animals();
-  assert.equal(animal.key, 'aL');
-  assert.deepEqual(plain(Griffel.bereichFuer('aL')), [Griffel.grundwinkel('aL'), 60]);
-  assert.equal(animal.turn(-1), false);
-  assert.equal(animal.turn(1), true);
-  assert.equal(animal.angle, Griffel.grundwinkel('aL') + 1);
+  // Frühere Fassungen: Winkel je Größe, die gemerkte Größe bringt ihren Winkel mit.
+  restored.restore({ a: 'aL', s: 'sK' }, 'a', { aL: 25, aM: 30, fK: 40 });
+  assert.equal(restored.key, 'a1');
+  assert.deepEqual(plain(restored.angles()), { a: 25 }, 'Winkel der gemerkten früheren Größe');
+  restored.restore({ a: 'aL' }, 'a', { a: 20, aL: 25 });
+  assert.equal(restored.angle, 20, 'Ein Winkel der Stellung geht vor');
 }
-assert.throws(() => animals().choose('x'));
+assert.throws(() => select().choose('x'));
 
-console.log('Größenfolgen, Weiterschalten, gemerkte Größen und Griffelwinkel beider Vorlagen stimmen.');
+console.log('Stellungen, Tiefenfolgen, Weiterschalten, gemerkte Tiefen und Griffelwinkel stimmen.');

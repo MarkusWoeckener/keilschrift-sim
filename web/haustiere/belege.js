@@ -62,20 +62,17 @@ const sheepLesson=(()=>{
     {line:4,text:'udu ri-ri-ga',meaning:'Verendetes Schaf',box:[125,546,990,233],ids:['u4','ri1','ri2','ga']}
   ];
   const signs={'udu':['u2','u3','u4'],'ad₄':['ad'],'ku₅':['k1','k2'],'ra₂':['ra'],'ri':['ri1','ri2'],'ga':['ga']};
-  // The on-screen row occupies about 12 of the tablet's 14 model millimetres.
-  // Pixel dimensions describe the photograph, not an ancient physical scale.
-  const pxPerMm=84;
   const types={
-    aK:{key:'a',label:'kurz',length:106,width:22,angle:3},
-    aM:{key:'a',label:'mittel',length:150,width:44,angle:3},
-    aL:{key:'a',label:'lang',length:213,width:32,angle:3},
-    sK:{key:'s',label:'kurz',length:65,width:40,angle:90},
-    sL:{key:'s',label:'lang',length:150,width:60,angle:90},
-    dK:{key:'d',label:'kompakt',length:54,width:73,angle:161},
-    fK:{key:'f',label:'kurz',length:58,width:62,angle:34},
-    fM:{key:'f',label:'mittel',length:115,width:45,angle:34},
-    fL:{key:'f',label:'lang',length:178,width:56,angle:34},
-    eM:{key:'e',label:'mittel',length:79,width:38,angle:-32}
+    aK:{key:'a',label:'kurz'},
+    aM:{key:'a',label:'mittel'},
+    aL:{key:'a',label:'lang'},
+    sK:{key:'s',label:'kurz'},
+    sL:{key:'s',label:'lang'},
+    dK:{key:'d',label:'kompakt'},
+    fK:{key:'f',label:'kurz'},
+    fM:{key:'f',label:'mittel'},
+    fL:{key:'f',label:'lang'},
+    eM:{key:'e',label:'mittel'}
   };
   // Splits each edge of a wedge into solid and dashed runs, as fractions 0…1 along the edge.
   function outline(id,index){
@@ -97,5 +94,5 @@ const sheepLesson=(()=>{
       return segments;
     });
   }
-  return {occurrences,words,signs,types,pxPerMm,outline};
+  return {occurrences,words,signs,types,outline};
 })();

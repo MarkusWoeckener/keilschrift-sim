@@ -49,7 +49,7 @@ export async function checkTwoTabs(call, evaluate, url) {
   assert.equal(two.cursor, 2);
   assert.equal(two.actions.length, 2);
   assert.deepEqual(two.actions[0], oldBoard.actions[0]);
-  assert.equal(two.actions[1][0], 'aM');
+  assert.equal(two.actions[1][0], 'a1', 'Frühere Größe aM zeigt auf die flachste Tiefe');
   await reader.read(`document.querySelector('[data-tool="s"]').click();byId('undo').click();byId('clear').click()`);
   assert.deepEqual(await saved(reader), two);
   const choose = (tab, value) => tab.read(`byId('template').value='${value}';byId('template').dispatchEvent(new Event('change'))`);

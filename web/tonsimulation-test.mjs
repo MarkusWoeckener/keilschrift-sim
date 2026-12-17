@@ -30,11 +30,11 @@ export async function checkTone({call,evaluate,ready,events,url}){
     assert(await evaluate("document.activeElement===byId('clay')"),'Tafel per Tab erreicht');
   };
   const mark=()=>evaluate('window.tonStart=performance.now();true');
-  // Abweichung vom freigegebenen Stempel derselben Haltung an derselben Stelle, RMS über alle berührten Zellen.
-  const deviation=([id,cx,cy])=>evaluate(`(()=>{
-    const m=abdruckModelle(561,401),n=561*401,rims=new Int16Array(n),caps=new Int16Array(n).fill(32767),ref=new Int16Array(n);
-    m.stamp(rims,caps,ref,[${JSON.stringify(id)},${cx},${cy},Griffel.grundwinkel(${JSON.stringify(id)})]);
-    let q=0,c=0;for(let i=0;i<n;i++){if(!ref[i]&&!board.fields[i])continue;q+=((ref[i]-board.fields[i])*stempel.unit)**2;c++;}
+  // Abweichung vom Höhenfeld-Abdruck derselben Aktion auf leerer Tafel, RMS über alle berührten Zellen in mm.
+  const deviation=action=>evaluate(`(()=>{
+    const n=561*401,ref=new Float32Array(n);
+    Hoehenfeld.eindruecken(ref,561,401,Griffel.aufloesen(${JSON.stringify(action)}));
+    let q=0,c=0;for(let i=0;i<n;i++){const z=Math.round(ref[i]/1e-4);if(!z&&!board.fields[i])continue;q+=((z-board.fields[i])*1e-4)**2;c++;}
     return Math.sqrt(q/c);
   })()`);
   await call('Page.enable');await call('Runtime.enable');await call('Log.enable');
@@ -46,11 +46,12 @@ export async function checkTone({call,evaluate,ready,events,url}){
   assert.match(await tone(),/^Ton: Simulation \(Grafikkarte\)$/);
   const gpu=await evaluate('MpmGpu.beschreibung');
   const times={};
-  // Keil (A, 11°) und Winkelhaken (D, 43°) auf leerer Tafel, mit Einsinken.
+  // Keil (A, 11°, tief) und Winkelhaken (D, 43°, tief) auf leerer Tafel, mit Einsinken, gegen das Höhenfeld.
   await aimCentre();
-  for(const [tool,code,limit] of [['a','KeyA',.02],['d','KeyD',.01]]){
+  for(const [tool,code,limit,deepest] of [['a','KeyA',.03,'a3'],['d','KeyD',.02,'d3']]){
     await click('clear');await evaluate("byId('clay').focus()");
-    await key(tool,code);
+    for(let i=0;i<6&&await evaluate('board.stylusKey()')!==deepest;i++)await key(tool,code);
+    assert.equal(await evaluate('board.stylusKey()'),deepest);
     const frames=await evaluate('board.engine.statistik.bilder');
     await mark();await space();
     const action=(await journal()).actions.at(-1);
@@ -117,7 +118,7 @@ export async function checkTone({call,evaluate,ready,events,url}){
   assert.equal(fallback[4],'hoehenfeld-v1');
   assert.equal(await evaluate('board.engine.rechnet'),false);
   const rms=await deviation(fallback);
-  assert(rms<=.02,'Höhenfeld ohne WebGPU: RMS '+rms);
+  assert(rms<1e-6,'Höhenfeld ohne WebGPU wie das Höhenfeld selbst: RMS '+rms);
   await call('Page.removeScriptToEvaluateOnNewDocument',{identifier});
   console.log('Tonsimulation: '+JSON.stringify({gpu,msJeAbdruck:{keil:times.a,winkelhaken:times.d},teile:{keil:times.aTeile,winkelhaken:times.dTeile},bisFertigGemeldet:{keil:times.aWarten,winkelhaken:times.dWarten},rms:{keil:times.aRms,winkelhaken:times.dRms},
     checks:['A und D auf leerer Tafel','Einsinken','schnelle Klicks','Rückgängig während der Rechnung','Laden ohne Rechnen','Geräteverlust','ohne WebGPU']}));

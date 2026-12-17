@@ -1,6 +1,6 @@
 'use strict';
 // Tonsimulation „MPM im Ausschnitt“ (#34, aus der Studie #35, .scratch/echtzeit-ton/kerne/mpm.js):
-// dieselbe Material-Point-Methode wie vergleich/ton.cpp (quadratische B-Splines, APIC, ratenförmige Elastizität,
+// dieselbe Material-Point-Methode wie die frühere Blender-Vergleichssimulation (ton.cpp, bis #43 im Repository) (quadratische B-Splines, APIC, ratenförmige Elastizität,
 // von-Mises-Radialrückführung, starrer Griffel ohne Haftung, Oberfläche als Euler-Höhenfeld wie ton.cpp im
 // Modus „heightfield“), aber
 // - nur in einem Quader um den Griffel statt 11,2 × 6,4 mm fest,
@@ -55,7 +55,7 @@ function mpmFabrik(){
     const t=sz.tool;
     return t.start-(t.start+t.depth)*ramp(n/sz.press)+(t.depth+1.5)*ramp((n-sz.press-sz.hold)/sz.pull);
   }
-  // Änderung der Oberfläche zurück auf die feine Tafel, am Kastenrand weich ausgeblendet (wie export_stempel.py).
+  // Änderung der Oberfläche zurück auf die feine Tafel, am Kastenrand weich ausgeblendet (wie das frühere export_stempel.py).
   function anwenden(feld,nx,ny,sz,skin=sz.skin){
     const s=Griffel.schritt,half=sz.h/2,{cx,cy}=sz;
     const breite=(sz.sx-1)*half,hoehe=(sz.sy-1)*half,rand=Math.min(.6,breite/4,hoehe/4);

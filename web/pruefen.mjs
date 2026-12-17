@@ -138,65 +138,7 @@ try{
     await evaluate("byId('redo').click()");assert.equal(await evaluate("byId('count').value"),'4 Keile');
     console.log('Nach vollständigem Edge-Neustart drei Keile geladen und den vierten mit Wiederholen wiederhergestellt.');
   }else{
-  await call('Page.navigate',{url:pathToFileURL(path.join(root,'keilpaare.html')).href});await ready();
-  await evaluate(`window.snap=i=>{
-    const b=boards[i],g=b.renderer.getContext(),w=g.drawingBufferWidth,h=g.drawingBufferHeight;
-    b.render();const pixels=new Uint8Array(w*h*4);g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,pixels);
-    if(g.getError()!==g.NO_ERROR||!pixels.some(v=>v>0&&v<255)) throw Error("WebGL-Ausgabe fehlt");
-    return {heights:b.field.slice(),xyz:b.geometry.attributes.position.array.slice(),normals:b.geometry.attributes.normal.array.slice(),pixels,w,h};
-  };window.diffs=(a,b)=>{
-    const out={};for(const key of ["heights","xyz","normals","pixels"]){
-      const x=a[key],y=b[key];if(x.length!==y.length)throw Error("Bildgröße geändert");
-      const stride=key==="pixels"?4:1;let changed=0;
-      for(let i=0;i<x.length;i+=stride){let neq=false;for(let j=0;j<stride;j++)neq||=x[i+j]!==y[i+j];if(neq)changed++}
-      out[key]=changed;
-    }return out;
-  };window.clickAt=(i,pos)=>{
-    const b=boards[i],canvas=b.renderer.domElement,r=canvas.getBoundingClientRect();
-    const ndc=new THREE.Vector3(pos[0]*step-1.85,pos[1]*step,0).project(b.camera);
-    canvas.dispatchEvent(new MouseEvent("click",{clientX:r.left+(ndc.x+1)*r.width/2,clientY:r.top+(1-ndc.y)*r.height/2,bubbles:true}));
-  };`);
-  const report={browser:(await call('Browser.getVersion')).product,lightingDegrees:Math.atan2(1.45,Math.hypot(6,3))*180/Math.PI,
-    sourceBlendSha256:await evaluate('stempel.sha256'),cases:[]};
-  for(const [i,key] of ['nah','ueberlappt'].entries()){
-    const command=button=>evaluate('document.querySelectorAll("section")['+i+'].querySelector(".'+button+'").click()');
-    const setup=await evaluate('presets("'+key+'")');
-    await command('undo');await command('undo');
-    await evaluate('clickAt('+i+','+JSON.stringify(setup[0])+');window.first=snap('+i+');true');
-    await evaluate('clickAt('+i+','+JSON.stringify(setup[1])+');window.pair=snap('+i+');true');
-    const actual=await evaluate('boards['+i+'].history.stamps');
-    assert.deepEqual(actual,setup,'Klicks müssen die Standardpositionen auf dem Raster treffen');
-    const diff=await evaluate('diffs(first,pair)');
-    assert(diff.heights>100 && diff.pixels>100);
-    const png=await evaluate('boards['+i+'].renderer.domElement.toDataURL("image/png")');
-    await fs.writeFile(path.join(proof,key+'-paar.png'),Buffer.from(png.split(',')[1],'base64'));
-    const metrics=await evaluate(`(()=>{
-      const [pa,pb]=${JSON.stringify(setup)};
-      const sample=(x,y,pos)=>{
-        const sx=x-(nx-1)/2-pos[0]-Math.round(stempel.x0/step);
-        const sy=y-(ny-1)/2-pos[1]-Math.round(stempel.y0/step);
-        return sx<0||sy<0||sx>=stempel.width||sy>=stempel.height?0:profile[sy*stempel.width+sx];
-      };
-      let overlap=0,rims=0,mismatches=0;
-      for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
-        const a=sample(x,y,pa),b=sample(x,y,pb),z=pair.heights[y*nx+x];
-        if(a< -200&&b< -200)overlap++;
-        if(a>200&&b>200)rims++;
-        // Independent oracle for the prescribed deeper-cut rule and rim bounds.
-        if((a<0||b<0)?z!==Math.min(a,b):z<0||z>Math.max(a,b))mismatches++;
-        if(first.heights[y*nx+x]!==a)mismatches++;
-      }
-      return {deepOverlapMm2:overlap*step*step,rimOverlapMm2:rims*step*step,mismatches,width:pair.w,height:pair.h,grid:nx*ny};
-    })()`);
-    assert.equal(metrics.mismatches,0);assert.equal(metrics.deepOverlapMm2>0,i===1);
-    await command('undo');const undo=await evaluate('diffs(first,snap('+i+'))');
-    assert(Object.values(undo).every(n=>n===0));
-    await command('redo');const redo=await evaluate('diffs(pair,snap('+i+'))');
-    assert(Object.values(redo).every(n=>n===0));
-    report.cases.push({key,positionsMm:setup.map(p=>p.map(x=>x*.025)),...metrics,secondChanged:diff,undo,redo});
-  }
-  await fs.writeFile(path.join(proof,'Messung.json'),JSON.stringify(report,null,2)+'\n');
-  console.log(JSON.stringify(report));
+    throw Error('Prüfung angeben: --release, --haustiere, --schreiben, --vorlagen, --bedienung, --speicherfehler, --erscheinungsbild, --zwei-tabs oder --ton');
   }
 }finally{
   await closeBrowser();

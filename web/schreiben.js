@@ -77,7 +77,6 @@ document.addEventListener('fullscreenchange',()=>{
   fullscreenButton.setAttribute('aria-pressed',on);
   fullscreenButton.textContent=on?'Vollbild beenden':'Vollbild';
 });
-const groupInstructions=byId('clay').getAttribute('aria-label');
 function showTemplate(){
   animalExercise=template.value==='haustiere';
   const reference=animalExercise?animalReference:groupReference;
@@ -90,27 +89,20 @@ function showTemplate(){
   }
   byId('showRef').onchange();
   document.title=animalExercise?'Haustiere · UM 29-16-294':'Keilschrift schreiben · N5147';
-  byId('clay').setAttribute('aria-label',animalExercise?'Schreibtafel. A waagerecht, S senkrecht, D Winkelhaken, F rechts abwärts, E rechts aufwärts. Erneut drücken für die nächste Größe. Klick oder Leertaste setzt den Abdruck an der Vorschau, Pfeiltasten verschieben die Vorschau, mit Umschalt in größeren Schritten. Mausrad stellt den Griffelwinkel ein, nach vorn steiler, Umschalt + Mausrad zoomt. Im Streiflicht drehen die Pfeiltasten, 0 oder Pos1 setzt die Ansicht zurück.':groupInstructions);
-  for(const item of document.querySelectorAll('[data-animal]'))item.hidden=!animalExercise;
 }
 showTemplate();
 
 function writingBoard(){
-  const step=stempel.step,nx=561,ny=401,hw=(nx-1)*step/2,hh=(ny-1)*step/2;
-  const unit=stempel.unit;
-  const tone=abdruckModelle(nx,ny),{exercisePoses,templatePoses,stampPose}=tone;
-  // Jede Vorlage kennt nur die Abdrücke ihrer eigenen Größenfolge.
-  function exercise(stylus,storageKey){
-    const poses={};
-    for(const ids of Object.values(stylus.choices))for(const id of ids)poses[id]=templatePoses[id]??exercisePoses[id];
-    return {stylus,poses,storageKey};
-  }
-  const angleRule={baseAngle:Griffel.grundwinkel,range:Griffel.bereichFuer};
-  const group=exercise(stylusSelection(sheepLesson.types,{a:'a',s:'s',d:'d'},angleRule),'n5147-schreiben-v1');
-  const animals=exercise(stylusSelection(sheepLesson.types,undefined,angleRule),'um-29-16-294-schreiben-v1');
+  // Feld der Tafel: Schritt 0,025 mm, Höhen als Int16 in 0,0001 mm.
+  const step=Griffel.schritt,nx=561,ny=401,hw=(nx-1)*step/2,hh=(ny-1)*step/2;
+  const unit=.0001;
+  const tone=abdruckModelle(nx,ny);
+  // Alle Vorlagen schreiben mit demselben Griffel (#43). Jede merkt sich ihre eigene Auswahl.
+  const group={stylus:stylusSelection(Griffel),storageKey:'n5147-schreiben-v1'};
+  const animals={stylus:stylusSelection(Griffel),storageKey:'um-29-16-294-schreiben-v1'};
   // Schon der Zugriff auf localStorage kann bei gesperrtem Speicher werfen. Erst im geschützten Lesen oder Schreiben zugreifen.
   const boards=boardStorage({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
-  let {stylus,poses,storageKey}=animalExercise?animals:group;
+  let {stylus,storageKey}=animalExercise?animals:group;
   const canvas=byId('clay'), stage=byId('stage'), status=byId('status');
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
@@ -168,13 +160,13 @@ function writingBoard(){
   reed.visible=false;scene.add(reed);
 
   // Abdruckmodelle (#34), siehe web/abdruck.js.
-  const validAction=p=>tone.valid(p,poses),{resolve,stamp,heightfield,simulation}=tone;
+  const validAction=tone.valid,{resolve,heightfield,simulation}=tone;
   const gpuReady=()=>MpmGpu&&MpmGpu.zustand!=='fehlt';
   // Neue Abdrücke dieser Sitzung. Nur sie werden bei einem Rückfall auf das Höhenfeld umgezeichnet.
   const fresh=new WeakSet();
   let progress=null;
   const engine=tafelRechner({nx,ny,unit,modelle:{'hoehenfeld-v1':heightfield,'mpm-webgpu-v1':simulation},
-    ersatz:heightfield,stempeln:stamp,aufloesen:resolve,speicher:tafelstaende(()=>indexedDB),
+    ersatz:heightfield,aufloesen:resolve,speicher:tafelstaende(()=>indexedDB),
     beiAnzeige:field=>{showField(field);showModel();},
     beiBild:showField,
     beiFortschritt:info=>{progress=info;showModel();},
@@ -183,17 +175,11 @@ function writingBoard(){
   // Verlauf, Schreibrecht und Speicherzustand der gewählten Tafel.
   let tablet=boards.open(storageKey,validAction);
   function segmentStart(journal){return journal.cursor?journal.actions.lastIndexOf(null,journal.cursor-1)+1:0;}
-  // Modell des nächsten Abdrucks: Tafeln mit Stempelabdrücken bleiben beim Stempel, leere und geleerte Tafeln
-  // rechnen live, mit der Grafikkarte, sonst mit dem Höhenfeld.
-  function nextModel(){
-    const journal=tablet.journal;
-    for(let j=segmentStart(journal);j<journal.cursor;j++)if(resolve(journal.actions[j])[4]==='stempel-v1')return 'stempel-v1';
-    return gpuReady()?'mpm-webgpu-v1':'hoehenfeld-v1';
-  }
+  // Modell des nächsten Abdrucks: mit der Grafikkarte die Simulation, sonst das Höhenfeld.
+  function nextModel(){return gpuReady()?'mpm-webgpu-v1':'hoehenfeld-v1';}
   function showModel(){
     const model=nextModel();
-    let text=model==='stempel-v1'?'Ton: Stempel (Tafel aus einer früheren Fassung, nach „Tafel leeren“ live gerechnet)'
-      :model==='hoehenfeld-v1'?'Ton: Höhenfeld':MpmGpu.zustand==='bereit'?'Ton: Simulation (Grafikkarte)':'Ton: Simulation (Grafikkarte wird vorbereitet)';
+    let text=model==='hoehenfeld-v1'?'Ton: Höhenfeld':MpmGpu.zustand==='bereit'?'Ton: Simulation (Grafikkarte)':'Ton: Simulation (Grafikkarte wird vorbereitet)';
     if(model==='hoehenfeld-v1'&&MpmGpu?.grund())text+=' · ohne Grafikkarte: '+MpmGpu.grund();
     if(engine.statistik.ersatz)text+=' · Simulationsabdrücke ohne Grafikkarte mit dem Höhenfeld nachgerechnet';
     if(progress)text+=progress.gesamt>1?' · rechnet Abdruck '+progress.nummer+' von '+progress.gesamt:' · rechnet';
@@ -275,7 +261,7 @@ function writingBoard(){
     if(hover){
       const x=hover[0]*step-hw,y=hover[1]*step-hh;
       reed.position.set(x,y,.06);reed.rotation.order='ZYX';
-      reed.rotation.set(0,-THREE.MathUtils.degToRad(stylus.angle),poses[stylus.key].radians,'ZYX');
+      reed.rotation.set(0,-THREE.MathUtils.degToRad(stylus.angle),THREE.MathUtils.degToRad(Griffel.posen[stylus.key].drehung),'ZYX');
       const scale=w/(camera.right-camera.left);
       marker.setAttribute('transform','translate('+(w/2+(x-panX)*scale)+' '+(h/2-(y-panY)*scale)+') scale('+scale+')');
     }
@@ -287,7 +273,7 @@ function writingBoard(){
   function showStylus(){
     document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===stylus.direction));
     byId('variant').textContent=stylus.describe();
-    const outline=nextModel()==='stempel-v1'?stampPose(stylus.key,stylus.angle).path:Griffel.pfad(stylus.key,stylus.angle);
+    const outline=Griffel.pfad(stylus.key,stylus.angle);
     paths.forEach(path=>path.setAttribute('d',outline));schedule();
   }
   function turnStylus(steps){
@@ -510,7 +496,7 @@ function writingBoard(){
   function switchTemplate(){
     access.abort();
     tablet.release();
-    ({stylus,poses,storageKey}=animalExercise?animals:group);
+    ({stylus,storageKey}=animalExercise?animals:group);
     tablet=boards.open(storageKey,validAction);
     stylus.restore(undefined,'a');drag=null;lastPointer=null;
     mode(inspecting);fillOverlay();showOverlaySettings();claimBoard();
@@ -521,7 +507,7 @@ function writingBoard(){
   MpmGpu?.verfuegbar().then(()=>{showStylus();showModel();});
   MpmGpu?.beiVerlust(()=>{showStylus();showModel();});
   showModel();
-  return {fields,camera,renderer,render,switchTemplate,exportImage,exportFileName,resetView,engine,idle:()=>engine.idle()};
+  return {fields,camera,renderer,render,stylusKey:()=>stylus.key,switchTemplate,exportImage,exportFileName,resetView,engine,idle:()=>engine.idle()};
 }
 let board;
 template.onchange=()=>{

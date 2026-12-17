@@ -11,14 +11,9 @@
 <li><b>ri.</b> Wiederholung in Zeile 4. Der linke Beleg zeigt den waagerechten Eindruck, den kompakten Winkel und den längeren Senkrechten klarer. Mehrere kurze senkrechte Spuren sind am unteren Ende verdeckt.</li>
 <li><b>ga.</b> Dichte Gruppe am rechten Ende der vierten Zeile. Kurze waagerechte und senkrechte Spuren sowie kompakte Eckformen stoßen zusammen. Der untere Einschnitt steigt nach rechts. An UM 29-16-571 I 19 ist seine Achse klarer (ungefähr 25–30° aufwärts). Die Lage beider Enden auf unserer Tafel bleibt unsicher, daher ist diese Kontur gestrichelt. Für die Probe in Zeile 3 wird E nicht benötigt.</li>
 </ul>
-<h2>Feste Stempel für diesen Test</h2>
-<p>Größen sind gerundete Zielmaße im Foto. Gemessen werden Länge entlang der Keilachse und Breite quer zum Kopf. Überdeckte Enden liefern nur Näherungen. Die Verbindung zweier Keile wird nicht als ein einziger langer Abdruck vermessen. Die Winkel beziehen sich auf die Foto-Waagerechte.</p>
-<table><thead><tr><th>Taste</th><th>Variante</th><th>App-Ziel in Bildpixeln<br>Länge × Breite</th><th>Spanne der gezeichneten Längen</th><th>Zeichenbelege</th></tr></thead><tbody id="sizes"></tbody></table>
-<p>Die Spanne ist der Abstand zwischen Kopfmitte und sichtbarer oder ergänzter Spitze in der Umzeichnung. Bei kompakten Eckkeilen bezeichnet sie den Abstand zur gegenüberliegenden Ecke. Auch gestrichelte Arbeitshypothesen gehen ein. Besonders unsicher sind der kurze Waagerechte und der Aufwärtskeil von ga. Die Zielmaße fassen ähnliche Abdrücke zu wenigen bedienbaren Varianten zusammen.</p>
-<p>Für die Übung entsprechen 84 Bildpixel einem Modellmillimeter. Dieser Darstellungsmaßstab passt die Zeile auf die virtuelle Tafel. Die App dreht und skaliert die vorhandenen simulierten Reliefstempel. Historische Millimetermaße und Eindringtiefen lassen sich aus dem Foto allein nicht bestimmen.</p>
 <h2>Bild und Vergleichsbeleg</h2>
 <p>Foto © Penn Museum. Alle Koordinaten beziehen sich auf den 1300 × 2140 Pixel großen Vorderseitenausschnitt mit Ursprung oben links (Beginn im CDLI-Sammelfoto bei 925, 905). Hauptbelege: udu in Z2, erstes ku₅ in Z3, erstes ri in Z4. Die anderen Wiederholungen sind bei „Weitere Belege“ einzeln zugänglich. Gestrichelte Kanten kennzeichnen ergänzte oder durch Überlagerung unsichere Abschnitte.</p>
-<p>Die altbabylonische Nippurer Tafel UM 29-16-571, Vorderseite I 17–19, wiederholt dieselben Einträge. Sie hilft bei der Zuordnung der kleinen Eindrücke im ku₅ und der kompakten Formen. Positionen und Größen für die App stammen aus UM 29-16-294.</p>
+<p>Die altbabylonische Nippurer Tafel UM 29-16-571, Vorderseite I 17–19, wiederholt dieselben Einträge. Sie hilft bei der Zuordnung der kleinen Eindrücke im ku₅ und der kompakten Formen. Die Positionen der Umzeichnung stammen aus UM 29-16-294.</p>
 <p><a href="https://cdli.earth/artifacts/228735/reader/126063">Primärfoto und Umschrift</a> · <a href="https://cdli.earth/artifacts/228774">Nippurer Parallelbeleg</a> · <a href="https://cdli.earth/inscriptions/2308275">Übersetzungsgrundlage, Einträge 17–19</a></p>
 <p><a id="parallel" href="parallel.png">Vergleichsfoto von UM 29-16-571, Spalte I, Zeilen 17–19 (Penn Museum)</a> · <a href="../nachweis/UM-Z3-Relief.png">Nachschrift von Zeile 3 als Relief</a> · <a href="../haustiere.html">Schreibtafel mit drehbarer Streiflichtansicht</a></p>
 <script src="belege.js"></script><script>
@@ -26,13 +21,4 @@
 {const link=document.querySelector('#parallel'),probe=new Image();
 probe.onerror=()=>{link.removeAttribute('href');link.textContent+=' (erst nach Einrichtung der Fotos, siehe README „Originalfotos lokal ergänzen“)';};
 probe.src='parallel.png';}
-for(const [id,t] of Object.entries(sheepLesson.types)){
-  const row=document.querySelector('#sizes').insertRow(),lengths=[],names=new Set();
-  for(const o of Object.values(sheepLesson.occurrences))for(const c of o.cuts){
-    if(c.type!==id)continue;
-    const [a,b,p]=c.points;lengths.push(Math.round(Math.hypot(p[0]-(a[0]+b[0])/2,p[1]-(a[1]+b[1])/2)));names.add(o.sign);
-  }
-  const range=[...new Set([Math.min(...lengths),Math.max(...lengths)])].join('–');
-  for(const v of [t.key.toUpperCase(),t.label,t.length+' × '+t.width+' px',range+' px',[...names].join(', ')])row.insertCell().textContent=v;
-}
 </script></main></body></html>

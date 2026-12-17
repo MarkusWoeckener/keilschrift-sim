@@ -1,5 +1,7 @@
 # Echtzeit-Ton: Machbarkeit von Griffelabdrücken mit Tonverdrängung (#35)
 
+> Hinweis (#43): Die Vergleichsseite, die Kerne und das Messskript dieser Studie wurden mit der Vereinfachung auf einen Griffel entfernt. Bericht und Messdaten bleiben als Nachweis; die Dateien liegen in der Git-Historie (Commit vor #43).
+
 Stand 15.12.2026. Ziel aus [#35](https://github.com/MarkusWoeckener/keilschrift-sim/issues/35): Griffelwinkel per Mausrad, Abdruck live im Ton, mit Verdrängung und Wechselwirkung mit vorhandenen Abdrücken. Blockiert [#34](https://github.com/MarkusWoeckener/keilschrift-sim/issues/34).
 
 ## Kurzfassung

@@ -27,7 +27,7 @@ def main():
                     photo.crop(box).convert("RGB").save(temporary, format="PNG")
                     temporary.replace(destination)
                     print(destination.relative_to(ROOT))
-    print("Die fünf Fotoausschnitte sind lokal vorhanden.")
+    print("Die drei Fotoausschnitte sind lokal vorhanden.")
 
 
 if __name__ == "__main__":

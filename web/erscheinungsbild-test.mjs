@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 // Helles und dunkles Erscheinungsbild im Browser (#23): Schalter auf allen Seiten, Wahl gemerkt und seitenübergreifend,
 // ohne Wahl Systemeinstellung, gesperrter Speicher, Kontraste nach WCAG AA, Tafel und 3D-Szene unverändert.
 // Läuft mit node web/pruefen.mjs --erscheinungsbild.
-const pages=['web/index.html?uebung=haustiere','web/index.html#n5147','web/keilpaare.html','web/haustiere/Auswertung.html','gruppe/Vergleich.html','vergleich/Vergleich.html'];
+const pages=['web/index.html?uebung=haustiere','web/index.html#n5147','web/haustiere/Auswertung.html'];
 
 // Sichtbarer Text gegen seinen tatsächlichen Hintergrund. Deaktivierte Bedienelemente sind nach WCAG ausgenommen.
 const contrastScan=`(()=>{
@@ -90,8 +90,8 @@ export async function checkThemes({call,evaluate,root}){
   for(const page of pages){await open(page);assert.equal(await theme(),'dark',page+' übernimmt die gespeicherte Wahl');}
   await call('Page.reload');await new Promise(r=>setTimeout(r,500));assert.equal(await theme(),'dark');
   await evaluate("document.querySelector('[data-theme-toggle]').click()");
-  await open(pages[4]);assert.equal(await theme(),'light');
-  await system('dark');await open(pages[3]);assert.equal(await theme(),'light','Gespeicherte Wahl geht vor Systemeinstellung');
+  await open(pages[0]);assert.equal(await theme(),'light');
+  await system('dark');await open(pages[1]);assert.equal(await theme(),'light','Gespeicherte Wahl geht vor Systemeinstellung');
   await system('light');
   await evaluate("localStorage.removeItem('erscheinungsbild-v1')");
 

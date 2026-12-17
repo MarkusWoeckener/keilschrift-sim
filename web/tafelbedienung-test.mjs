@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 
 // Tafelbedienung im Browser: Tastatur (#24), Mausrad (#27, ab #34 Griffelwinkel und Umschalt-Zoom),
-// Ansicht zurücksetzen (#28), Bildexport (#25), Umzeichnung auf der Tafel (#26). Läuft mit node web/pruefen.mjs --bedienung.
+// Ansicht zurücksetzen (#28), Bildexport (#25), Umzeichnung auf der Tafel (#26), Anordnung von Tafel und Vorlage. Läuft mit node web/pruefen.mjs --bedienung.
 export async function checkControls({call,evaluate,ready,url}){
   const loaded=()=>ready('typeof board!=="undefined" && !!board');
   await call('Page.navigate',{url});await loaded();
-  await evaluate("localStorage.removeItem('vorlage-auf-tafel-v1');localStorage.removeItem('n5147-schreiben-v1')");
+  await evaluate("localStorage.removeItem('vorlage-auf-tafel-v1');localStorage.removeItem('n5147-schreiben-v1');localStorage.removeItem('ansicht-v1')");
   await call('Page.reload');await loaded();
   const click=id=>evaluate('byId('+JSON.stringify(id)+').click()');
   const count=()=>evaluate("parseInt(byId('count').value,10)");
@@ -205,5 +205,18 @@ export async function checkControls({call,evaluate,ready,url}){
   await click('undo');assert.equal(await exported(),first);
   await call('Browser.setDownloadBehavior',{behavior:'deny'}).catch(()=>{});
   await click('saveImage');
-  console.log('Tafelbedienung: Leertaste und Pfeiltasten, Mausrad, Ansicht zurücksetzen, Umzeichnung auf der Tafel und Bildexport geprüft.');
+  // Anordnung: Vorlage links oder rechts, ausgeblendet mit größerer Tafel; Wahl übersteht das Neuladen.
+  const sides=()=>evaluate("(()=>{const t=byId('clay').getBoundingClientRect(),r=byId('reference').getBoundingClientRect();return r.width?(r.x<t.x?'links':'rechts'):'aus'})()");
+  const height=()=>evaluate("byId('clay').getBoundingClientRect().height");
+  assert.equal(await sides(),'rechts','Vorlage zuerst rechts');
+  const normal=await height();
+  await click('refLeft');assert.equal(await sides(),'links','Vorlage links der Tafel');
+  await click('showRef');assert.equal(await sides(),'aus','Vorlage ausgeblendet');
+  assert(await height()>normal,'Tafel ohne Vorlage höher');
+  await call('Page.reload');await loaded();
+  assert.equal(await sides(),'aus','Ausgeblendete Vorlage bleibt nach dem Neuladen aus');
+  await click('showRef');assert.equal(await sides(),'links','Seitenwahl bleibt nach dem Neuladen');
+  await click('refLeft');assert.equal(await sides(),'rechts');
+  assert.equal(await evaluate("byId('fullscreen').textContent"),'Vollbild');
+  console.log('Tafelbedienung: Leertaste und Pfeiltasten, Mausrad, Ansicht zurücksetzen, Umzeichnung auf der Tafel, Bildexport und Anordnung von Tafel und Vorlage geprüft.');
 }

@@ -42,7 +42,8 @@ function stylusSelection(griffel){
       angles={};
       const [low,high]=griffel.bereich;
       for(const pose of Object.keys(choices)){
-        const value=savedAngles?.[pose];
+        // Frühere Fassungen merkten den Winkel je Größe: dann gilt der Winkel der gemerkten Größe.
+        const value=savedAngles?.[pose]??(griffel.frueher[saved?.[pose]]?savedAngles?.[saved[pose]]:undefined);
         if(Number.isInteger(value)&&value>=low&&value<=high&&value!==baseAngle(pose))angles[pose]=value;
       }
       direction=has(active)?active:'a';engaged=false;

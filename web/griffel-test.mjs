@@ -108,6 +108,12 @@ function cycle(selection, direction, labels, angle) {
   assert.deepEqual(plain(restored.angles()), { a: 25, d: 40 }, 'Ungültige und fremde Winkel fallen weg');
   restored.restore(undefined);
   assert.equal(restored.angle, 11, 'Ohne gespeicherten Verlauf gilt der Grundwinkel');
+  // Frühere Fassungen: Winkel je Größe, die gemerkte Größe bringt ihren Winkel mit.
+  restored.restore({ a: 'aL', s: 'sK' }, 'a', { aL: 25, aM: 30, fK: 40 });
+  assert.equal(restored.key, 'a1');
+  assert.deepEqual(plain(restored.angles()), { a: 25 }, 'Winkel der gemerkten früheren Größe');
+  restored.restore({ a: 'aL' }, 'a', { a: 20, aL: 25 });
+  assert.equal(restored.angle, 20, 'Ein Winkel der Stellung geht vor');
 }
 assert.throws(() => select().choose('x'));
 

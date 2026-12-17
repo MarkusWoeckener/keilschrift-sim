@@ -43,10 +43,40 @@ function bindGroupPicture(){
     groupReference.querySelector('#caption').textContent=caption;
   });
 }
-byId('showRef').onchange=()=>{
+// Anordnung der Arbeitsfläche: Vorlage ein- oder ausblenden und links oder rechts der Tafel.
+// Die Wahl bleibt im lokalen Speicher. Ist er gesperrt, gilt sie nur für diese Sitzung.
+const layoutKey='ansicht-v1';
+function storedLayout(){
+  try{const value=JSON.parse(localStorage.getItem(layoutKey)||'{}');return value&&typeof value==='object'?value:{};}
+  catch{return {};}
+}
+function saveLayout(){
+  try{localStorage.setItem(layoutKey,JSON.stringify({vorlage:byId('showRef').checked,links:byId('refLeft').checked}));}catch{}
+}
+{
+  const layout=storedLayout();
+  if(typeof layout.vorlage==='boolean')byId('showRef').checked=layout.vorlage;
+  if(typeof layout.links==='boolean')byId('refLeft').checked=layout.links;
+}
+byId('showRef').onchange=event=>{
   byId('reference').hidden=!byId('showRef').checked;
   byId('workspace').classList.toggle('solo',byId('reference').hidden);
+  byId('workspace').classList.toggle('refLeft',byId('refLeft').checked);
+  if(event)saveLayout();
 };
+byId('refLeft').onchange=byId('showRef').onchange;
+// Vollbild für die ganze Seite. Esc beendet es wie gewohnt. Mit ausgeblendeter Vorlage füllt die Tafel den Bildschirm.
+const page=document.querySelector('main'),fullscreenButton=byId('fullscreen');
+fullscreenButton.hidden=!document.fullscreenEnabled;
+fullscreenButton.onclick=()=>{
+  if(document.fullscreenElement)document.exitFullscreen();
+  else page.requestFullscreen().catch(()=>{});
+};
+document.addEventListener('fullscreenchange',()=>{
+  const on=document.fullscreenElement===page;
+  fullscreenButton.setAttribute('aria-pressed',on);
+  fullscreenButton.textContent=on?'Vollbild beenden':'Vollbild';
+});
 const groupInstructions=byId('clay').getAttribute('aria-label');
 function showTemplate(){
   animalExercise=template.value==='haustiere';

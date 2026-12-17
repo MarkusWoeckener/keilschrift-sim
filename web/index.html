@@ -2,19 +2,19 @@
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Keilschrift schreiben · N5147</title><link rel="stylesheet" href="schreiben.css"><script src="erscheinungsbild.js"></script></head>
 <body><main>
-<header class="intro"><div><h1>Keilschrift schreiben</h1><p>Wähle die Griffelhaltung und setze jeden Keil mit einem Klick in den Ton.</p></div>
+<header class="intro"><div><h1>Keilschrift schreiben</h1><p>Wähle die Griffelstellung und setze jeden Keil mit einem Klick in den Ton.</p></div>
 <div class="row"><button class="themeToggle" data-theme-toggle aria-pressed="false">Dunkler Modus</button><label class="toggle"><input id="showRef" type="checkbox" checked>Vorlage einblenden</label></div></header>
 <label class="templateChoice" for="template">Vorlage
 <select id="template"><option value="n5147">Keilgruppe · N5147</option><option value="haustiere">Haustiere · drei Wörter</option></select></label>
 <div id="workspace">
 <section aria-labelledby="tabletTitle"><div class="head"><h2 id="tabletTitle">Tontafel</h2>
 <div class="switch" aria-label="Tafelansicht" role="group"><button id="write" aria-pressed="true">Schreiben</button><button id="inspect" aria-pressed="false">Streiflicht</button></div><button id="resetView" type="button" hidden>Ansicht zurücksetzen</button></div>
-<div id="stage"><canvas id="clay" tabindex="0" aria-label="Tontafel. Mit A, S und D die Haltung wählen. Erneut drücken für die nächste Größe. Linksklick oder Leertaste setzt einen Keil an der Vorschau, Pfeiltasten verschieben die Vorschau, mit Umschalt in größeren Schritten. Mausrad stellt den Griffelwinkel ein, nach vorn steiler, Umschalt + Mausrad zoomt. Im Streiflicht mit Ziehen oder Pfeiltasten drehen, 0 oder Pos1 setzt die Ansicht zurück."></canvas>
+<div id="stage"><canvas id="clay" tabindex="0" aria-label="Tontafel. A waagerecht, S senkrecht, D Winkelhaken, F rechts abwärts, E rechts aufwärts. Erneut drücken für die nächste Eindrucktiefe. Linksklick oder Leertaste setzt einen Keil an der Vorschau, Pfeiltasten verschieben die Vorschau, mit Umschalt in größeren Schritten. Mausrad stellt den Griffelwinkel ein, nach vorn steiler, Umschalt + Mausrad zoomt. Im Streiflicht mit Ziehen oder Pfeiltasten drehen, 0 oder Pos1 setzt die Ansicht zurück."></canvas>
 <div id="overlay" aria-hidden="true" hidden></div><svg id="preview" aria-hidden="true"><g><path class="dark"/><path class="bright"/></g></svg></div>
-<div class="body"><div id="tools" role="group" aria-label="Griffelhaltung">
+<div class="body"><div id="tools" role="group" aria-label="Griffelstellung">
 <button data-tool="a" aria-pressed="true"><kbd>A</kbd>Waagerecht</button><button data-tool="s" aria-pressed="false"><kbd>S</kbd>Senkrecht</button><button data-tool="d" aria-pressed="false"><kbd>D</kbd>Winkelhaken</button>
-<button data-tool="f" data-animal hidden aria-pressed="false"><kbd>F</kbd>Rechts abwärts ↘</button><button data-tool="e" data-animal hidden aria-pressed="false"><kbd>E</kbd>Rechts aufwärts ↗</button></div>
-<small>Gleiche Haltungstaste erneut drücken oder anklicken, um die Größe zu wechseln.</small><p id="variant" role="status"></p>
+<button data-tool="f" aria-pressed="false"><kbd>F</kbd>Rechts abwärts ↘</button><button data-tool="e" aria-pressed="false"><kbd>E</kbd>Rechts aufwärts ↗</button></div>
+<small>Gleiche Haltungstaste erneut drücken oder anklicken, um die Eindrucktiefe zu wechseln. Die Länge des Keils folgt dem Griffelwinkel (Mausrad).</small><p id="variant" role="status"></p>
 <div class="row settings"><label class="toggle"><input id="outline" type="checkbox" checked>Umrissvorschau</label>
 <div class="zoom"><span>Tafelzoom</span><button id="out" aria-label="Tafel verkleinern">−</button><output id="zoom">100 %</output><button id="in" aria-label="Tafel vergrößern">+</button></div></div>
 <div class="overlayControls"><label class="toggle"><input id="overlayOn" type="checkbox">Vorlage auf Tafel</label>
@@ -35,5 +35,5 @@
 <p id="caption">Foto der Tafelrückseite · Penn Museum, Nippur.</p>
 <a href="../gruppe/Vergleich.html">Vergleich mit den simulierten Abdrücken</a></div></section>
 </div></main>
-<script src="vendor/three.js"></script><script src="stempel.js"></script><script src="../gruppe/winkelhaken.js"></script><script src="relief.js"></script><script src="haustiere/belege.js"></script><script src="haustiere/vorlage.js"></script><script src="griffel.js"></script><script src="griffelform.js"></script><script src="hoehenfeld.js"></script><script src="mpm.js"></script><script src="mpm-webgpu.js"></script><script src="tafelspeicher.js"></script><script src="tafelrechner.js"></script><script src="abdruck.js"></script><script src="tafelvorlage.js"></script><script src="vorlagenbild.js"></script><script src="schreiben.js"></script>
+<script src="vendor/three.js"></script><script src="haustiere/belege.js"></script><script src="haustiere/vorlage.js"></script><script src="griffel.js"></script><script src="griffelform.js"></script><script src="hoehenfeld.js"></script><script src="mpm.js"></script><script src="mpm-webgpu.js"></script><script src="tafelspeicher.js"></script><script src="tafelrechner.js"></script><script src="abdruck.js"></script><script src="tafelvorlage.js"></script><script src="vorlagenbild.js"></script><script src="schreiben.js"></script>
 </body></html>

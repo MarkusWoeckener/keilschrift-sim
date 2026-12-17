@@ -1,11 +1,9 @@
 'use strict';
 // Tafelstand aus dem Schreibverlauf (#34).
 //
-// Eine Aktion ist [key, cx, cy, winkel, modell]. aufloesen() ergänzt fehlende Angaben älterer Verläufe
-// (ohne Winkel: Grundwinkel der Haltung, ohne Modell: Stempelmodell). Mit „Tafel leeren“ (null) beginnt ein
-// neuer Abschnitt auf leerer Tafel. Ein Abschnitt mit Stempelabdrücken wird wie bisher in einem Zug aus den
-// Stempeln aufgebaut (Maximum der Wulste, Minimum der Mulden, je unter 2 ms).
-// Live-Abschnitte (Höhenfeld, MPM) hängen von der Reihenfolge ab. Ihr Stand ist ein Int16-Feld in unit
+// Eine Aktion ist [key, cx, cy, winkel, modell]. aufloesen() bildet ältere Verläufe auf den heutigen Griffel ab
+// (frühere Griffelkennungen, ohne Winkel, Stempelmodell, siehe web/abdruck.js). Mit „Tafel leeren“ (null) beginnt
+// ein neuer Abschnitt auf leerer Tafel. Ein Abschnitt hängt von der Reihenfolge seiner Abdrücke ab. Ihr Stand ist ein Int16-Feld in unit
 // (0,0001 mm). Jedes Modell rechnet auf einer Float32-Kopie in mm, danach wird auf dieses Raster gerundet.
 // So ergeben Zwischenstände, gespeicherte Stände und ein Neuaufbau aus dem Verlauf dieselbe Tafel,
 // solange das Modell wiederholbar rechnet (Höhenfeld ja, WebGPU nicht bitgenau).
@@ -17,9 +15,9 @@
 // Gespeicherte Stände: Der Stand am Cursor und die Zwischenstände des Verlaufs gehen zusätzlich an speicher
 // (IndexedDB, siehe tafelstaende in tafelspeicher.js). Beim ersten Öffnen einer Tafel werden sie geladen;
 // passt eine Kennung, wird nicht gerechnet. Der Verlauf im localStorage bleibt die Wahrheit.
-function tafelRechner({nx,ny,unit,modelle,ersatz,stempeln,aufloesen,speicher=null,abstand=10,merken=40,behalten=16,
+function tafelRechner({nx,ny,unit,modelle,ersatz,aufloesen,speicher=null,abstand=10,merken=40,behalten=16,
   beiAnzeige=()=>{},beiBild=()=>{},beiFortschritt=()=>{},beiRueckfall=()=>false}){
-  const n=nx*ny,fields=new Int16Array(n),rims=new Int16Array(n),caps=new Int16Array(n),feld=new Float32Array(n);
+  const n=nx*ny,fields=new Int16Array(n),feld=new Float32Array(n);
   const anfang='tafel-v1-'+nx+'x'+ny;
   const cache=new Map(),geladen=new Map(),gespeichert=new Map();
   let geschuetzt=new Set(),aktuell=anfang,angezeigt=null,ziel=null,aktiv=false,lauf=Promise.resolve(),speicherKette=Promise.resolve();
@@ -64,11 +62,6 @@ function tafelRechner({nx,ny,unit,modelle,ersatz,stempeln,aufloesen,speicher=nul
   function voran(z){
     const seg=abschnitt(z.actions,z.cursor),liste=[];
     for(let i=seg;i<z.cursor;i++)liste.push(aufloesen(z.actions[i]));
-    if(liste.some(a=>a[4]==='stempel-v1')){
-      fields.fill(0);rims.fill(0);caps.fill(32767);
-      for(const a of liste)stempeln(rims,caps,fields,a);
-      aktuell=null;zeigen({stempel:true,anzahl:liste.length});return null;
-    }
     const h=kennungen(liste),ende=h[liste.length];
     if(aktuell!==ende||angezeigt!==ende){
       let k=liste.length;
@@ -81,7 +74,7 @@ function tafelRechner({nx,ny,unit,modelle,ersatz,stempeln,aufloesen,speicher=nul
         runden(m.eindruecken(feld,a)?.rahmen);aktuell=h[i+1];zaehlen(a[4]);
         if((i+1)%abstand===0||i+1===liste.length)merke(h[i+1]);
       }
-      zeigen({stempel:false,anzahl:liste.length});
+      zeigen({anzahl:liste.length});
     }
     return null;
   }
@@ -127,8 +120,7 @@ function tafelRechner({nx,ny,unit,modelle,ersatz,stempeln,aufloesen,speicher=nul
   // Am Cursor, Zwischenstände und Nachbarn des Cursors (für Rückgängig und Wiederholen nach Neuladen).
   function auswahl(z){
     const liste=[],seg=[];let start=0;
-    const fertig=()=>{const h=kennungen(seg.map(aufloesen));
-      if(!seg.some(a=>aufloesen(a)[4]==='stempel-v1'))h.forEach((k,j)=>{if(j)liste.push({k,pos:start+j,punkt:j%abstand===0});});};
+    const fertig=()=>kennungen(seg.map(aufloesen)).forEach((k,j)=>{if(j)liste.push({k,pos:start+j,punkt:j%abstand===0});});
     z.actions.forEach((a,i)=>{if(a===null){fertig();seg.length=0;start=i+1;}else seg.push(a);});
     fertig();
     const rang=e=>e.pos===z.cursor?-1:e.punkt?0:1+Math.abs(e.pos-z.cursor);

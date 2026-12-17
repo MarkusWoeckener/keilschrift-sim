@@ -23,6 +23,24 @@ export async function checkSheep({call,evaluate,ready,proof,root,restartAtDouble
       'Keil an angezeigter Stelle: '+JSON.stringify({action,wx,wy}));
     return action[0];
   };
+  // Tiefenstufe des Griffels wählen (#43): Stellung drücken, bis die Anzeige die Stufe nennt.
+  const depthLabel=id=>evaluate(`(p=>p.name+' '+String(p.tiefe).replace('.',',')+' mm (')(Griffel.posen[${JSON.stringify(id)}])`);
+  const choose=async id=>{
+    const label=await depthLabel(id);
+    for(let i=0;i<6&&!(await active()).startsWith(id[0].toUpperCase()+' · '+label);i++)await key(id[0]);
+    assert((await active()).startsWith(id[0].toUpperCase()+' · '+label),'Tiefenstufe '+id+': '+await active());
+  };
+  // Griffelwinkel mit dem Mausrad über der Tafel einstellen, eine Rastung je Grad.
+  const tilt=async angle=>{
+    const [x,y]=await evaluate("(()=>{const r=byId('clay').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()");
+    await move('mouseMoved',x,y);
+    for(let i=0;i<80;i++){
+      const now=+(await active()).match(/(\d+)°$/)[1];
+      if(now===angle)return;
+      await call('Input.dispatchMouseEvent',{type:'mouseWheel',x,y,deltaX:0,deltaY:now<angle?-100:100});
+    }
+    assert.fail('Griffelwinkel '+angle+'° nicht erreicht: '+await active());
+  };
   const fingerprint=()=>evaluate('board.fields.reduce((h,z)=>Math.imul(h^z,16777619)>>>0,2166136261)');
   const capture=async(name,clip)=>{
     const {data}=await call('Page.captureScreenshot',{format:'png',...(clip?{clip}: {})});
@@ -41,9 +59,9 @@ export async function checkSheep({call,evaluate,ready,proof,root,restartAtDouble
   const baseline=await viewport(),blank=await fingerprint();
   assert.equal(await evaluate("byId('count').value"),'0 Keile');
   if(release){
-    for(const [k,label] of [['a','lang'],['a','mittel'],['s','lang'],['s','kurz'],
-      ['a','mittel'],['a','kurz'],['a','lang'],['s','kurz']]){
-      await key(k);assert((await active()).includes('· '+label+' ('),'Richtung/Größe '+k+' '+label);
+    for(const [k,label] of [['a','flach'],['a','mittel'],['s','flach'],['s','mittel'],
+      ['a','mittel'],['a','tief'],['a','sehr tief'],['s','mittel']]){
+      await key(k);assert((await active()).startsWith(k.toUpperCase()+' · '+label+' 0,'),'Stellung/Tiefe '+k+' '+label);
     }
     await key('a');await button('in');await evaluate("byId('clay').scrollIntoView({block:'center'});board.render()");
     await pressAt(0,0);
@@ -107,10 +125,10 @@ export async function checkSheep({call,evaluate,ready,proof,root,restartAtDouble
   }
   await evaluate("byId('words').children[1].click()");await button('original');
   await button('refIn');assert.equal(await evaluate("byId('refZoom').value"),'125 %');await button('refOut');
-  await key('f');await key('f');assert.match(await active(),/mittel/);
-  await key('s');await key('f');assert.match(await active(),/mittel/);
+  await key('f');await key('f');assert.match(await active(),/F · mittel/);
+  await key('s');await key('f');assert.match(await active(),/F · mittel/);
   await call('Input.dispatchKeyEvent',{type:'keyDown',key:'f',code:'KeyF',autoRepeat:true});
-  assert.match(await active(),/mittel/);
+  assert.match(await active(),/F · mittel/);
   const actions=[];
   for(const i of release?[0,1,2]:[1]){
     await evaluate(`byId('words').children[${i}].click()`);
@@ -124,24 +142,22 @@ export async function checkSheep({call,evaluate,ready,proof,root,restartAtDouble
       await button('drawing');
       await evaluate("byId('clay').scrollIntoView({block:'center'})");
     }
+    // Jeder Keil der Umzeichnung mit der Tiefenstufe und dem Winkel, auf die seine frühere Größe abgebildet wird.
     const row=await evaluate(`sheepLesson.words[${i}].ids.flatMap(id=>sheepLesson.occurrences[id].cuts.map(c=>{
-      const t=sheepLesson.types[c.type],p=c.points;
+      const [griffel,winkel]=Griffel.frueher[c.type],p=c.points;
       const x=(p[0][0]+p[1][0])/2,y=(p[0][1]+p[1][1])/2;
-      return {type:c.type,key:t.key,label:t.label,x:(x+.11*(p[2][0]-x)-635)/84,y:(501-y-.11*(p[2][1]-y))/84};
+      return {type:c.type,griffel,winkel,x:(x+.11*(p[2][0]-x)-635)/84,y:(501-y-.11*(p[2][1]-y))/84};
     }))`);
     actions.push(...row);
     for(const act of row){
-      const isKey=await evaluate("document.querySelector('[data-tool][aria-pressed=true]').dataset.tool");
-      if(isKey!==act.key)await key(act.key);
-      for(let n=0;n<4&&!(await active()).includes('· '+act.label+' (');n++)await key(act.key);
-      assert((await active()).includes('· '+act.label+' ('));
-      assert.equal(await pressAt(act.x,act.y),act.type);
+      await choose(act.griffel);await tilt(act.winkel);
+      assert.equal(await pressAt(act.x,act.y),act.griffel);
     }
     assert.equal(await evaluate("byId('count').value"),actions.length+' Keile');
     if(release)console.log('Zeile '+(i+2)+' gesetzt, '+actions.length+' Keile auf der Tafel.');
   }
   const count=await evaluate("byId('count').value");assert.equal(count,actions.length+' Keile');const hash=await fingerprint();
-  const savedF=await evaluate("sheepLesson.types[JSON.parse(localStorage.getItem('um-29-16-294-schreiben-v1')).variants.f].label");
+  const savedF=await depthLabel(await evaluate("JSON.parse(localStorage.getItem('um-29-16-294-schreiben-v1')).variants.f"));
   await move('mouseMoved',1,1);await evaluate("board.render()");
   const strip=await evaluate(`(()=>{const r=byId('clay').getBoundingClientRect(),p=(px,py)=>{
     const v=new THREE.Vector3((px-635)/84,(501-py)/84,0).project(board.camera);
@@ -152,19 +168,18 @@ export async function checkSheep({call,evaluate,ready,proof,root,restartAtDouble
   await capture(imagePrefix+'-Schreiben');await button('inspect');await evaluate('board.render()');await capture(imagePrefix+'-Streiflicht');
   await button('clear');await button('undo');assert.equal(await fingerprint(),hash);
   await button('undo');await call('Page.reload');await readyBoard();await button('redo');assert.equal(await fingerprint(),hash);
-  await key('f');assert((await active()).includes('· '+savedF+' ('));
-  await key('e');assert.match(await active(),/E · mittel/);
-  const all=await evaluate('Object.entries(sheepLesson.types).map(([id,t])=>({id,...t}))');
+  await key('f');assert((await active()).startsWith('F · '+savedF),'Gemerkte Tiefe von F nach dem Neuladen');
+  await key('e');assert.match(await active(),/^E · /);
+  const all=await evaluate('Object.keys(Griffel.posen)');
   const fingerprints=new Set();
-  for(const t of all){
-    if(!(await active()).startsWith(t.key.toUpperCase()+' ·'))await key(t.key);
-    for(let i=0;i<4&&!(await active()).includes('· '+t.label+' (');i++)await key(t.key);
+  for(const id of all){
+    await choose(id);
     const [x,y]=await evaluate("(()=>{const r=byId('clay').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height*.78]})()");
     await move('mousePressed',x,y);await move('mouseReleased',x,y);
-    assert.equal(await evaluate("JSON.parse(localStorage.getItem('um-29-16-294-schreiben-v1')).actions.at(-1)[0]"),t.id);
+    assert.equal(await evaluate("JSON.parse(localStorage.getItem('um-29-16-294-schreiben-v1')).actions.at(-1)[0]"),id);
     fingerprints.add(await fingerprint());await button('undo');assert.equal(await fingerprint(),hash);
   }
-  assert.equal(fingerprints.size,all.length,'Alle Varianten ergeben unterscheidbare Reliefs');
+  assert.equal(fingerprints.size,all.length,'Alle Tiefenstufen ergeben unterscheidbare Reliefs');
   assert.equal(await evaluate("localStorage.getItem('n5147-schreiben-v1')"),null);
   if(release){
     await button('clear');assert.equal(await fingerprint(),blank);

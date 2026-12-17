@@ -1,38 +1,44 @@
 'use strict';
-// Griffelform der Live-Abdrücke (#34, aus der Studie #35, .scratch/echtzeit-ton/kerne/griffel.js). Einheiten: mm.
-// Wie in vergleich/ton.cpp: dreieckiger Schilfgriffel, Kante nach unten, Seitenflächen 45° (Höhe = Halbbreite),
-// Endfläche senkrecht zur Griffelachse. Die Spitze liegt am Aktionspunkt, die Achse zeigt in Richtung der Drehung.
+// Der Griffel der App (#43): ein dreieckiger Schilfgriffel für alle Vorlagen. Einheiten: mm.
+// Form wie in der Studie #35: Kante nach unten, Seitenflächen 45° (Höhe = Halbbreite), Endfläche senkrecht zur
+// Griffelachse. Die Spitze liegt am Aktionspunkt, die Achse zeigt in Richtung der Drehung.
 // Aktion: [key, cx, cy, winkel] in Feldzellen der Tafel (Schritt 0,025 mm), winkel = Neigung gegen die Tafel in Grad.
 //
-// Jede Griffelkennung (a, s, d der Keilgruppe und die Größen der Haustierübung) ist eine Haltung aus
-// Drehung in der Tafelebene, Tiefe und Grundwinkel. Die Größen der Haustierübung (#40) werden hier aus der
-// gemessenen sichtbaren Länge und Kopfbreite abgeleitet, siehe ableiten().
-function griffelFabrik(lesson){
+// Der Griffel hat fünf Stellungen (Drehung in der Tafelebene und Grundwinkel). Jede Stellung bietet einige
+// Eindrucktiefen als Presets, die Länge des Keils folgt aus dem Griffelwinkel (Mausrad). Eine Griffelkennung ist
+// Stellung + Nummer der Tiefe, z. B. a2 = waagerecht, zweite Tiefe. Weitere Griffelmodelle (andere Zeiten oder
+// Regionen) wären ein weiterer solcher Datensatz.
+function griffelFabrik(){
   const schritt=.025;
-  // Wheel-Bereich aus der Studie. Grundwinkel außerhalb erweitern den Bereich ihrer Haltung.
-  const bereich=[6,60];
-  // Sichtbar ist ein Abdruck, wo er tiefer als schwelle in der Tafel liegt (wie die Umrissvorschau der Stempel).
+  // Wheel-Bereich. 3° erlaubt die sehr flachen Keile früherer Haustier-Tafeln (4°).
+  const bereich=[3,60];
+  // Sichtbar ist ein Abdruck, wo er tiefer als schwelle in der Tafel liegt.
   // Der Grund federt im Höhenfeld um rueck der Eindrucktiefe zurück (Hoehenfeld.standard.rueck).
   const schwelle=.02,rueck=.08;
-  // Drehung wie templatePoses in web/schreiben.js, Tiefe und Grundwinkel wie vergleich/versuch.json und gruppe/Messung.json.
-  const posen={a:{name:'waagerecht',drehung:-3.2,tiefe:.85,winkel:11},
-               s:{name:'senkrecht',drehung:-93.2,tiefe:.85,winkel:11},
-               d:{name:'Winkelhaken',drehung:-161,tiefe:.65,winkel:43}};
-  // Auf leerer Tafel ist der sichtbare Abdruck ein Dreieck: Kopf (Endfläche) mit der Breite 2·T/cos(w) bei
-  // u = −T·tan(w), Spitze bei u = T/tan(w). T ist die sichtbare Tiefe, also Tiefe − schwelle/(1 − rueck).
-  // Länge L = T/(sin w · cos w), Kopfbreite B = 2·T/cos w, also B/L = 2·sin w. Der Grundwinkel wird auf ganze
-  // Grad gerundet (Aktionen speichern ganzzahlige Winkel), die Tiefe danach so gewählt, dass Länge und Breite
-  // gleich weit (im geometrischen Mittel) vom Ziel abweichen.
-  function ableiten(laenge,breite){
-    const roh=Math.asin(Math.min(.95,breite/(2*laenge)))*180/Math.PI;
-    const winkel=Math.max(1,Math.round(roh)),a=winkel*Math.PI/180;
-    const sichtbar=Math.sqrt(laenge*Math.sin(a)*Math.cos(a)*breite*Math.cos(a)/2);
-    return {winkel,tiefe:+(sichtbar+schwelle/(1-rueck)).toFixed(4)};
+  const keiltiefen=[['flach',.2],['mittel',.35],['tief',.55],['sehr tief',.85]];
+  const stellungen={
+    a:{name:'waagerecht',drehung:-3,winkel:11,tiefen:keiltiefen},
+    s:{name:'senkrecht',drehung:-93,winkel:11,tiefen:keiltiefen},
+    d:{name:'Winkelhaken',drehung:-161,winkel:43,tiefen:[['flach',.35],['mittel',.5],['tief',.65]]},
+    f:{name:'rechts abwärts',drehung:-34,winkel:11,tiefen:keiltiefen},
+    e:{name:'rechts aufwärts',drehung:32,winkel:11,tiefen:keiltiefen}
+  };
+  const posen={};
+  for(const [stellung,s] of Object.entries(stellungen))s.tiefen.forEach(([name,tiefe],i)=>{
+    posen[stellung+(i+1)]={stellung,name,drehung:s.drehung,tiefe,winkel:s.winkel};
+  });
+  // Kennungen früherer Fassungen: Vorlagengrößen von N5147 (a, s, d) und Größen der Haustierübung. Sie zeigen auf
+  // die nächstliegende Tiefe ihrer Stellung, mit ihrem damaligen Grundwinkel für Abdrücke ohne gespeicherten Winkel.
+  const frueher={a:['a4',11],s:['s4',11],d:['d3',43],
+    aK:['a1',6],aM:['a1',8],aL:['a1',4],sK:['s1',18],sL:['s2',12],dK:['d1',43],
+    fK:['f2',32],fM:['f2',11],fL:['f2',9],eM:['e1',14]};
+  const kennungen=[...Object.keys(posen),...Object.keys(frueher)];
+  const grundwinkel=key=>posen[key]?.winkel??frueher[key][1];
+  // Aktion früherer Fassungen auf den heutigen Griffel abbilden. Fehlende Winkel bekommen den damaligen Grundwinkel.
+  function aufloesen([key,cx,cy,winkel]){
+    const alt=frueher[key];
+    return alt?[alt[0],cx,cy,winkel??alt[1]]:[key,cx,cy,winkel??posen[key].winkel];
   }
-  if(lesson)for(const [id,t] of Object.entries(lesson.types))
-    posen[id]={name:t.label,drehung:-t.angle,...ableiten(t.length/lesson.pxPerMm,t.width/lesson.pxPerMm)};
-  const grundwinkel=key=>posen[key].winkel;
-  const bereichFuer=key=>[Math.min(bereich[0],posen[key].winkel),Math.max(bereich[1],posen[key].winkel)];
   // Unterfläche des Griffels relativ zur Spitze: z = zSpitze + max(-u/tan, tan*u + |v|/cos).
   function form([key,cx,cy,winkel],tiefe=posen[key].tiefe){
     const r=posen[key].drehung*Math.PI/180,a=winkel*Math.PI/180;
@@ -52,16 +58,17 @@ function griffelFabrik(lesson){
       }};
   }
   // Sichtbares Dreieck auf leerer Tafel in mm relativ zur Spitze: Kopfecken und Spitze, x nach rechts, y nach oben.
+  // Kopf (Endfläche) mit der Breite 2·T/cos(w) bei u = −T·tan(w), Spitze bei u = T/tan(w), T = sichtbare Tiefe.
   function umriss(key,winkel){
     const p=posen[key],r=p.drehung*Math.PI/180,a=winkel*Math.PI/180,t=p.tiefe-schwelle/(1-rueck);
     const punkt=(u,v)=>[u*Math.cos(r)-v*Math.sin(r),u*Math.sin(r)+v*Math.cos(r)];
     return [punkt(-t*Math.tan(a),t/Math.cos(a)),punkt(-t*Math.tan(a),-t/Math.cos(a)),punkt(t/Math.tan(a),0)];
   }
-  // Derselbe Umriss als SVG-Pfad wie preparePose().path (y nach unten).
+  // Derselbe Umriss als SVG-Pfad (y nach unten).
   function pfad(key,winkel){
     return 'M'+umriss(key,winkel).map(([x,y])=>x.toFixed(4)+' '+(-y).toFixed(4)).join(' L')+' Z';
   }
-  return {schritt,bereich,schwelle,posen,grundwinkel,bereichFuer,ableiten,form,umriss,pfad};
+  return {schritt,bereich,schwelle,stellungen,posen,frueher,kennungen,grundwinkel,aufloesen,form,umriss,pfad};
 }
-var Griffel=griffelFabrik(typeof sheepLesson!=='undefined'?sheepLesson:null);
+var Griffel=griffelFabrik();
 if(typeof module!=='undefined')module.exports=Griffel;

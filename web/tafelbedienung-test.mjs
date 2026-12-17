@@ -98,8 +98,8 @@ export async function checkControls({call,evaluate,ready,url}){
   assert.match(await variant(),/· 11°$/,'Gesammelte Touchpadschritte ergeben ein Grad');
   assert(turns>=8,'Erst nach mehreren feinen Schritten: '+turns);
   // Am Ende des Bereichs bleibt der Winkel stehen.
-  for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,420));await wheel(800);}
-  assert.match(await variant(),/· 6°$/,'Flachster Winkel 6°');
+  for(let i=0;i<12;i++){await new Promise(r=>setTimeout(r,420));await wheel(800);}
+  assert.match(await variant(),/· 3°$/,'Flachster Winkel 3°');
   await new Promise(r=>setTimeout(r,420));
   for(let i=0;i<60;i++)await wheel(-100);
   assert.match(await variant(),/· 60°$/,'Steilster Winkel 60°');

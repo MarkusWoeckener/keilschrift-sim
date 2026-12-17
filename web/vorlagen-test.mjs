@@ -69,58 +69,61 @@ export async function checkTemplates({call,evaluate,ready,url}){
   }
   await evaluate("window.sameCanvas=byId('clay');true");
   const animals=await count();
-  await checkButtonCycle('a',['lang','mittel','kurz']);
-  await checkButtonCycle('f',['lang','mittel','kurz']);
-  await checkButtonCycle('s',['lang','kurz']);
+  // Beide Vorlagen schreiben mit demselben Griffel: fünf Stellungen mit je einigen Tiefen (#43).
+  const wedge=['flach 0,2 mm','mittel 0,35 mm','tief 0,55 mm','sehr tief 0,85 mm'];
+  await checkButtonCycle('a',wedge);
+  await checkButtonCycle('f',wedge);
+  await checkButtonCycle('s',wedge);
   await evaluate("document.querySelector('[data-tool=f]').click()");
   await stamp();await click('undo');
   await checkPicture('haustiere/zeilen.png',animalPicture);
   await click('showRef');
   await switchTo('Home',36);
   assert(await evaluate("byId('reference').hidden && byId('template').value==='n5147'"));
-  assert(await evaluate("document.querySelector('[data-tool=f]').hidden"));
+  assert(await evaluate("!document.querySelector('[data-tool=f]').hidden && !document.querySelector('[data-tool=e]').hidden"));
   await click('showRef');
   await checkPicture('../gruppe/Original.png',groupPicture);
   const group=await count();
-  await checkButtonCycle('s',['Vorlagengröße','lang','kurz']);
-  await checkButtonCycle('d',['Vorlagengröße','kompakt']);
-  await checkButtonCycle('a',['Vorlagengröße','lang','mittel','kurz']);
+  await checkButtonCycle('s',wedge);
+  await checkButtonCycle('d',['flach 0,35 mm','mittel 0,5 mm','tief 0,65 mm']);
+  await checkButtonCycle('e',wedge);
+  await checkButtonCycle('a',wedge);
   const keyA=async()=>{
     for(const type of ['keyDown','keyUp'])
       await call('Input.dispatchKeyEvent',{type,key:'a',code:'KeyA'});
   };
   await evaluate("byId('clay').focus()");
   const original=await variant();
-  assert.match(original,/Vorlagengröße/);
+  assert.match(original,/flach/);
   const cutArea=()=>evaluate('board.fields.reduce((area,height)=>area+(height<0),0)');
   const before=await cutArea();
   await stamp(true,0.3);
   const afterFirst=await cutArea();
-  for(const [label,id] of [['lang','aL'],['mittel','aM']]){
+  for(const [label,id] of [['mittel','a2'],['tief','a3']]){
     await keyA();
-    assert((await variant()).includes('· '+label+' ('));
+    assert((await variant()).includes('· '+label+' 0,'));
     await stamp(true,0.65);
     assert.equal(await evaluate("JSON.parse(localStorage.getItem('n5147-schreiben-v1')).actions.at(-1)[0]"),id);
     await click('undo');
   }
   await keyA();
-  const smaller=await variant();
-  assert.match(smaller,/kurz/);
+  const deeper=await variant();
+  assert.match(deeper,/sehr tief/);
   await stamp(true,0.65);
-  const originalArea=afterFirst-before,shortArea=(await cutArea())-afterFirst;
-  assert(shortArea>0 && originalArea>shortArea*2,'Zwei unterschiedlich große Vertiefungen nebeneinander');
-  console.log(`N5147 waagerecht: Vorlagengröße ${originalArea}, kurz ${shortArea} vertiefte Rasterpunkte.`);
+  const flatArea=afterFirst-before,deepArea=(await cutArea())-afterFirst;
+  assert(flatArea>0 && deepArea>flatArea*2,'Zwei unterschiedlich große Vertiefungen nebeneinander');
+  console.log(`N5147 waagerecht: flach ${flatArea}, sehr tief ${deepArea} vertiefte Rasterpunkte.`);
   await keyA();
   assert.equal(await variant(),original);
   await keyA();
   const remembered=await variant();
   await click('undo');await click('undo');
   await switchTo('End',35);
-  assert.match(await variant(),/A · lang/);
+  assert.match(await variant(),/A · flach/);
   await switchTo('Home',36);
   assert.equal(await variant(),remembered);
   await evaluate("document.querySelector('[data-tool=s]').click();document.querySelector('[data-tool=a]').click()");
-  assert.equal(await variant(),remembered,'Nach dem Haltungswechsel bleibt die Größe von A erhalten');
+  assert.equal(await variant(),remembered,'Nach dem Stellungswechsel bleibt die Tiefe von A erhalten');
   await evaluate("document.querySelector('[data-tool=d]').click()");
   await click('outline');await stamp(false);
   assert.equal(await count(),group+1);
@@ -135,7 +138,7 @@ export async function checkTemplates({call,evaluate,ready,url}){
   await call('Page.reload');await loaded();
   assert.equal(await evaluate("byId('template').value"),'n5147');
   await evaluate("document.querySelector('[data-tool=a]').click()");
-  assert.equal(await variant(),remembered,'Nach dem Neuladen bleibt die Größe von A erhalten');
+  assert.equal(await variant(),remembered,'Nach dem Neuladen bleibt die Tiefe von A erhalten');
   assert.equal(await count(),group+1);
   await checkPicture('../gruppe/Original.png',groupPicture);
   await click('redo');assert.equal(await count(),group+2);

@@ -160,14 +160,13 @@ const stored = (storage, k = key) => JSON.parse(storage.getItem(k));
   assert.match(board.describe(), /Sicherer Schreibzugriff/);
 }
 
-// ---- Tafelstand aus dem Verlauf (#34): Stempeltafeln wie vorher, Zwischenstände, gespeicherte Stände ----
+// ---- Tafelstand aus dem Verlauf (#34): frühere Tafeln, Zwischenstände, gespeicherte Stände ----
 const tone = vm.createContext({ atob, console, performance, setTimeout, DOMException });
-for (const file of ['stempel.js', '../gruppe/winkelhaken.js', 'haustiere/belege.js', 'relief.js', 'griffelform.js',
-  'hoehenfeld.js', 'tafelrechner.js', 'abdruck.js', 'tafelspeicher.js']) {
+for (const file of ['griffelform.js', 'hoehenfeld.js', 'tafelrechner.js', 'abdruck.js', 'tafelspeicher.js']) {
   vm.runInContext(readFileSync(new URL(file, import.meta.url), 'utf8'), tone, { filename: file });
 }
 const run = code => vm.runInContext(code, tone);
-const nx = 561, ny = 401, unit = run('stempel.unit'), types = run('sheepLesson.types');
+const nx = 561, ny = 401, unit = .0001;
 const models = run(`abdruckModelle(${nx},${ny})`);
 // Gespeicherte Stände im Arbeitsspeicher, mit derselben Schnittstelle wie tafelstaende().
 function memoryStates() {
@@ -183,48 +182,34 @@ function memoryStates() {
 }
 function engine({ speicher = null, extra = {}, onFallback } = {}) {
   return run('tafelRechner')({ nx, ny, unit, modelle: { 'hoehenfeld-v1': models.heightfield, ...extra }, ersatz: models.heightfield,
-    stempeln: models.stamp, aufloesen: models.resolve, speicher, beiRueckfall: onFallback });
+    aufloesen: models.resolve, speicher, beiRueckfall: onFallback });
 }
 
-// Eine Tafel aus einer früheren Fassung (Aktionen [key, cx, cy], ohne Modellkennung) lädt zellgenau wie vorher.
+// Eine Tafel aus einer früheren Fassung (Stempelabdrücke [key, cx, cy] mit Größen-Kennungen) lädt und wird mit
+// dem heutigen Griffel im Höhenfeld gerechnet (#43).
 {
-  const oldPoses = { a: run('preparePose(stempel,-3.2,-1.85)'), s: run('preparePose(stempel,-93.2,-1.85)'), d: run('preparePose(winkelhaken,-161,0)') };
-  for (const [id, t] of Object.entries(types)) oldPoses[id] = run('prepareExercisePose')(t);
-  // Unveränderte Abschrift von rebuild() und stamp() vor #34.
-  function before({ actions, cursor }) {
-    const fields = new Int16Array(nx * ny), rims = new Int16Array(nx * ny), caps = new Int16Array(nx * ny).fill(32767);
-    const start = cursor ? actions.lastIndexOf(null, cursor - 1) + 1 : 0;
-    for (let j = start; j < cursor; j++) {
-      const [key, cx, cy] = actions[j], p = oldPoses[key];
-      for (let k = 0; k < p.z.length; k++) {
-        const x = cx + p.offsets[2 * k], y = cy + p.offsets[2 * k + 1];
-        if (x < 0 || x >= nx || y < 0 || y >= ny) continue;
-        const i = y * nx + x;
-        rims[i] = Math.max(rims[i], p.z[k]); caps[i] = Math.min(caps[i], p.cap[k]); fields[i] = Math.min(rims[i], caps[i]);
-      }
-    }
-    return fields;
-  }
   const legacy = { actions: [['aL', 100, 120], ['sL', 140, 150], ['fK', 300, 220], null, ['a', 280, 200], ['s', 290, 210],
-    ['d', 330, 190], ['eM', 400, 100], ['dK', 3, 398], ['aK', 560, 0], ['fM', 200, 300]], cursor: 10 };
+    ['d', 330, 190, 30, 'stempel-v1'], ['eM', 400, 100], ['dK', 3, 398], ['aK', 560, 0], ['fM', 200, 300]], cursor: 10 };
   const storage = profile({ [key]: JSON.stringify(legacy) });
-  const board = context.boardStorage(storage).open(key, action => models.valid(action, { ...types, a: 1, s: 1, d: 1 }));
+  const board = context.boardStorage(storage).open(key, models.valid);
   board.claim();
   assert.equal(board.state, 'saved', 'Alter Verlauf ist gültig');
+  const today = legacy.actions.map(a => a && [...run('Griffel').aufloesen(a), 'hoehenfeld-v1']);
   for (const cursor of [3, 10, 4, 11]) {
-    const e = engine();
+    const e = engine(), f = engine();
     e.ziel(key, board.journal.actions, cursor);
-    assert.deepEqual(new Int16Array(e.fields), before({ actions: legacy.actions, cursor }), 'Stempeltafel zellgenau wie vorher bei Cursor ' + cursor);
+    f.ziel(otherKey, today, cursor);
+    assert.deepEqual(e.fields, f.fields, 'Frühere Tafel wie mit heutigen Kennungen bei Cursor ' + cursor);
   }
-  assert(models.valid(['a', 1, 2, 25, 'hoehenfeld-v1'], { a: 1 }));
-  assert(!models.valid(['a', 1, 2, 61], { a: 1 }), 'Winkel außerhalb des Bereichs');
-  assert(!models.valid(['a', 1, 2, 11.5], { a: 1 }), 'Nur ganze Grad');
-  assert(!models.valid(['a', 1, 2, 11, 'unbekannt'], { a: 1 }), 'Unbekanntes Modell');
+  assert(models.valid(['a2', 1, 2, 25, 'hoehenfeld-v1']));
+  assert(!models.valid(['a2', 1, 2, 61]), 'Winkel außerhalb des Bereichs');
+  assert(!models.valid(['a2', 1, 2, 11.5]), 'Nur ganze Grad');
+  assert(!models.valid(['a2', 1, 2, 11, 'unbekannt']), 'Unbekanntes Modell');
 }
 
 // Live-Tafel: Rückgängig rechnet vom nächsten Zwischenstand aus, gespeicherte Stände sparen das Rechnen beim Laden.
 const live = [];
-for (let i = 0; i < 60; i++) live.push([['a', 's', 'd'][i % 3], 60 + (i * 47) % 440, 60 + (i * 29) % 280, 6 + (i * 5) % 50, 'hoehenfeld-v1']);
+for (let i = 0; i < 60; i++) live.push([['a4', 's2', 'd3'][i % 3], 60 + (i * 47) % 440, 60 + (i * 29) % 280, 6 + (i * 5) % 50, 'hoehenfeld-v1']);
 const states = memoryStates();
 const first = engine({ speicher: states });
 await first.ziel(key, live, 60, { speichern: true });
@@ -317,4 +302,4 @@ assert(states.data.size > 0 && states.data.size <= 16, 'Gespeicherte Stände je 
   assert(sim.every(a => a[4] === 'mpm-webgpu-v1'));
 }
 
-console.log('Tafelspeicher: Speicherfehler mit Vorlagenwechsel, Neuladen, Schutz vor fremdem Stand, unlesbarer Speicher und fehlende Sperre bestanden. Tafelstand: ältere Stempeltafeln zellgenau, Rückgängig über Zwischenstände, gespeicherte Stände beim Laden, gesperrtes IndexedDB, asynchrones Modell mit Rückfall.');
+console.log('Tafelspeicher: Speicherfehler mit Vorlagenwechsel, Neuladen, Schutz vor fremdem Stand, unlesbarer Speicher und fehlende Sperre bestanden. Tafelstand: frühere Stempeltafeln mit dem heutigen Griffel, Rückgängig über Zwischenstände, gespeicherte Stände beim Laden, gesperrtes IndexedDB, asynchrones Modell mit Rückfall.');

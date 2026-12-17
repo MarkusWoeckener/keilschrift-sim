@@ -6,6 +6,12 @@ Alle Vorlagen schreiben mit demselben Griffel: fünf Stellungen mit je einigen E
 
 ![Drei frei geschriebene Wörter auf der Tafel im Streiflicht. Daneben die vergrößerbare Umzeichnung der vierten Zeile.](web/nachweis/Haustieruebung-Streiflicht.jpg)
 
+## Als Einzeldatei auf jedem Computer
+
+Die Schreib-App gibt es als **eine einzige HTML-Datei** (unter 1 MB), etwa als Anhang eines Release. Sie läuft offline durch Doppelklick in Edge oder Chrome unter Windows, macOS und Linux. Firefox und Safari sollten ebenfalls funktionieren, werden aber nicht regelmäßig geprüft. Ohne WebGPU rechnet die App automatisch mit dem Höhenfeld. Die Tafeln speichert der Browser, nicht die Datei: Auf einem anderen Computer oder in einem anderen Browser beginnt eine leere Tafel. Die Einzeldatei enthält keine Museumsfotos und schreibt deshalb mit den Umzeichnungen. Für Handy und Tablet ist die App nicht gedacht.
+
+Die Datei entsteht mit `node tools/einzeldatei.mjs` als `dist/Keilschrift.html` (eigener Zielpfad und `--version 2.0.0` sind möglich). Das Skript bettet alle Skripte, das Stylesheet und die Umzeichnung ein und bricht ab, wenn noch ein Verweis auf eine Projektdatei übrig bleibt. `node web/pruefen.mjs --einzeldatei` baut sie in einen Testordner und prüft im Browser, dass sie keine weitere Datei lädt, beide Vorlagen mit Umzeichnung zeigt und eine Tafel nach dem Neuladen behält. Danach läuft auf ihr die ganze Bedienungsprüfung.
+
 ## Auf Windows einrichten und offline starten
 
 1. Dieses Repository klonen oder über **Code → Download ZIP** herunterladen und in einen dauerhaften Ordner entpacken.

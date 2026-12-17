@@ -1,0 +1,59 @@
+// Baut die Schreib-App als eine einzige HTML-Datei, die ohne Ordner, Server und Netz läuft.
+// Aufruf: node tools/einzeldatei.mjs [Zieldatei] [--version 2.0.0]
+// Ohne Zieldatei entsteht dist/Keilschrift.html. Die Museumsfotos bleiben bewusst draußen
+// (Bedingungen von Penn Museum und CDLI); die Einzeldatei schreibt mit den Umzeichnungen.
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const web=path.join(repo,'web');
+
+// Fotohinweis der Einzeldatei: hier gibt es keinen Projektordner zum Einrichten.
+export const photoHint='Diese Einzeldatei enthält keine Museumsfotos. Geschrieben wird mit der Umzeichnung. '+
+  'Die Originalaufnahmen zeigt CDLI online.';
+
+const read=file=>fs.readFileSync(path.join(web,file),'utf8');
+function replaceOnce(text,search,replacement,what){
+  const at=text.indexOf(search);
+  if(at<0||text.indexOf(search,at+1)>=0)throw Error('Einzeldatei: '+what+' nicht genau einmal gefunden.');
+  return text.slice(0,at)+replacement+text.slice(at+search.length);
+}
+function script(file){
+  const code=read(file);
+  // Diese Folgen würden das eingebettete <script> vorzeitig beenden oder umdeuten.
+  if(/<\/script|<!--|<script/i.test(code))throw Error('Einzeldatei: '+file+' enthält eine HTML-Skriptmarke.');
+  return '<script>/* '+file+' */\n'+code+'\n</script>';
+}
+
+export function buildSingleFile({version}={}){
+  let html=read('index.html');
+  html=html.replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,file)=>'<style>/* '+file+' */\n'+read(file)+'\n</style>');
+  html=html.replace(/<script src="([^"]+)"><\/script>/g,(_,file)=>script(file));
+  const drawing='data:image/svg+xml;base64,'+Buffer.from(read('umzeichnung.svg')).toString('base64');
+  html=html.replaceAll("'umzeichnung.svg'","'"+drawing+"'");
+  // Fotos: Statt eines Dateipfads ein leeres Datenbild. Es lädt nie, also schaltet die App ohne
+  // Dateizugriff auf die Umzeichnung um und zeigt den Hinweis.
+  html=replaceOnce(html,"'../gruppe/Original.png'","'data:,'",'Foto N5147');
+  html=html.replaceAll("'haustiere/zeilen.png'","'data:,'");
+  html=html.replace(/(<p id="photoHint" hidden>)[\s\S]*?(<\/p>)/,(_,open,close)=>open+photoHint+close);
+  // Die Seite „Befund und Quellen“ liegt nicht in der Einzeldatei. Die CDLI-Quelle bleibt verlinkt.
+  html=replaceOnce(html,' · <a href="haustiere/Auswertung.html">Befund und Quellen</a>','','Link Befund und Quellen');
+  const stamp='<meta name="generator" content="Keilschrift-Simulation'+(version?' '+version:'')+' · Einzeldatei">';
+  html=replaceOnce(html,'<meta charset="utf-8">','<meta charset="utf-8">'+stamp,'Zeichensatz');
+  // Jede Datei aus dem Projekt muss eingebettet sein: kein relativer Verweis darf übrig bleiben.
+  const left=[...html.matchAll(/\b(?:src|href)\s*[=:]\s*["']([^"']*)["']/g)].map(m=>m[1])
+    .filter(v=>v&&!/^(?:https?:|data:|blob:|#|mailto:)/.test(v)&&!v.startsWith('url(#'));
+  const paths=[...html.matchAll(/["']([\w./-]+\.(?:png|jpe?g|svg|js|css|html|json))["']/g)].map(m=>m[1]);
+  if(left.length||paths.length)throw Error('Einzeldatei: Verweise auf Dateien übrig: '+[...left,...paths].join(', '));
+  return html;
+}
+
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+  const args=process.argv.slice(2),v=args.indexOf('--version');
+  const version=v>=0?args.splice(v,2)[1]:undefined;
+  const target=path.resolve(args[0]||path.join(repo,'dist','Keilschrift.html'));
+  fs.mkdirSync(path.dirname(target),{recursive:true});
+  fs.writeFileSync(target,buildSingleFile({version}));
+  console.log('Einzeldatei geschrieben: '+target+' ('+(fs.statSync(target).size/1e6).toFixed(2)+' MB)');
+}

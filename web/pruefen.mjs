@@ -93,6 +93,16 @@ try{
   if(tone){
     const {checkTone}=await import('./tonsimulation-test.mjs');
     await checkTone({call,evaluate,ready,events,url:pathToFileURL(path.join(root,'index.html')).href});
+  }else if(process.argv.includes('--einzeldatei')){
+    const {buildSingleFile}=await import('../tools/einzeldatei.mjs');
+    const file=path.join(temp,'Einzeldatei','Keilschrift.html');
+    await fs.mkdir(path.dirname(file),{recursive:true});await fs.writeFile(file,buildSingleFile());
+    const url=pathToFileURL(file).href;
+    const {checkSingleFile}=await import('./einzeldatei-test.mjs');
+    await checkSingleFile({call,evaluate,ready,events,url});
+    const {checkControls}=await import('./tafelbedienung-test.mjs');
+    await checkControls({call,evaluate,ready,url});
+    console.log('Bedienungsprüfung auf der Einzeldatei bestanden.');
   }else if(process.argv.includes('--vorlagen')){
     const {checkTemplates}=await import('./vorlagen-test.mjs');
     await checkTemplates({call,evaluate,ready,url:pathToFileURL(path.resolve(root,'../Keilschrift.html')).href});
@@ -138,7 +148,7 @@ try{
     await evaluate("byId('redo').click()");assert.equal(await evaluate("byId('count').value"),'4 Keile');
     console.log('Nach vollständigem Edge-Neustart drei Keile geladen und den vierten mit Wiederholen wiederhergestellt.');
   }else{
-    throw Error('Prüfung angeben: --release, --haustiere, --schreiben, --vorlagen, --bedienung, --speicherfehler, --erscheinungsbild, --zwei-tabs oder --ton');
+    throw Error('Prüfung angeben: --release, --haustiere, --schreiben, --einzeldatei, --vorlagen, --bedienung, --speicherfehler, --erscheinungsbild, --zwei-tabs oder --ton');
   }
 }finally{
   await closeBrowser();

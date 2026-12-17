@@ -23,3 +23,6 @@ __pycache__/
 *.exe
 .env
 .env.*
+
+# Gebaute Einzeldatei (node tools/einzeldatei.mjs)
+/dist/

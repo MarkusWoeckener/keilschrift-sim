@@ -155,7 +155,7 @@ export async function checkControls({call,evaluate,ready,url}){
   // #26: Umzeichnung auf der Tafel, je Vorlage gemerkt, fängt keine Klicks ab.
   assert(await evaluate("byId('overlay').hidden && byId('overlaySettings').hidden"));
   await click('overlayOn');
-  assert(await evaluate("board.render(),!byId('overlay').hidden && !byId('overlaySettings').hidden && !!byId('overlay').querySelector('img[src$=\"umzeichnung.svg\"]')"));
+  assert(await evaluate("board.render(),!byId('overlay').hidden && !byId('overlaySettings').hidden && !!byId('overlay').querySelector('img[src$=\"umzeichnung.svg\"],img[src^=\"data:image/svg+xml\"]')"),'Umzeichnung auf der Tafel (als Datei oder in der Einzeldatei eingebettet)');
   await evaluate("const o=byId('overlayOpacity');o.value=70;o.oninput()");
   await evaluate("byId('overlayOpacity').focus()");await arrow('Right');
   assert.equal(await evaluate("byId('overlayOpacity').value"),'75','Deckkraft per Tastatur');

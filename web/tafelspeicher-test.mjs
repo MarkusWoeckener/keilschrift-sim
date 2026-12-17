@@ -209,7 +209,7 @@ function engine({ speicher = null, extra = {}, onFallback } = {}) {
 
 // Live-Tafel: Rückgängig rechnet vom nächsten Zwischenstand aus, gespeicherte Stände sparen das Rechnen beim Laden.
 const live = [];
-for (let i = 0; i < 60; i++) live.push([['a4', 's2', 'd3'][i % 3], 60 + (i * 47) % 440, 60 + (i * 29) % 280, 6 + (i * 5) % 50, 'hoehenfeld-v1']);
+for (let i = 0; i < 60; i++) live.push([['a3', 's2', 'd3'][i % 3], 60 + (i * 47) % 440, 60 + (i * 29) % 280, 6 + (i * 5) % 50, 'hoehenfeld-v1']);
 const states = memoryStates();
 const first = engine({ speicher: states });
 await first.ziel(key, live, 60, { speichern: true });

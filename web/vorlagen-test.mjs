@@ -70,7 +70,7 @@ export async function checkTemplates({call,evaluate,ready,url}){
   await evaluate("window.sameCanvas=byId('clay');true");
   const animals=await count();
   // Beide Vorlagen schreiben mit demselben Griffel: fünf Stellungen mit je einigen Tiefen (#43).
-  const wedge=['flach 0,2 mm','mittel 0,35 mm','tief 0,55 mm','sehr tief 0,85 mm'];
+  const wedge=['flach 0,2 mm','mittel 0,35 mm','tief 0,55 mm'];
   await checkButtonCycle('a',wedge);
   await checkButtonCycle('f',wedge);
   await checkButtonCycle('s',wedge);
@@ -99,7 +99,7 @@ export async function checkTemplates({call,evaluate,ready,url}){
   const before=await cutArea();
   await stamp(true,0.3);
   const afterFirst=await cutArea();
-  for(const [label,id] of [['mittel','a2'],['tief','a3']]){
+  for(const [label,id] of [['mittel','a2']]){
     await keyA();
     assert((await variant()).includes('· '+label+' 0,'));
     await stamp(true,0.65);
@@ -108,11 +108,11 @@ export async function checkTemplates({call,evaluate,ready,url}){
   }
   await keyA();
   const deeper=await variant();
-  assert.match(deeper,/sehr tief/);
+  assert.match(deeper,/· tief/);
   await stamp(true,0.65);
   const flatArea=afterFirst-before,deepArea=(await cutArea())-afterFirst;
   assert(flatArea>0 && deepArea>flatArea*2,'Zwei unterschiedlich große Vertiefungen nebeneinander');
-  console.log(`N5147 waagerecht: flach ${flatArea}, sehr tief ${deepArea} vertiefte Rasterpunkte.`);
+  console.log(`N5147 waagerecht: flach ${flatArea}, tief ${deepArea} vertiefte Rasterpunkte.`);
   await keyA();
   assert.equal(await variant(),original);
   await keyA();

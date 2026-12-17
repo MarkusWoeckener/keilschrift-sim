@@ -16,7 +16,7 @@ const run = code => vm.runInContext(code, context);
 const nx = 561, ny = 401, unit = .0001;
 const Griffel = run('Griffel'), step = Griffel.schritt;
 const tone = run(`abdruckModelle(${nx},${ny})`);
-// Für lange, flache Keile eine größere Prüftafel (35 × 35 mm), Spitze in der Mitte: bei 3° und 0,85 mm Tiefe
+// Für lange, flache Keile eine größere Prüftafel (35 × 35 mm), Spitze in der Mitte: bei 3° und 0,55 mm Tiefe
 // ist ein Keil rund 16 mm lang.
 const big = 1401, bigTone = run(`abdruckModelle(${big},${big})`);
 const engine = (size = null) => run('tafelRechner')({ nx: size ?? nx, ny: size ?? ny, unit,
@@ -29,11 +29,11 @@ function board(actions, size) {
   return e.fields.slice();
 }
 
-// #38: Zwei parallele Waagerechte im Abstand 1,25 mm. Die Mulde des ersten Keils ändert sich durch den zweiten.
+// #38: Zwei parallele Waagerechte (tief) im Abstand 0,8 mm. Die Mulde des ersten Keils ändert sich durch den zweiten.
 // Gemessen wird dort, wo der zweite Keil allein keine Mulde schneidet: Was sich dort ändert, kommt aus der
 // Verdrängung, nicht aus dem Schnitt des zweiten Keils.
-const gap = Math.round(1.25 / step);
-const action = cy => ['a4', 280, cy, 11, 'hoehenfeld-v1'];
+const gap = Math.round(.8 / step);
+const action = cy => ['a3', 280, cy, 11, 'hoehenfeld-v1'];
 const alone = board([action(200)]), other = board([action(200 + gap)]), both = board([action(200), action(200 + gap)]);
 let liveChange = 0;
 for (let i = 0; i < alone.length; i++)
@@ -54,7 +54,7 @@ for (const [old, [key, angle]] of Object.entries(Griffel.frueher)) {
   assert.deepEqual(board([[old, 280, 200]]), board([[key, 280, 200, angle, 'hoehenfeld-v1']]), `${old} wie ${key} bei ${angle}°`);
 }
 assert.deepEqual([...tone.resolve(['aK', 1, 2])], ['a1', 1, 2, 6, 'hoehenfeld-v1']);
-assert.deepEqual([...tone.resolve(['s', 1, 2, 20, 'stempel-v1'])], ['s4', 1, 2, 20, 'hoehenfeld-v1']);
+assert.deepEqual([...tone.resolve(['s', 1, 2, 20, 'stempel-v1'])], ['s3', 1, 2, 20, 'hoehenfeld-v1']);
 assert.deepEqual([...tone.resolve(['d2', 1, 2, 30, 'mpm-webgpu-v1'])], ['d2', 1, 2, 30, 'mpm-webgpu-v1']);
 assert.equal(tone.valid(['x1', 280, 200]), false, 'Unbekannte Kennung');
 assert.equal(tone.valid(['a1', 280, 200, 2]), false, 'Winkel unter dem Bereich');

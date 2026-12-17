@@ -11,10 +11,10 @@ const Griffel = vm.runInContext('Griffel', context);
 const select = () => context.stylusSelection(Griffel);
 const plain = value => JSON.parse(JSON.stringify(value));
 
-// Fünf Stellungen, Keile mit vier Tiefen, der Winkelhaken mit drei, von flach nach tief.
+// Fünf Stellungen mit je drei Tiefen, von flach nach tief.
 assert.deepEqual(plain(select().choices), {
-  a: ['a1', 'a2', 'a3', 'a4'], s: ['s1', 's2', 's3', 's4'], d: ['d1', 'd2', 'd3'],
-  f: ['f1', 'f2', 'f3', 'f4'], e: ['e1', 'e2', 'e3', 'e4'],
+  a: ['a1', 'a2', 'a3'], s: ['s1', 's2', 's3'], d: ['d1', 'd2', 'd3'],
+  f: ['f1', 'f2', 'f3'], e: ['e1', 'e2', 'e3'],
 });
 for (const [pose, { tiefen }] of Object.entries(Griffel.stellungen))
   assert(tiefen.every(([, t], i) => !i || t > tiefen[i - 1][1]), `${pose}: Tiefen aufsteigend`);
@@ -29,7 +29,7 @@ function cycle(selection, direction, labels, angle) {
 }
 {
   const selection = select();
-  const wedge = ['flach 0,2 mm', 'mittel 0,35 mm', 'tief 0,55 mm', 'sehr tief 0,85 mm'];
+  const wedge = ['flach 0,2 mm', 'mittel 0,35 mm', 'tief 0,55 mm'];
   for (const pose of ['a', 's', 'f', 'e']) cycle(selection, pose, wedge, 11);
   cycle(selection, 'd', ['flach 0,35 mm', 'mittel 0,5 mm', 'tief 0,65 mm'], 43);
 }
@@ -49,7 +49,7 @@ function cycle(selection, direction, labels, angle) {
 {
   const selection = select();
   selection.choose('a'); selection.choose('a'); selection.choose('a');
-  assert.equal(selection.describe(), 'A · tief 0,55 mm (3 von 4) · 11°');
+  assert.equal(selection.describe(), 'A · tief 0,55 mm (3 von 3) · 11°');
   selection.choose('s');
   assert.equal(selection.key, 's1');
   selection.choose('a');
@@ -82,7 +82,7 @@ function cycle(selection, direction, labels, angle) {
   const selection = select();
   assert.equal(selection.angle, 11, 'Grundwinkel Keil');
   assert.equal(selection.turn(1), true);
-  assert.equal(selection.describe(), 'A · flach 0,2 mm (1 von 4) · 12°');
+  assert.equal(selection.describe(), 'A · flach 0,2 mm (1 von 3) · 12°');
   assert.equal(selection.turn(-2), true);
   assert.equal(selection.angle, 10);
   for (let i = 0; i < 10; i++) selection.turn(-1);

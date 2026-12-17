@@ -60,7 +60,7 @@ export async function checkSheep({call,evaluate,ready,proof,root,restartAtDouble
   assert.equal(await evaluate("byId('count').value"),'0 Keile');
   if(release){
     for(const [k,label] of [['a','flach'],['a','mittel'],['s','flach'],['s','mittel'],
-      ['a','mittel'],['a','tief'],['a','sehr tief'],['s','mittel']]){
+      ['a','mittel'],['a','tief'],['a','flach'],['s','mittel']]){
       await key(k);assert((await active()).startsWith(k.toUpperCase()+' · '+label+' 0,'),'Stellung/Tiefe '+k+' '+label);
     }
     await key('a');await button('in');await evaluate("byId('clay').scrollIntoView({block:'center'});board.render()");

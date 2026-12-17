@@ -46,9 +46,9 @@ export async function checkTone({call,evaluate,ready,events,url}){
   assert.match(await tone(),/^Ton: Simulation \(Grafikkarte\)$/);
   const gpu=await evaluate('MpmGpu.beschreibung');
   const times={};
-  // Keil (A, 11°, sehr tief) und Winkelhaken (D, 43°, tief) auf leerer Tafel, mit Einsinken, gegen das Höhenfeld.
+  // Keil (A, 11°, tief) und Winkelhaken (D, 43°, tief) auf leerer Tafel, mit Einsinken, gegen das Höhenfeld.
   await aimCentre();
-  for(const [tool,code,limit,deepest] of [['a','KeyA',.03,'a4'],['d','KeyD',.02,'d3']]){
+  for(const [tool,code,limit,deepest] of [['a','KeyA',.03,'a3'],['d','KeyD',.02,'d3']]){
     await click('clear');await evaluate("byId('clay').focus()");
     for(let i=0;i<6&&await evaluate('board.stylusKey()')!==deepest;i++)await key(tool,code);
     assert.equal(await evaluate('board.stylusKey()'),deepest);

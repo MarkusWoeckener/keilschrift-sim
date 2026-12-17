@@ -15,7 +15,7 @@ function griffelFabrik(){
   // Sichtbar ist ein Abdruck, wo er tiefer als schwelle in der Tafel liegt.
   // Der Grund federt im Höhenfeld um rueck der Eindrucktiefe zurück (Hoehenfeld.standard.rueck).
   const schwelle=.02,rueck=.08;
-  const keiltiefen=[['flach',.2],['mittel',.35],['tief',.55],['sehr tief',.85]];
+  const keiltiefen=[['flach',.2],['mittel',.35],['tief',.55]];
   const stellungen={
     a:{name:'waagerecht',drehung:-3,winkel:11,tiefen:keiltiefen},
     s:{name:'senkrecht',drehung:-93,winkel:11,tiefen:keiltiefen},
@@ -29,7 +29,7 @@ function griffelFabrik(){
   });
   // Kennungen früherer Fassungen: Vorlagengrößen von N5147 (a, s, d) und Größen der Haustierübung. Sie zeigen auf
   // die nächstliegende Tiefe ihrer Stellung, mit ihrem damaligen Grundwinkel für Abdrücke ohne gespeicherten Winkel.
-  const frueher={a:['a4',11],s:['s4',11],d:['d3',43],
+  const frueher={a:['a3',11],s:['s3',11],d:['d3',43],
     aK:['a1',6],aM:['a1',8],aL:['a1',4],sK:['s1',18],sL:['s2',12],dK:['d1',43],
     fK:['f2',32],fM:['f2',11],fL:['f2',9],eM:['e1',14]};
   const kennungen=[...Object.keys(posen),...Object.keys(frueher)];

@@ -27,3 +27,11 @@ button kbd{font:700 .92em ui-monospace,monospace;border:1px solid currentColor;b
 :root[data-theme=dark] #variant{color:#a8e0c6}
 :root[data-theme=dark] #template{color:#e6f2ec;background:#33342f}
 :root[data-theme=dark] td,:root[data-theme=dark] th{border-bottom-color:#6b6d64}
+/* Anordnung: Vorlage links der Tafel, Tafel ohne Vorlage größer, Vollbild der ganzen Seite. */
+#workspace.refLeft{grid-template-columns:minmax(0,1fr) minmax(0,1.42fr)}#workspace.refLeft #reference{order:-1}#workspace.solo{grid-template-columns:minmax(0,1fr)}
+#workspace.solo canvas{height:clamp(310px,calc(100vh - 7rem),1400px)}
+main:fullscreen{max-width:none;overflow:auto;background:#efede5;padding:.6rem 1rem}main:fullscreen .intro{margin-bottom:.5rem}main:fullscreen .intro>div:first-child{display:none}main:fullscreen .templateChoice{margin-bottom:.5rem}
+main:fullscreen canvas{height:calc(100vh - 13rem)}main:fullscreen #workspace.solo canvas{height:calc(100vh - 13rem)}
+:root[data-theme=dark] main:fullscreen{background:#1b1c19}
+@media(max-width:900px){#workspace.refLeft:not(.solo){grid-template-columns:minmax(0,.78fr) minmax(0,1fr)}}
+@media(max-width:720px){#workspace.refLeft:not(.solo){grid-template-columns:1fr}}

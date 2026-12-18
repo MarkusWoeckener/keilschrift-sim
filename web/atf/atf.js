@@ -175,6 +175,6 @@ const Atf=(()=>{
     let h=2166136261;for(const c of String(text))h=Math.imul(h^c.codePointAt(0),16777619)>>>0;
     return 'text-'+h.toString(36);
   }
-  return {schluessel,anzeige,nutzeZeichenliste,nachschlagen,liesATF,liesZeile,eintrag,zeichenText,stilFuerSprache,tafelSchluessel,SPRACHE};
+  return {schluessel,anzeige,nutzeZeichenliste,nachschlagen,liesATF,liesZeile,eintrag,zeichenText,stilFuerSprache,tafelSchluessel,SPRACHE,SEITEN,ZUSTAND,DEUTEZEICHEN};
 })();
 if(typeof Zeichenliste!=='undefined')Atf.nutzeZeichenliste(Zeichenliste);

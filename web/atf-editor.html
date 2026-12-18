@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATF-Editor</title><link rel="stylesheet" href="schreiben.css"><link rel="stylesheet" href="atf-editor.css"><script src="erscheinungsbild.js"></script></head>
+<body><main>
+<header class="bar"><h1>ATF-Editor</h1>
+<p id="dateiname" aria-live="polite">Neuer Text</p>
+<div class="row barTools"><button class="themeToggle" data-theme-toggle aria-pressed="false">Dunkler Modus</button><button id="bigUi" class="stateToggle" type="button" aria-pressed="false">Große Bedienung</button><button id="hilfeAuf" type="button" aria-keyshortcuts="F1" aria-haspopup="dialog">Hilfe <kbd>F1</kbd></button></div></header>
+<div class="row dateiLeiste" role="toolbar" aria-label="Datei">
+<button id="neu" type="button">Neu</button>
+<button id="oeffnen" type="button" aria-keyshortcuts="Control+O">Öffnen <kbd>Strg+O</kbd></button><input id="dateiWahl" type="file" accept=".atf,.txt,text/plain" hidden>
+<button id="speichern" type="button" aria-keyshortcuts="Control+S">Speichern <kbd>Strg+S</kbd></button>
+<button id="speichernUnter" type="button" aria-keyshortcuts="Control+Shift+S">Speichern unter …</button>
+<label class="atfWahl">Beispiel <select id="beispiel"><option value="">–</option><option value="haustiere">Haustiere · drei Wörter</option><option value="muster">Zahlen und Gottesname</option><option value="brief">Akkadischer Brief · neuassyrisch</option></select></label>
+<button id="drucken" type="button" aria-keyshortcuts="Control+P">Vorschau drucken</button>
+<button id="ueben" type="button">In der Schreib-App üben</button>
+</div>
+<p id="meldung" role="status"></p>
+<dialog id="hilfe" aria-labelledby="hilfeTitel"><div class="helpHead"><h2 id="hilfeTitel">ATF-Editor</h2><button id="hilfeZu" type="button">Schließen</button></div>
+<p>Hier entsteht Lehrmaterial im ATF-Format, wie es CDLI und Oracc nutzen. Links steht der Text, rechts die Vorschau in Keilschrift. Fehler sind rot unterschlängelt, ein Zeigen mit der Maus erklärt jedes Zeichen. Der Kasten unter dem Text zeigt dasselbe für die Stelle der Schreibmarke.</p>
+<h3>Aufbau einer ATF-Datei</h3><table class="keys"><tbody>
+<tr><th scope="row"><code>&amp;X000001 = Name</code></th><td>Kopfzeile: beginnt einen Text. Jeder Text bekommt in der Schreib-App eine eigene Tafel.</td></tr>
+<tr><th scope="row"><code>#atf: lang sux</code></th><td>Sprache: wählt die passende Keilschrift-Schrift (sux, akk-x-oldbab, akk-x-neoass …).</td></tr>
+<tr><th scope="row"><code>@obverse</code> <code>@reverse</code></th><td>Vorderseite, Rückseite. Auch <code>@column 1</code>, <code>@left</code>, <code>@top</code>.</td></tr>
+<tr><th scope="row"><code>1. udu ad4</code></th><td>Zeile mit Nummer und Umschrift. Zeichen mit <code>-</code> verbinden, Wörter mit Leerzeichen trennen.</td></tr>
+<tr><th scope="row"><code>#tr.de: …</code></th><td>Übersetzung der Zeile darüber.</td></tr>
+<tr><th scope="row"><code>$ rest broken</code></th><td>Zustand der Tafel.</td></tr>
+<tr><th scope="row"><code>{d}</code> <code>LUGAL</code> <code>3(disz)</code></th><td>Deutezeichen, Zeichenname oder Logogramm, Zahl.</td></tr>
+<tr><th scope="row"><code>[ ]</code> <code>#</code> <code>?</code> <code>x</code></th><td>Weggebrochen, beschädigt, unsicher, unlesbar.</td></tr>
+<tr><th scope="row"><code>sz</code> <code>s,</code> <code>t,</code> <code>h</code></th><td>ASCII-Schreibung für š, ṣ, ṭ, ḫ. Indizes als Ziffern: <code>sza3</code> = ša₃.</td></tr>
+</tbody></table>
+<h3>Tastenkürzel</h3><table class="keys"><tbody>
+<tr><th scope="row"><kbd>Strg</kbd> + <kbd>Leertaste</kbd></th><td>Vorschläge zeigen. Sie erscheinen auch beim Tippen.</td></tr>
+<tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd></th><td>Vorschlag wählen.</td></tr>
+<tr><th scope="row"><kbd>Eingabe</kbd> oder <kbd>Tab</kbd></th><td>Vorschlag übernehmen. <kbd>Esc</kbd> schließt die Liste.</td></tr>
+<tr><th scope="row"><kbd>F8</kbd></th><td>Zum nächsten Fehler oder Hinweis. Mit <kbd>Umschalt</kbd> zum vorigen.</td></tr>
+<tr><th scope="row"><kbd>Strg</kbd> + <kbd>O</kbd></th><td>ATF-Datei öffnen. Eine Datei lässt sich auch auf den Text ziehen.</td></tr>
+<tr><th scope="row"><kbd>Strg</kbd> + <kbd>S</kbd></th><td>Speichern. Mit <kbd>Umschalt</kbd>: unter neuem Namen.</td></tr>
+<tr><th scope="row"><kbd>Strg</kbd> + <kbd>P</kbd></th><td>Die Vorschau drucken oder als PDF sichern.</td></tr>
+<tr><th scope="row"><kbd>Strg</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></th><td>Rückgängig / Wiederholen.</td></tr>
+<tr><th scope="row"><kbd>F1</kbd></th><td>Diese Hilfe. <kbd>Esc</kbd> schließt sie.</td></tr>
+</tbody></table>
+<p>Der Text bleibt auch ohne Speichern im Browser erhalten. In eine Datei kommt er erst mit <strong>Speichern</strong>.</p></dialog>
+<div id="arbeitsflaeche">
+<section aria-labelledby="textTitel"><div class="head"><h2 id="textTitel">ATF-Text</h2>
+<div class="row editorOptionen"><label class="atfWahl">Lesungen als <select id="einfuegen"><option value="auto">wie im Text</option><option value="ascii">ASCII · sz, 2</option><option value="unicode">Unicode · š, ₂</option></select></label>
+<div class="zoom"><span>Textgröße</span><button id="textKleiner" type="button" aria-label="Text verkleinern">−</button><output id="textGroesse">18 px</output><button id="textGroesser" type="button" aria-label="Text vergrößern">+</button></div></div></div>
+<div id="editor" class="editorFlaeche"><div id="rand" aria-hidden="true"></div><div class="schicht"><div id="aktuelleZeile" aria-hidden="true"></div><pre id="farben" aria-hidden="true"></pre>
+<textarea id="quelltext" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="ATF-Text" aria-autocomplete="list" aria-controls="vorschlaege" aria-expanded="false" aria-describedby="marke"></textarea></div>
+<ul id="vorschlaege" role="listbox" aria-label="Vorschläge" hidden></ul></div>
+<div class="body">
+<div id="marke" aria-live="off"><p id="markeOrt"></p><div id="markeKeil" aria-hidden="true"></div><div id="markeInfo"></div></div>
+<details id="pruefung" open><summary id="pruefungTitel">Prüfung</summary><ul id="hinweise"></ul></details>
+</div></section>
+<section id="vorschau" aria-labelledby="vorschauTitel"><div class="head"><h2 id="vorschauTitel">Vorschau</h2>
+<div class="row vorschauOptionen" role="group" aria-label="In der Vorschau zeigen">
+<label class="toggle"><input id="zeigKeil" type="checkbox" checked>Keilschrift</label>
+<label class="toggle"><input id="zeigUmschrift" type="checkbox" checked>Umschrift</label>
+<label class="toggle"><input id="zeigNamen" type="checkbox">Zeichennamen</label>
+<label class="toggle"><input id="zeigUebersetzung" type="checkbox" checked>Übersetzung</label></div></div>
+<div class="body vorschauSchrift"><div class="row"><label class="atfWahl">Schrift <select id="schrift"><option value="auto">Passend zur Sprache</option></select></label>
+<div class="zoom"><span>Keilschrift</span><button id="keilKleiner" type="button" aria-label="Keilschrift verkleinern">−</button><output id="keilGroesse">100 %</output><button id="keilGroesser" type="button" aria-label="Keilschrift vergrößern">+</button></div>
+<label class="fileButton">Eigene Schrift laden<input id="eigeneSchrift" type="file" accept=".ttf,.otf,.woff,.woff2" multiple></label></div>
+<p id="schriftInfo" role="status"></p></div>
+<div id="vorschauInhalt" class="body" tabindex="0" role="region" aria-label="Vorschau des Textes"></div>
+<details class="body atfLizenz"><summary>Quellen und Lizenzen</summary>
+<p>Zeichenliste: Oracc Sign List (OSL), gemeinfrei unter CC0. Daraus stammen die Lesungen der Vorschläge und Tooltips. Editor und Umsetzung von ATF in Keilschrift sind eigener Code.</p>
+<p>Eingebettete Schriften, unverändert und unter der SIL Open Font License 1.1: Noto Sans Cuneiform, Copyright 2022 The Noto Project Authors (https://github.com/notofonts/cuneiform). CuneiformComposite, Copyright 2004–2007 Steve Tinney und Michael Everson. CuneiformOB, Copyright 2009 Steve Tinney. CuneiformNA, Copyright 2008 Steve Tinney. Die drei Schriften von Steve Tinney stammen von Oracc, ihre Namen sind reservierte Schriftnamen.</p>
+<p>Die Schriften Santakku, Assurbanipal, Esagil und Ullikummi von Sylvie Vanséveren sind nicht enthalten. Die Vorschau nutzt sie, wenn sie auf dem Computer installiert sind oder über „Eigene Schrift laden“ gewählt wurden.</p>
+<pre id="ofl"></pre></details>
+</section>
+</div>
+<div id="tipp" role="tooltip" hidden></div>
+</main>
+<script src="atf/zeichenliste.js"></script><script src="atf/atf.js"></script><script src="atf/schriften.js"></script><script src="atf/lizenz.js"></script><script src="atf/beispiele.js"></script><script src="atf/editorsprache.js"></script><script src="atf/editor.js"></script>
+</body></html>

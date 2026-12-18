@@ -1,0 +1,124 @@
+/* ATF-Editor: Text mit Syntaxfarben links, Vorschau rechts. Baut auf schreiben.css auf. */
+#dateiname{margin:0;font-weight:600;overflow-wrap:anywhere}
+.dateiLeiste{justify-content:flex-start;gap:.45rem;margin-bottom:.4rem}
+.dateiLeiste kbd{font:600 .8em ui-monospace,monospace;border:1px solid currentColor;border-radius:3px;padding:0 .25em;margin-left:.35em}
+#meldung{margin:.2rem 0 .6rem;font-weight:600;min-height:1.45em}
+#arbeitsflaeche{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:1rem;align-items:start}
+@media(max-width:1100px){#arbeitsflaeche{grid-template-columns:1fr}}
+.editorOptionen{justify-content:flex-end;gap:.6rem 1rem}
+
+/* Text und Farbschicht liegen genau übereinander: gleiche Schrift, gleiche Abstände, kein Umbruch. */
+.editorFlaeche{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);height:clamp(320px,58vh,1400px);
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#fffdf7;
+  font-family:Consolas,"Cascadia Mono","DejaVu Sans Mono",ui-monospace,monospace;font-size:18px;line-height:27px}
+#rand{overflow:hidden;padding:8px 0;background:#ebe7da;color:#5c5f55;text-align:right;user-select:none;min-width:3.4em}
+#rand div{padding:0 .6em 0 .4em;height:var(--zh,27px)}
+#rand .fehler{background:#a3241a;color:#fff;font-weight:700}#rand .hinweis{background:#f0c24d;color:#2a2100;font-weight:700}
+#rand .aktuell{color:#1a1c17;font-weight:700}
+.schicht{position:relative;overflow:hidden}
+#farben,#quelltext{position:absolute;inset:0;margin:0;padding:8px 12px;border:0;font:inherit;line-height:inherit;letter-spacing:0;
+  white-space:pre;tab-size:4;overflow:auto;box-sizing:border-box;font-variant-ligatures:none}
+#farben{overflow:hidden;color:#292b26;pointer-events:auto}
+#farben>span{display:block;min-height:var(--zh,27px);width:max-content;min-width:100%}
+#quelltext{color:transparent;background:transparent;caret-color:#111;resize:none;outline:none;z-index:1}
+#quelltext::selection{background:rgba(9,102,160,.32);color:transparent}
+.editorFlaeche:focus-within{box-shadow:inset 0 0 0 4px #0966a0}
+#aktuelleZeile{position:absolute;left:0;right:0;height:var(--zh,27px);background:#f6ecc7;pointer-events:none}
+.editorFlaeche.ziehen{outline:4px dashed var(--green);outline-offset:-6px}
+
+/* Syntaxfarben: nur Farbe und Unterstreichung, damit jedes Zeichen gleich breit bleibt. */
+.t-kopf,.t-kopfNr{color:#7a2d8c}.t-kopfName{color:#7a2d8c}
+.t-protokoll{color:#1f5f8b}.t-sprache{color:#1f5f8b}
+.t-uebersetzung{color:#5b6b1d}.t-kommentar{color:#767a6c}
+.t-struktur{color:#a64200}.t-strukturZusatz{color:#a64200}
+.t-zustand,.t-zustandText{color:#8a5a00}
+.t-nr{color:#555a4e}
+.t-lesung{color:#1d1f1a}.t-logo{color:#0b5d44}.t-det{color:#9b1b5a}.t-detKlammer{color:#9b1b5a}
+.t-zahl{color:#1747a6}.t-bruch,.t-unlesbar{color:#80837a}.t-klammer{color:#b0400b}.t-markierung{color:#b0400b}
+.t-trenner,.t-logoMarke{color:#6e7266}
+.t-unbekannt{text-decoration:underline wavy #d0241a;text-decoration-skip-ink:none;text-underline-offset:3px}
+.t-weg{background:repeating-linear-gradient(135deg,transparent 0 4px,rgba(120,120,110,.18) 4px 6px)}
+
+/* Vorschläge */
+#vorschlaege{position:absolute;z-index:5;margin:0;padding:.2rem 0;list-style:none;min-width:18rem;max-width:min(34rem,90vw);max-height:19rem;overflow:auto;
+  background:var(--paper);border:2px solid var(--green);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-family:"Segoe UI",sans-serif;font-size:1rem;line-height:1.3}
+#vorschlaege li{display:grid;grid-template-columns:4.6em minmax(5em,auto) 1fr;gap:.6rem;align-items:center;padding:.25rem .6rem;cursor:pointer}
+#vorschlaege li[aria-selected=true]{background:var(--green);color:#fff}
+#vorschlaege .glyph{font-family:var(--keil,sans-serif);font-size:1.5em;text-align:center;white-space:nowrap;overflow:hidden}
+#vorschlaege .wort{font-weight:700}#vorschlaege .info{font-size:.9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Tooltip */
+#tipp{position:fixed;z-index:10;max-width:min(30rem,90vw);padding:.6rem .8rem;background:#1f2420;color:#f4f2ea;border-radius:8px;
+  box-shadow:0 6px 18px rgba(0,0,0,.35);font-size:1rem;line-height:1.4;pointer-events:none}
+#tipp strong{display:block;font-size:1.1rem}#tipp .glyph{font-family:var(--keil,sans-serif);font-size:3rem;line-height:1.2;background:#efe2c6;color:#2e2b25;border-radius:6px;padding:0 .2em;display:inline-block;margin:.2rem 0}
+#tipp p{margin:.15rem 0}#tipp .fehler{color:#ffb4a8;font-weight:700}
+
+/* Stelle der Schreibmarke */
+#marke{border:1px solid var(--line);border-radius:8px;padding:.4rem .7rem;min-height:5.5rem}
+.body #markeOrt{margin:0;font-weight:700;color:#173f32}
+#markeKeil{font-family:var(--keil,sans-serif);font-size:2.4rem;line-height:1.6;min-height:1.7em;overflow-wrap:anywhere;
+  background:#efe2c6;color:#2e2b25;border-radius:6px;padding:.15em .3em;margin:.2rem 0 .5rem}
+#markeKeil span{display:inline-block;line-height:1.25;padding:0 .08em;vertical-align:middle}
+#markeKeil .hier{background:#ffd043;border-radius:4px;box-shadow:0 0 0 2px #151c18}
+#marke .markeTitel{margin:.3rem 0 0;font-size:1rem}#marke .markeTitel:has(+#markeKeil:empty){display:none}
+#markeKeil:empty{display:none}
+#markeInfo{border-top:1px solid var(--line);padding-top:.3rem}#markeInfo:empty{display:none}
+#markeInfo p{margin:.1rem 0}#markeInfo .glyph{font-family:var(--keil,sans-serif);font-size:2rem}#markeInfo .fehler{color:#a3241a;font-weight:700}
+#pruefung summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer}
+#hinweise{list-style:none;margin:0;padding:0;max-height:14rem;overflow:auto}
+#hinweise button{width:100%;text-align:left;font-weight:500;margin:.15rem 0;min-height:40px}
+#hinweise .fehler{border-left:6px solid #a3241a}#hinweise .hinweis{border-left:6px solid #d39b0a}
+
+/* Vorschau */
+#vorschau{--keilGroesse:1}
+.vorschauOptionen{justify-content:flex-end;gap:.2rem 1rem}
+.vorschauSchrift{padding-bottom:0}.body #schriftInfo{margin:.3rem 0 0;font-size:1rem}
+#vorschauInhalt{max-height:calc(58vh + 12rem);overflow:auto;border-top:1px solid var(--line)}
+.vTafel+.vTafel{margin-top:1.6rem;border-top:3px double var(--line);padding-top:.6rem}
+.vTafel h3{font-family:Georgia,serif;font-weight:500;font-size:1.45rem;margin:.2rem 0}
+.body .vMeta{margin:.1rem 0 .5rem;font-weight:600}
+.vSeite{font-family:Georgia,serif;font-size:1.15rem;margin:.8rem 0 .2rem;border-bottom:2px solid var(--line)}
+.vUeberschrift{font-weight:700;margin:.6rem 0 .2rem}
+.body .vZustand{font-style:italic;margin:.25rem 0 .25rem 3.2em}
+.vZeile{display:grid;grid-template-columns:3em minmax(0,1fr);gap:.3rem;padding:.25rem .3rem;border-radius:6px;cursor:pointer}
+.vZeile:hover{box-shadow:inset 0 0 0 2px var(--line)}
+.vZeile.aktuell{background:#ffeeb0;box-shadow:inset 0 0 0 2px var(--green)}
+.vNr{font-weight:700;padding-top:.2em}
+.vKeil{font-family:var(--keil);font-size:calc(2.4rem * var(--keilGroesse));line-height:1.35;letter-spacing:.04em;overflow-wrap:anywhere;color:#2e2b25}
+.vKeil .hier{background:#ffd043;border-radius:4px;box-shadow:0 0 0 2px #151c18}
+.vWeg{display:inline-block;width:.9em;height:.9em;vertical-align:middle;border:2px dashed #8c8f84;border-radius:3px;margin:0 .05em}
+.vFehlt{font-family:"Segoe UI",sans-serif;font-size:.5em;font-weight:700;color:#a3241a;border:2px solid #a3241a;border-radius:3px;padding:0 .2em;vertical-align:middle}
+.vUmschrift{font-size:1.15rem;font-weight:600;word-spacing:.2em}
+.vNamen{font-size:.95rem;color:#474b40;letter-spacing:.02em}
+.vUebersetzung{font-style:italic}
+#vorschau.ohneKeil .vKeil,#vorschau.ohneUmschrift .vUmschrift,#vorschau.ohneNamen .vNamen,#vorschau.ohneUebersetzung .vUebersetzung{display:none}
+.vLeer{font-style:italic}
+
+/* Dunkles Erscheinungsbild: nur die Oberfläche, Keilschrift bleibt auf hellem Ton wie in der Schreib-App. */
+:root[data-theme=dark] .editorFlaeche{background:#20211d}
+:root[data-theme=dark] #rand{background:#2c2d28;color:#b3b2a8}:root[data-theme=dark] #rand .aktuell{color:#fff}
+:root[data-theme=dark] #farben{color:#ece8dc}:root[data-theme=dark] #quelltext{caret-color:#fff}
+:root[data-theme=dark] #aktuelleZeile{background:#3a3624}
+:root[data-theme=dark] .t-kopf,:root[data-theme=dark] .t-kopfNr,:root[data-theme=dark] .t-kopfName{color:#e3a6f0}
+:root[data-theme=dark] :is(.t-protokoll,.t-sprache){color:#8cc8f2}
+:root[data-theme=dark] .t-uebersetzung{color:#c5d98a}:root[data-theme=dark] .t-kommentar{color:#a4a79b}
+:root[data-theme=dark] :is(.t-struktur,.t-strukturZusatz){color:#ffad73}:root[data-theme=dark] :is(.t-zustand,.t-zustandText){color:#f0c66b}
+:root[data-theme=dark] .t-nr{color:#bdbfb5}:root[data-theme=dark] .t-lesung{color:#f4f2ea}:root[data-theme=dark] .t-logo{color:#7fe0b8}
+:root[data-theme=dark] :is(.t-det,.t-detKlammer){color:#ff9ccc}:root[data-theme=dark] .t-zahl{color:#9ab8ff}
+:root[data-theme=dark] :is(.t-klammer,.t-markierung){color:#ffa36b}:root[data-theme=dark] :is(.t-bruch,.t-unlesbar,.t-trenner,.t-logoMarke){color:#b3b5ab}
+:root[data-theme=dark] .t-unbekannt{text-decoration-color:#ff7b6b}
+:root[data-theme=dark] .body #markeOrt{color:#a8e0c6}:root[data-theme=dark] #markeInfo .fehler{color:#ff9d8f}
+:root[data-theme=dark] .vZeile.aktuell{background:#4a3f12}
+:root[data-theme=dark] .vKeil{background:#efe2c6;border-radius:6px;padding:0 .2em}
+:root[data-theme=dark] .vNamen{color:#cfccc0}
+:root[data-theme=dark] #markeInfo .glyph{background:#efe2c6;color:#2e2b25;border-radius:6px;padding:0 .2em}
+
+/* Drucken: nur die Vorschau, schwarz auf weiß. */
+@media print{
+  :root,:root[data-theme=dark]{background:#fff;color:#000;font-size:12pt}
+  .bar,.dateiLeiste,#meldung,#arbeitsflaeche>section:first-child,#vorschau .head,.vorschauSchrift,.atfLizenz,#tipp,dialog{display:none!important}
+  main{padding:0;max-width:none}#arbeitsflaeche{display:block}#vorschau{border:0;background:#fff}
+  #vorschauInhalt{max-height:none;overflow:visible;border:0;padding:0}
+  .vZeile{break-inside:avoid;cursor:default}.vZeile.aktuell,.vZeile:hover{background:none;box-shadow:none}.vKeil .hier{background:none;box-shadow:none}
+  .vKeil{color:#000;background:none!important}.vNamen{color:#333}
+}

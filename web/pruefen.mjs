@@ -112,6 +112,19 @@ try{
       .filter(u=>!u.startsWith('data:')&&!u.startsWith('blob:')&&new URL(u).pathname!==page);
     assert.deepEqual(requests,[],'ATF-Vorlage der Einzeldatei lädt keine weiteren Dateien');
     assert(await evaluate("[...document.fonts].filter(f=>f.family.startsWith('\"Keil')||f.family.startsWith('Keil')).every(f=>f.status==='loaded')"),'Eingebettete Schriften geladen');
+    // Der ATF-Editor als eigene Einzeldatei: ebenfalls ohne weitere Dateien.
+    const {buildEditorFile}=await import('../tools/einzeldatei.mjs');
+    const editorFile=path.join(temp,'Einzeldatei','ATF-Editor.html');
+    await fs.writeFile(editorFile,buildEditorFile());
+    const {checkAtfEditor}=await import('./atf-editor-pruefen.mjs');
+    events.length=0;
+    await checkAtfEditor({call,evaluate,url:pathToFileURL(editorFile).href,einzeldatei:true});
+    const editorRequests=events.filter(e=>e.method==='Network.requestWillBeSent').map(e=>e.params.request.url)
+      .filter(u=>!u.startsWith('data:')&&!u.startsWith('blob:')&&new URL(u).pathname!==new URL(pathToFileURL(editorFile).href).pathname);
+    assert.deepEqual(editorRequests,[],'ATF-Editor als Einzeldatei lädt keine weiteren Dateien');
+  }else if(process.argv.includes('--atf-editor')){
+    const {checkAtfEditor}=await import('./atf-editor-pruefen.mjs');
+    await checkAtfEditor({call,evaluate,url:pathToFileURL(path.join(root,'atf-editor.html')).href});
   }else if(process.argv.includes('--atf')){
     const {checkAtf}=await import('./atf-pruefen.mjs');
     await checkAtf({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href});
@@ -160,7 +173,7 @@ try{
     await evaluate("byId('redo').click()");assert.equal(await evaluate("byId('count').value"),'4 Keile');
     console.log('Nach vollständigem Edge-Neustart drei Keile geladen und den vierten mit Wiederholen wiederhergestellt.');
   }else{
-    throw Error('Prüfung angeben: --release, --haustiere, --schreiben, --einzeldatei, --vorlagen, --bedienung, --speicherfehler, --erscheinungsbild, --zwei-tabs oder --ton');
+    throw Error('Prüfung angeben: --release, --haustiere, --schreiben, --einzeldatei, --atf, --atf-editor, --vorlagen, --bedienung, --speicherfehler, --erscheinungsbild, --zwei-tabs oder --ton');
   }
 }finally{
   await closeBrowser();

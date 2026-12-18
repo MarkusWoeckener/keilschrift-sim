@@ -143,10 +143,10 @@ const Atf=(()=>{
     if(z.art==='zahl'){
       const treffer=z.n?nachschlagen(z.n+'('+z.basis+')'):null,basis=nachschlagen(z.basis);
       if(treffer)return {treffer,uni:treffer.uni};
-      // Bloße Zahl wie 12 ohne eigenen Eintrag: Zehner (U) und Einer (DIŠ), bis 59.
-      if(z.basis==='disz'&&z.n>9&&z.n<60){
-        const zehner=Math.floor(z.n/10),einer=z.n%10;
-        const teile=[nachschlagen(zehner+'(u)'),einer?nachschlagen(einer+'(disz)'):{uni:''}];
+      // Bloße Zahl wie 75 ohne eigenen Eintrag: im 60er-System der Verwaltungstexte zerlegt (1(gesz2) 1(u) 5(disz)).
+      const zerlegt=z.basis==='disz'&&z.n>9?sechziger(z.n):null;
+      if(zerlegt){
+        const teile=zerlegt.map(nachschlagen);
         if(teile.every(Boolean))return {treffer:basis,uni:teile.map(t=>t.uni).join('')};
       }
       // Sonst nur, wenn die Wiederholung den Wert vollständig zeigt. Größere Werte bleiben unaufgelöst.
@@ -154,6 +154,15 @@ const Atf=(()=>{
     }
     const treffer=z.qual?nachschlagen(z.qual):nachschlagen(z.key);
     return {treffer,uni:treffer?treffer.uni:''};
+  }
+  // Zahl im 60er-System der Verwaltungstexte: šar'u 36000, šar₂ 3600, geš'u 600, geš₂ 60, u 10, diš 1.
+  // Liefert ATF-Zahlen wie ['1(gesz2)','1(u)','5(disz)'], oder null, wenn sie zu groß ist.
+  const STUFEN=[[36000,'szaru'],[3600,'szar2'],[600,'geszu'],[60,'gesz2'],[10,'u'],[1,'disz']];
+  function sechziger(n){
+    if(!(n>0&&n<10*36000))return null;
+    const teile=[];
+    for(const [wert,name] of STUFEN){const k=Math.floor(n/wert);n%=wert;if(k)teile.push(k+'('+name+')');}
+    return teile;
   }
   // Unicode-Keilschrift einer Zeile. Weggebrochene Zeichen fehlen, Wörter durch Leerzeichen getrennt.
   const zeichenText=zeile=>zeile.woerter.map(w=>w.map(z=>z.weg?'':eintrag(z).uni).join('')).filter(Boolean).join(' ');
@@ -175,6 +184,6 @@ const Atf=(()=>{
     let h=2166136261;for(const c of String(text))h=Math.imul(h^c.codePointAt(0),16777619)>>>0;
     return 'text-'+h.toString(36);
   }
-  return {schluessel,anzeige,nutzeZeichenliste,nachschlagen,liesATF,liesZeile,eintrag,zeichenText,stilFuerSprache,tafelSchluessel,SPRACHE};
+  return {schluessel,anzeige,nutzeZeichenliste,nachschlagen,liesATF,liesZeile,eintrag,zeichenText,sechziger,stilFuerSprache,tafelSchluessel,SPRACHE,SEITEN,ZUSTAND,DEUTEZEICHEN};
 })();
 if(typeof Zeichenliste!=='undefined')Atf.nutzeZeichenliste(Zeichenliste);

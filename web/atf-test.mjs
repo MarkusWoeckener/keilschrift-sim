@@ -55,7 +55,12 @@ assert.equal(Atf.nachschlagen('gibtsnicht'), null);
 const zahl = t => Atf.eintrag(Atf.liesZeile(t)[0][0]).uni;
 assert.equal(zahl('12'), Atf.nachschlagen('1(u)').uni + Atf.nachschlagen('2(disz)').uni);
 assert.equal(zahl('30'), Atf.nachschlagen('3(u)').uni);
-assert.equal(zahl('120'), '', 'Kein falscher Wert');
+// Ab 60 im 60er-System der Verwaltungstexte: geš₂ 60, geš'u 600, šar₂ 3600, šar'u 36000.
+assert.equal(zahl('120'), Atf.nachschlagen('2(gesz2)').uni);
+assert.equal(zahl('75'), ['1(gesz2)', '1(u)', '5(disz)'].map(t => Atf.nachschlagen(t).uni).join(''));
+assert.deepEqual([...Atf.sechziger(40000)], ['1(szaru)', '1(szar2)', '6(gesz2)', '4(u)']);
+assert.deepEqual([...Atf.sechziger(3661)], ['1(szar2)', '1(gesz2)', '1(disz)']);
+assert.equal(zahl('400000'), '', 'Zu groß: kein falscher Wert');
 assert.equal(zahl('3(disz)'), '𒐈');
 // Zeichennamen gehen vor gleich geschriebenen Lesungen, H in Namen wie in der OSL.
 assert.equal(Atf.nachschlagen('USZ2').uni, '𒍗', 'UŠ₂ ist das Zeichen UŠ₂, nicht die Lesung uš₂');

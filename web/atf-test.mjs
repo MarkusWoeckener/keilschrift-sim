@@ -51,6 +51,12 @@ assert.equal(Atf.eintrag(zeichen[4]).uni, '𒋗𒄩', 'Zusammengesetztes Zeichen
 assert.equal(Atf.eintrag(zeichen[3]).uni, '𒐈');
 assert.equal(Atf.zeichenText(zeile), '𒀭𒂗𒆤 𒐈 𒋗𒄩 𒇻 𒍞 𒊮 𒈗 𒅗', 'Weggebrochenes, Unlesbares und Lücken fehlen');
 assert.equal(Atf.nachschlagen('gibtsnicht'), null);
+// Zahlen: 12 als ein Zehner und zwei Einer, nicht gekürzt. Werte ohne Darstellung bleiben leer statt falsch.
+const zahl = t => Atf.eintrag(Atf.liesZeile(t)[0][0]).uni;
+assert.equal(zahl('12'), Atf.nachschlagen('1(u)').uni + Atf.nachschlagen('2(disz)').uni);
+assert.equal(zahl('30'), Atf.nachschlagen('3(u)').uni);
+assert.equal(zahl('120'), '', 'Kein falscher Wert');
+assert.equal(zahl('3(disz)'), '𒐈');
 // Zeichennamen gehen vor gleich geschriebenen Lesungen, H in Namen wie in der OSL.
 assert.equal(Atf.nachschlagen('USZ2').uni, '𒍗', 'UŠ₂ ist das Zeichen UŠ₂, nicht die Lesung uš₂');
 assert.equal(Atf.nachschlagen('usz2').name, 'TIL', 'Die Lesung uš₂ bleibt TIL');

@@ -142,7 +142,15 @@ const Atf=(()=>{
     if(z.art==='bruch'||z.art==='unlesbar')return {treffer:null,uni:''};
     if(z.art==='zahl'){
       const treffer=z.n?nachschlagen(z.n+'('+z.basis+')'):null,basis=nachschlagen(z.basis);
-      return {treffer:treffer||basis,uni:treffer?treffer.uni:basis&&z.n?basis.uni.repeat(Math.min(z.n,9)):''};
+      if(treffer)return {treffer,uni:treffer.uni};
+      // Bloße Zahl wie 12 ohne eigenen Eintrag: Zehner (U) und Einer (DIŠ), bis 59.
+      if(z.basis==='disz'&&z.n>9&&z.n<60){
+        const zehner=Math.floor(z.n/10),einer=z.n%10;
+        const teile=[nachschlagen(zehner+'(u)'),einer?nachschlagen(einer+'(disz)'):{uni:''}];
+        if(teile.every(Boolean))return {treffer:basis,uni:teile.map(t=>t.uni).join('')};
+      }
+      // Sonst nur, wenn die Wiederholung den Wert vollständig zeigt. Größere Werte bleiben unaufgelöst.
+      return {treffer:basis,uni:basis&&z.n&&z.n<=9?basis.uni.repeat(z.n):''};
     }
     const treffer=z.qual?nachschlagen(z.qual):nachschlagen(z.key);
     return {treffer,uni:treffer?treffer.uni:''};

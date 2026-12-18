@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import zlib from 'node:zlib';
 
 const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const web=path.join(repo,'web');
@@ -26,6 +27,13 @@ function script(file){
   return '<script>/* '+file+' */\n'+code+'\n</script>';
 }
 
+// Freie Schriften aus web/atf/schriften.js: [Kennung, Datei in web/schriften/].
+export function fontFiles(){
+  const block=read('atf/schriften.js').match(/const FREI=\{([\s\S]*?)\n  \};/);
+  if(!block)throw Error('Einzeldatei: Schriftliste in atf/schriften.js nicht gefunden.');
+  return [...block[1].matchAll(/(\w+):\{[^}]*datei:'([^']+)'/g)].map(m=>[m[1],m[2]]);
+}
+
 export function buildSingleFile({version}={}){
   let html=read('index.html');
   html=html.replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,file)=>'<style>/* '+file+' */\n'+read(file)+'\n</style>');
@@ -39,6 +47,12 @@ export function buildSingleFile({version}={}){
   html=html.replace(/(<p id="photoHint" hidden>)[\s\S]*?(<\/p>)/,(_,open,close)=>open+photoHint+close);
   // Die Seite „Befund und Quellen“ liegt nicht in der Einzeldatei. Die CDLI-Quelle bleibt verlinkt.
   html=replaceOnce(html,' · <a href="haustiere/Auswertung.html">Befund und Quellen</a>','','Link Befund und Quellen');
+  // Keilschrift-Schriften der ATF-Vorlage (OFL): unverändert, nur gzip-komprimiert und als Base64 eingebettet.
+  // web/atf/schriften.js entpackt sie erst, wenn eine ATF-Vorlage sie braucht. Kein Skript, das der Browser ausführt.
+  const fonts=fontFiles().map(([id,file])=>'<script type="application/octet-stream" id="schriftdaten-'+id+'">'+
+    zlib.gzipSync(fs.readFileSync(path.join(web,'schriften',file)),{level:9}).toString('base64')+'</script>');
+  // Vor allen Skripten, damit eine schon beim Laden gewählte ATF-Vorlage die Daten findet.
+  html=replaceOnce(html,'<body>','<body>\n'+fonts.join('\n'),'Seitenanfang');
   const stamp='<meta name="generator" content="Keilschrift-Simulation'+(version?' '+version:'')+' · Einzeldatei">';
   html=replaceOnce(html,'<meta charset="utf-8">','<meta charset="utf-8">'+stamp,'Zeichensatz');
   // Jede Datei aus dem Projekt muss eingebettet sein: kein relativer Verweis darf übrig bleiben.

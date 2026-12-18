@@ -5,7 +5,7 @@ export async function checkTemplates({call,evaluate,ready,url}){
   const loaded=()=>ready('typeof board!=="undefined" && !!board');
   await loaded();
   assert.deepEqual(await evaluate("Array.from(byId('template')?.options||[],o=>o.text)"),
-    ['Keilgruppe · N5147','Haustiere · drei Wörter']);
+    ['Keilgruppe · N5147','Haustiere · drei Wörter','Eigene Vorlage · ATF-Datei']);
   const click=id=>evaluate('byId('+JSON.stringify(id)+').click()');
   const count=()=>evaluate("parseInt(byId('count').value,10)");
   async function switchTo(key,code){
@@ -118,7 +118,7 @@ export async function checkTemplates({call,evaluate,ready,url}){
   await keyA();
   const remembered=await variant();
   await click('undo');await click('undo');
-  await switchTo('End',35);
+  await switchTo('ArrowDown',40);
   assert.match(await variant(),/A · flach/);
   await switchTo('Home',36);
   assert.equal(await variant(),remembered);
@@ -129,7 +129,7 @@ export async function checkTemplates({call,evaluate,ready,url}){
   assert.equal(await count(),group+1);
   await click('outline');await stamp();await click('undo');
   assert.equal(await count(),group+1);
-  await switchTo('End',35);
+  await switchTo('ArrowDown',40);
   assert.equal(await count(),animals);
   await click('redo');assert.equal(await count(),animals+1);
   await evaluate("byId('words').firstElementChild.click();byId('signs').firstElementChild.click()");
@@ -143,7 +143,7 @@ export async function checkTemplates({call,evaluate,ready,url}){
   await checkPicture('../gruppe/Original.png',groupPicture);
   await click('redo');assert.equal(await count(),group+2);
   await evaluate("window.sameCanvas=byId('clay');true");
-  await switchTo('End',35);
+  await switchTo('ArrowDown',40);
   assert.equal(await count(),animals+1);
   await click('undo');assert.equal(await count(),animals);
   console.log('Vorlagenwechsel per Tastatur, gemeinsame Tafelansicht und beide Schreibverläufe nach Neuladen geprüft.');

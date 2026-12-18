@@ -2,9 +2,9 @@
 const byId=id=>document.getElementById(id);
 const template=byId('template');
 const linkedTemplate=new URLSearchParams(location.search).get('uebung');
-const selectedTemplate=['#haustiere','#n5147'].includes(location.hash)?location.hash.slice(1):linkedTemplate;
-template.value=selectedTemplate==='haustiere'?'haustiere':'n5147';
-let animalExercise,sheepReference;
+const selectedTemplate=['#haustiere','#n5147','#atf'].includes(location.hash)?location.hash.slice(1):linkedTemplate;
+template.value=['haustiere','atf'].includes(selectedTemplate)?selectedTemplate:'n5147';
+let animalExercise,atfExercise,sheepReference,atfReference;
 const zoomLevels=[100,125,150,200,300,400,600,800];
 function zoomControl(less,more,label,onChange){
   let index=0;
@@ -25,7 +25,7 @@ function bindReferenceZoom(refView,image){
     refView.scrollTo(x*zoom-refView.clientWidth/2,y*zoom-refView.clientHeight/2);
   });
 }
-const groupReference=byId('reference'),animalReference=groupReference.cloneNode(true);
+const groupReference=byId('reference'),animalReference=groupReference.cloneNode(true),atfSection=groupReference.cloneNode(true);
 const photo=byId('photo');
 bindReferenceZoom(photo.parentElement,photo);
 const groupPictures={
@@ -78,17 +78,19 @@ document.addEventListener('fullscreenchange',()=>{
   fullscreenButton.textContent=on?'Vollbild beenden':'Vollbild';
 });
 function showTemplate(){
-  animalExercise=template.value==='haustiere';
-  const reference=animalExercise?animalReference:groupReference;
+  animalExercise=template.value==='haustiere';atfExercise=template.value==='atf';
+  const reference=animalExercise?animalReference:atfExercise?atfSection:groupReference;
   if(byId('reference')!==reference)byId('reference').replaceWith(reference);
-  if(!animalExercise)bindGroupPicture();
+  if(!animalExercise&&!atfExercise)bindGroupPicture();
+  // ATF-Vorlage: erst beim ersten Zeigen aufbauen. Ein anderer Text wechselt auch die Tafel.
+  if(atfExercise&&!atfReference)atfReference=openAtfReference(reference,{onTafelWechsel:()=>board?.switchTemplate()});
   if(animalExercise&&!byId('referenceImage')){
     const photo=byId('photo'),view=photo.parentElement;
     sheepReference=openSheepReference(reference,photo);
     bindReferenceZoom(view,byId('referenceImage'));
   }
   byId('showRef').onchange();
-  document.title=animalExercise?'Haustiere · UM 29-16-294':'Keilschrift schreiben · N5147';
+  document.title=animalExercise?'Haustiere · UM 29-16-294':atfExercise?'Keilschrift schreiben · ATF-Vorlage':'Keilschrift schreiben · N5147';
 }
 showTemplate();
 
@@ -100,9 +102,12 @@ function writingBoard(){
   // Alle Vorlagen schreiben mit demselben Griffel (#43). Jede merkt sich ihre eigene Auswahl.
   const group={stylus:stylusSelection(Griffel),storageKey:'n5147-schreiben-v1'};
   const animals={stylus:stylusSelection(Griffel),storageKey:'um-29-16-294-schreiben-v1'};
+  // ATF-Vorlagen: eine Tafel je Text (&P-Nummer), alle mit derselben Griffelauswahl.
+  const atfStylus=stylusSelection(Griffel);
+  const current=()=>atfExercise?{stylus:atfStylus,storageKey:atfReference.schluessel+'-schreiben-v1'}:animalExercise?animals:group;
   // Schon der Zugriff auf localStorage kann bei gesperrtem Speicher werfen. Erst im geschützten Lesen oder Schreiben zugreifen.
   const boards=boardStorage({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
-  let {stylus,storageKey}=animalExercise?animals:group;
+  let {stylus,storageKey}=current();
   const canvas=byId('clay'), stage=byId('stage'), status=byId('status');
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
@@ -433,13 +438,15 @@ function writingBoard(){
   }
   // Inhalt der Überlagerung: bei N5147 die feste Umzeichnung, bei den Haustieren das gewählte Wort oder Zeichen.
   function fillOverlay(){
-    if(animalExercise&&sheepReference){
+    if(sheepReference)sheepReference.onChange=()=>{};
+    if(atfReference)atfReference.onChange=()=>{};
+    const lesson=animalExercise?sheepReference:atfExercise?atfReference:null;
+    if(lesson){
       let svg=overlay.querySelector('svg');
       if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('preserveAspectRatio','none');overlay.replaceChildren(svg);}
-      overlayAspect=sheepReference.drawOverlay(svg);
-      sheepReference.onChange=()=>{overlayAspect=sheepReference.drawOverlay(svg);schedule();};
+      overlayAspect=lesson.drawOverlay(svg);
+      lesson.onChange=()=>{overlayAspect=lesson.drawOverlay(svg);schedule();};
     }else{
-      if(sheepReference)sheepReference.onChange=()=>{};
       if(!overlay.querySelector('img')){const image=new Image();image.src='umzeichnung.svg';image.alt='';overlay.replaceChildren(image);}
       overlayAspect=333/227;
     }
@@ -496,7 +503,7 @@ function writingBoard(){
   function switchTemplate(){
     access.abort();
     tablet.release();
-    ({stylus,storageKey}=animalExercise?animals:group);
+    ({stylus,storageKey}=current());
     tablet=boards.open(storageKey,validAction);
     stylus.restore(undefined,'a');drag=null;lastPointer=null;
     mode(inspecting);fillOverlay();showOverlaySettings();claimBoard();

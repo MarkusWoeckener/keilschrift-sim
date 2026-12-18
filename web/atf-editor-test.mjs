@@ -47,6 +47,9 @@ assert(udu.weg, '[udu] ist weggebrochen');
 assert.equal(S.keilVon(udu), '', 'Weggebrochen: keine Keilschrift');
 assert.equal(S.keilVon(analyse.zeilen[5].teile.find(t => t.text === 'ad4')), '𒍞');
 assert(analyse.zeilen[5].teile.find(t => t.text === 'ad4').beschaedigt);
+const getilgt = analyse.zeilen[5].teile.find(t => t.text === 'a' && t.zeichen);
+assert(getilgt.getilgt, '<<a>> ist getilgt');
+assert.equal(S.keilVon(getilgt), '', 'Getilgt: keine Keilschrift, wie in der Schreib-App');
 
 // Prüfung: unbekannte Lesung, fremde Zeile; nichts zu den gültigen Zeilen.
 assert.deepEqual(plain(analyse.hinweise.map(h => [h.zeile, h.art, h.meldung])), [

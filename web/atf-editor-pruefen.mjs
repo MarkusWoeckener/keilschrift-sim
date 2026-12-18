@@ -139,6 +139,14 @@ export async function checkAtfEditor({call,evaluate,url,einzeldatei=false}){
   await key('s','KeyS',83,2);
   await wait("window.__geschrieben.length===2",'Speichern in die geöffnete Datei');
   assert.deepEqual(await evaluate("window.__geschrieben[1]"),['crlf.atf','&X000009 = Probe\r\n#atf: lang akk\r\n1. a-na LUGAL\r\n']);
+  // Tippen während des Speicherns: der neue Stand bleibt „nicht gespeichert“.
+  await evaluate("window.__langsam=true");
+  await evaluate(`(()=>{const h=window.__handle('crlf.atf');const alt=h.createWritable;
+    atfEditor.datei.handle={...h,createWritable:async()=>({write:async t=>{await new Promise(r=>setTimeout(r,300));window.__geschrieben.push(['crlf.atf',t])},close:async()=>{}})};})()`);
+  await key('s','KeyS',83,2);await type('!');
+  await wait("window.__geschrieben.length===3",'langsames Speichern');
+  assert.match(await evaluate("byId('dateiname').textContent"),/nicht gespeichert/,'Während des Speicherns Getipptes gilt nicht als gespeichert');
+  await evaluate("atfEditor.ersetzen(byId('quelltext').value.length-2,byId('quelltext').value.length-1,'')");
   // Ohne Dateizugriff: Download.
   await evaluate("delete window.showSaveFilePicker;window.showSaveFilePicker=undefined");
   await evaluate("byId('speichernUnter').click()");
@@ -161,7 +169,7 @@ export async function checkAtfEditor({call,evaluate,url,einzeldatei=false}){
   if(einzeldatei){
     assert.equal(await evaluate("window.__geoeffnet??null"),null,'Einzeldatei öffnet keine Nachbardatei');
     assert.match(await evaluate("byId('meldung').textContent"),/im selben Browser öffnen/);
-  }else assert.equal(await evaluate("window.__geoeffnet"),'index.html#atf');
+  }else assert.match(await evaluate("window.__geoeffnet"),/^index\.html\?uebergabe=\d+#atf$/,'Neuer Aufruf je Übergabe');
 
   // Hilfe mit F1, Große Bedienung wie in der Schreib-App.
   await key('F1','F1',112);

@@ -109,7 +109,9 @@ const AtfSprache=(()=>{
   // Umschrift einer Zeile in Teile: Zeichen, Trenner, Klammern, Markierungen, Sprachwechsel.
   function umschrift(text,teile){
     let i=0,weg=false,det=false,logo=false;
-    const t=(s,k,extra)=>{teile.push(Object.assign({text:s,k},extra));i+=s.length;};
+    // Getilgt (<< … >>): der Schreiber hat zu viel geschrieben, die Zeichen gehören nicht zum Text.
+    let getilgt=false;
+    const t=(s,k,extra)=>{teile.push(Object.assign({text:s,k},extra,getilgt&&extra&&extra.zeichen?{getilgt:true}:{}));i+=s.length;};
     const an=re=>{re.lastIndex=i;const m=re.exec(text);return m&&m.index===i?m:null;};
     const R={
       raum:/\s+/y,sprachwechsel:/%[\w-]+/y,bruch:/\.\.\.|…/y,zusammen:/\|[^|\s]*\|?/y,
@@ -136,7 +138,7 @@ const AtfSprache=(()=>{
       }
       if((m=an(R.markierung))){t(m[0],'markierung');continue;}
       if((m=an(R.trenner))){t(m[0],det?'detKlammer':'trenner');continue;}
-      if((m=an(R.spitz))){t(m[0],'klammer');continue;}
+      if((m=an(R.spitz))){if(m[0]==='<<')getilgt=true;t(m[0],'klammer');if(m[0]==='>>')getilgt=false;continue;}
       t(c,'unbekannt');
     }
     // Markierungen direkt am Zeichen (# beschädigt, ? unsicher, ! korrigiert, * Kollation) gehören zu ihm.
@@ -258,7 +260,7 @@ const AtfSprache=(()=>{
   }
 
   // Unicode-Keilschrift eines Zeichen-Teils; leer, wenn weggebrochen oder unbekannt.
-  const keilVon=teil=>teil.weg?'':(teil.eintrag||nachschlagen(teil)).uni;
+  const keilVon=teil=>teil.weg||teil.getilgt?'':(teil.eintrag||nachschlagen(teil)).uni;
 
   // ---- Vorschläge ----
   // Was steht vor der Schreibmarke? Liefert {von,bis,art,praefix} oder null.
@@ -360,6 +362,7 @@ const AtfSprache=(()=>{
         if(andere.length)zeilen.push('Lesungen: '+andere.slice(0,14).join(', ')+(andere.length>14?' … ('+andere.length+')':''));
       }else zeilen.push('Nicht in der Zeichenliste. Schreibweise prüfen.');
       if(teil.weg)zeilen.push('Weggebrochen: steht in [ ].');
+      if(teil.getilgt)zeilen.push('Getilgt: steht in << >> und fehlt in Vorschau und Schreib-App.');
       if(teil.beschaedigt)zeilen.push('# beschädigt.');
       if(teil.unsicher)zeilen.push('? Lesung unsicher.');
       if(teil.korrigiert)zeilen.push('! vom Bearbeiter korrigiert.');

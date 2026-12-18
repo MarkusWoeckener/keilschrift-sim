@@ -314,7 +314,7 @@ const atfEditor=(()=>{
     const keil=document.createElement('div');keil.className='vKeil';
     const namen=[];let wort=-1;
     for(const [i,t] of zeile.teile.entries()){
-      if(!t.zeichen)continue;
+      if(!t.zeichen||t.getilgt)continue;
       if(wort>=0&&t.wort!==wort){keil.append(' ');namen.push(' ');}
       wort=t.wort;
       const s=document.createElement('span');s.dataset.i=i;
@@ -433,18 +433,20 @@ const atfEditor=(()=>{
   }
   byId('dateiWahl').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(f)await dateiLesen(f);});
   const ausgabe=()=>ta.value.replace(/\n/g,datei.zeilenende);
+  // Schreibt den Stand beim Aufruf und gibt ihn zurück. Was danach getippt wird, bleibt „nicht gespeichert“.
   async function schreibenIn(handle){
-    const w=await handle.createWritable();await w.write(ausgabe());await w.close();
+    const stand=ta.value,w=await handle.createWritable();await w.write(stand.replace(/\n/g,datei.zeilenende));await w.close();
+    return stand;
   }
-  function gespeichert(name){
-    datei.name=name;geaendert=false;titelSetzen();merken();
+  function gespeichert(name,stand){
+    datei.name=name;geaendert=ta.value!==stand;titelSetzen();merken();
     meldung('Gespeichert: '+name+(analyse.hinweise.some(h=>h.art==='fehler')?'. Die Prüfung meldet noch Fehler.':'.'));
   }
   async function speichern(){
     if(datei.handle){
       try{
         if(datei.handle.requestPermission&&await datei.handle.requestPermission({mode:'readwrite'})!=='granted')throw Error('keine Erlaubnis');
-        await schreibenIn(datei.handle);gespeichert(datei.handle.name);return;
+        const stand=await schreibenIn(datei.handle);gespeichert(datei.handle.name,stand);return;
       }catch(e){if(e.name==='AbortError')return;meldung('Speichern in die geöffnete Datei ging nicht ('+e.message+'). Bitte einen Ort wählen.');}
     }
     await speichernUnter();
@@ -459,13 +461,14 @@ const atfEditor=(()=>{
     if(window.showSaveFilePicker){
       try{
         const h=await showSaveFilePicker({suggestedName:name,types:typen});
-        await schreibenIn(h);datei.handle=h;gespeichert(h.name);return;
+        const stand=await schreibenIn(h);datei.handle=h;gespeichert(h.name,stand);return;
       }catch(e){if(e.name==='AbortError')return;}
     }
     // Ohne Dateizugriff: als Download.
+    const stand=ta.value;
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ausgabe()],{type:'text/plain;charset=utf-8'}));
     a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-    datei.handle=null;gespeichert(name);meldung('Als Download gespeichert: '+name+'. Der Browser legt sie im Download-Ordner ab.');
+    datei.handle=null;gespeichert(name,stand);meldung('Als Download gespeichert: '+name+'. Der Browser legt sie im Download-Ordner ab.');
   }
   byId('oeffnen').onclick=oeffnen;byId('speichern').onclick=speichern;byId('speichernUnter').onclick=speichernUnter;
   byId('neu').onclick=()=>{if(!verwerfenOk())return;laden(NEU);ta.focus();ta.setSelectionRange(ta.value.length-1,ta.value.length-1);meldung('Neuer Text. Zeilen beginnen mit Nummer und Punkt.');};
@@ -499,7 +502,8 @@ const atfEditor=(()=>{
     if(!analyse.tafeln.length){meldung('Zum Üben braucht der Text mindestens eine nummerierte Zeile.');return;}
     const alt=lesen(appSpeicher)||{};
     if(!schreiben(appSpeicher,{text:ta.value,tafel,zeile:nr,schrift:alt.schrift||'auto',groesse:alt.groesse||1})){meldung('Der Browser-Speicher ist gesperrt, die Übergabe ging nicht.');return;}
-    if(appSeite){open(appSeite,'keilschrift-app');meldung('Die Schreib-App zeigt den Text als ATF-Vorlage.');}
+    // Eigener Aufruf je Übergabe: ein schon offenes App-Fenster lädt neu und liest den neuen Text.
+    if(appSeite){open(appSeite.replace('#','?uebergabe='+Date.now()+'#'),'keilschrift-app');meldung('Die Schreib-App zeigt den Text als ATF-Vorlage.');}
     else meldung('Übergeben. Jetzt die Datei der Schreib-App im selben Browser öffnen (oder neu laden) und als Vorlage „Eigene Vorlage · ATF-Datei“ wählen.');
   };
 

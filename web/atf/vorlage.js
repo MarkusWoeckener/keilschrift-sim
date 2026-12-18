@@ -107,7 +107,8 @@ function openAtfReference(reference,{onTafelWechsel=()=>{}}={}){
     return true;
   }
   function zeigeTafel(i,zeile=0){
-    tafel=tafeln[i];el('atfText').value=i;
+    // Ein neuer Text oder eine andere Tafel beginnt ohne gewähltes Zeichen.
+    tafel=tafeln[i];gewaehlt=-1;el('atfText').value=i;
     zeilen=tafel.teile.filter(t=>t.art==='zeile');
     el('referenceTitle').textContent='Vorlage · '+(tafel.name||tafel.nummer||'ATF-Text');
     el('atfTafel').textContent=[tafel.nummer,Atf.SPRACHE[tafel.sprache]||tafel.sprache,zeilen.length+(zeilen.length===1?' Zeile':' Zeilen')].filter(Boolean).join(' · ');

@@ -51,6 +51,11 @@ assert.equal(Atf.eintrag(zeichen[4]).uni, '𒋗𒄩', 'Zusammengesetztes Zeichen
 assert.equal(Atf.eintrag(zeichen[3]).uni, '𒐈');
 assert.equal(Atf.zeichenText(zeile), '𒀭𒂗𒆤 𒐈 𒋗𒄩 𒇻 𒍞 𒊮 𒈗 𒅗', 'Weggebrochenes, Unlesbares und Lücken fehlen');
 assert.equal(Atf.nachschlagen('gibtsnicht'), null);
+// Zeichennamen gehen vor gleich geschriebenen Lesungen, H in Namen wie in der OSL.
+assert.equal(Atf.nachschlagen('USZ2').uni, '𒍗', 'UŠ₂ ist das Zeichen UŠ₂, nicht die Lesung uš₂');
+assert.equal(Atf.nachschlagen('usz2').name, 'TIL', 'Die Lesung uš₂ bleibt TIL');
+assert.equal(Atf.nachschlagen('|SZE.HU|').uni, '𒊻', 'Eigener Eintrag vor den Teilen');
+assert.equal(Atf.nachschlagen('|A×HA|').uni, '𒀄');
 
 // Mehrere Texte in einer Datei, Seiten und Spalten. Ohne nummerierte Zeilen gibt es keinen Text.
 const mehrere = Atf.liesATF(`&P1 = Erster

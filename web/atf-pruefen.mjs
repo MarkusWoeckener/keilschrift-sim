@@ -58,8 +58,12 @@ export async function checkAtf({call,evaluate,ready,url}){
   assert.equal(await evaluate("byId('overlay').querySelector('text').textContent"),'𒀴𒅗 𒁹𒈾𒁍𒌑𒀀','Nächste Zeile: wieder die ganze Zeile');
   await evaluate("byId('overlayOn').click()");
 
-  // Zurück zum Haustier-Beispiel: dessen Tafel ist erhalten.
+  // Zurück zum Haustier-Beispiel: dessen Tafel ist erhalten. Ein zuvor gewähltes Zeichen gilt dort nicht.
+  await evaluate("byId('atfZurueck').click()");
+  await evaluate("byId('atfZeichen').querySelectorAll('.atfKarte')[3].click()");
   await choose('atfBeispiel','haustiere');await fontReady();
+  assert.equal(await evaluate("byId('atfZeichen').querySelectorAll('[aria-pressed=true]').length"),0,'Neuer Text ohne gewähltes Zeichen');
+  assert.equal(await evaluate("byId('overlay').querySelector('text').textContent"),'𒇻 𒍞','Auf der Tafel wieder die ganze Zeile');
   assert.equal(await count(),1,'Haustier-Tafel mit ihrem Keil');
 
   // Eigener Text mit zwei Tafeln: Auswahl erscheint, jede Tafel hat ihren Verlauf.

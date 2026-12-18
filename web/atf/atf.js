@@ -18,21 +18,26 @@ const Atf=(()=>{
         return at===0||/[(.|&×+]/.test(all[at-1])?z:tief(z);
       });
   }
-  // Zeichenname in OSL-Schreibweise: SZESZ → ŠEŠ, LU2 → LU₂, |A.AN| bleibt zusammengesetzt.
+  // Zeichenname zur Anzeige: SZESZ → ŠEŠ, LU2 → LU₂, HA → ḪA.
   const grossName=t=>anzeige(t);
+  // Schlüssel eines Zeichennamens wie in der OSL: Š, Ṣ, Ṭ, Ŋ und tiefgestellte Indizes, aber H statt Ḫ.
+  const nameSchluessel=t=>anzeige(t).replace(/Ḫ/g,'H').replace(/ḫ/g,'h');
+  const istName=t=>/^[A-ZŠṢṬḪŊ|]/.test(t);
 
   let liste=null,lesung=null,namen=null;
   function nutzeZeichenliste(daten){
     liste=daten;
     lesung=new Map(daten.v.split('|').map(e=>{const i=e.lastIndexOf(' ');return [e.slice(0,i),+e.slice(i+1)];}));
-    namen=new Map(daten.z.map(([n],i)=>[n,i]));
+    namen=new Map(daten.z.map(([n],i)=>[nameSchluessel(n),i]));
   }
   // Lesung oder Zeichenname → {name, uni} aus der Zeichenliste, sonst null.
+  // Großgeschriebene Zeichennamen (UŠ₂, |A×HA|) gehen vor Lesungen mit gleicher Schreibung (uš₂).
   function nachschlagen(roh){
     if(!liste)throw Error('Zeichenliste fehlt');
-    let i=lesung.get(schluessel(roh));
-    if(i===undefined)i=namen.get(grossName(roh));
-    if(i===undefined)i=namen.get(grossName(roh.toUpperCase()));
+    const alsName=()=>{const i=namen.get(nameSchluessel(roh));return i===undefined?namen.get(nameSchluessel(roh.toUpperCase())):i;};
+    let i=istName(roh)?alsName():undefined;
+    if(i===undefined)i=lesung.get(schluessel(roh));
+    if(i===undefined)i=alsName();
     if(i!==undefined)return {name:liste.z[i][0],uni:liste.z[i][1]};
     // Zusammengesetztes Zeichen ohne eigenen Eintrag: |A.B| als Folge seiner Teile, wenn alle bekannt sind.
     const m=roh.match(/^\|([^|]+)\|$/);

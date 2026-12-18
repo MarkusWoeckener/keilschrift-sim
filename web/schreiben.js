@@ -2,9 +2,9 @@
 const byId=id=>document.getElementById(id);
 const template=byId('template');
 const linkedTemplate=new URLSearchParams(location.search).get('uebung');
-const selectedTemplate=['#haustiere','#n5147'].includes(location.hash)?location.hash.slice(1):linkedTemplate;
-template.value=selectedTemplate==='haustiere'?'haustiere':'n5147';
-let animalExercise,sheepReference;
+const selectedTemplate=['#haustiere','#n5147','#atf'].includes(location.hash)?location.hash.slice(1):linkedTemplate;
+template.value=['haustiere','atf'].includes(selectedTemplate)?selectedTemplate:'n5147';
+let animalExercise,atfExercise,sheepReference,atfReference;
 const zoomLevels=[100,125,150,200,300,400,600,800];
 function zoomControl(less,more,label,onChange){
   let index=0;
@@ -25,9 +25,15 @@ function bindReferenceZoom(refView,image){
     refView.scrollTo(x*zoom-refView.clientWidth/2,y*zoom-refView.clientHeight/2);
   });
 }
-const groupReference=byId('reference'),animalReference=groupReference.cloneNode(true);
+const groupReference=byId('reference'),animalReference=groupReference.cloneNode(true),atfSection=groupReference.cloneNode(true);
 const photo=byId('photo');
 bindReferenceZoom(photo.parentElement,photo);
+// Keile der Umzeichnung von N5147 in deren Koordinaten (333 × 227): Kopfecken, Spitze. Für „Keile prüfen“.
+const groupWedges={box:[0,0,333,227],keile:[
+  {stellung:'s',punkte:[[42,81],[87,89],[64,202]]},
+  {stellung:'a',punkte:[[104,46],[93,64],[229,64]]},
+  {stellung:'a',punkte:[[112,126],[106,151],[250,149]]},
+  {stellung:'d',punkte:[[290,129],[282,157],[250,149]]}]};
 const groupPictures={
   original:['../gruppe/Original.png','Foto der Tafelrückseite · Penn Museum, Nippur.'],
   drawing:['umzeichnung.svg','Umzeichnung nach dem Foto. Gestrichelt sind ergänzte, beschädigte Konturen.']
@@ -51,10 +57,27 @@ function storedLayout(){
   catch{return {};}
 }
 function saveLayout(){
-  try{localStorage.setItem(layoutKey,JSON.stringify({vorlage:byId('showRef').checked,links:byId('refLeft').checked}));}catch{}
+  try{localStorage.setItem(layoutKey,JSON.stringify({vorlage:byId('showRef').checked,links:byId('refLeft').checked,
+    gross:byId('bigUi').getAttribute('aria-pressed')==='true'}));}catch{}
 }
+// Große Bedienung: alle Schriften und Bedienelemente der Oberfläche größer. Die Tafel bleibt, wie sie ist.
+function setBigUi(on){
+  document.documentElement.classList.toggle('gross',on);byId('bigUi').setAttribute('aria-pressed',on);
+}
+byId('bigUi').onclick=()=>{setBigUi(byId('bigUi').getAttribute('aria-pressed')!=='true');saveLayout();};
+// Hilfe mit allen Tastenkürzeln: Knopf, F1 oder ?. Esc schließt sie.
+const help=byId('help');
+function openHelp(){if(!help.open)help.showModal();}
+byId('helpOpen').onclick=openHelp;
+byId('helpClose').onclick=()=>help.close();
+help.addEventListener('click',e=>{if(e.target===help)help.close();});
+window.addEventListener('keydown',e=>{
+  const typing=e.target.isContentEditable||e.target.matches?.('input:not([type=checkbox]),textarea,select');
+  if(e.key==='F1'||(e.key==='?'&&!typing&&!e.ctrlKey&&!e.altKey&&!e.metaKey)){e.preventDefault();e.stopImmediatePropagation();openHelp();}
+},true);
 {
   const layout=storedLayout();
+  setBigUi(layout.gross===true);
   if(typeof layout.vorlage==='boolean')byId('showRef').checked=layout.vorlage;
   if(typeof layout.links==='boolean')byId('refLeft').checked=layout.links;
 }
@@ -78,17 +101,19 @@ document.addEventListener('fullscreenchange',()=>{
   fullscreenButton.textContent=on?'Vollbild beenden':'Vollbild';
 });
 function showTemplate(){
-  animalExercise=template.value==='haustiere';
-  const reference=animalExercise?animalReference:groupReference;
+  animalExercise=template.value==='haustiere';atfExercise=template.value==='atf';
+  const reference=animalExercise?animalReference:atfExercise?atfSection:groupReference;
   if(byId('reference')!==reference)byId('reference').replaceWith(reference);
-  if(!animalExercise)bindGroupPicture();
+  if(!animalExercise&&!atfExercise)bindGroupPicture();
+  // ATF-Vorlage: erst beim ersten Zeigen aufbauen. Ein anderer Text wechselt auch die Tafel.
+  if(atfExercise&&!atfReference)atfReference=openAtfReference(reference,{onTafelWechsel:()=>board?.switchTemplate()});
   if(animalExercise&&!byId('referenceImage')){
     const photo=byId('photo'),view=photo.parentElement;
     sheepReference=openSheepReference(reference,photo);
     bindReferenceZoom(view,byId('referenceImage'));
   }
   byId('showRef').onchange();
-  document.title=animalExercise?'Haustiere · UM 29-16-294':'Keilschrift schreiben · N5147';
+  document.title=animalExercise?'Haustiere · UM 29-16-294':atfExercise?'Keilschrift schreiben · ATF-Vorlage':'Keilschrift schreiben · N5147';
 }
 showTemplate();
 
@@ -100,9 +125,12 @@ function writingBoard(){
   // Alle Vorlagen schreiben mit demselben Griffel (#43). Jede merkt sich ihre eigene Auswahl.
   const group={stylus:stylusSelection(Griffel),storageKey:'n5147-schreiben-v1'};
   const animals={stylus:stylusSelection(Griffel),storageKey:'um-29-16-294-schreiben-v1'};
+  // ATF-Vorlagen: eine Tafel je Text (&P-Nummer), alle mit derselben Griffelauswahl.
+  const atfStylus=stylusSelection(Griffel);
+  const current=()=>atfExercise?{stylus:atfStylus,storageKey:atfReference.schluessel+'-schreiben-v1'}:animalExercise?animals:group;
   // Schon der Zugriff auf localStorage kann bei gesperrtem Speicher werfen. Erst im geschützten Lesen oder Schreiben zugreifen.
   const boards=boardStorage({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
-  let {stylus,storageKey}=animalExercise?animals:group;
+  let {stylus,storageKey}=current();
   const canvas=byId('clay'), stage=byId('stage'), status=byId('status');
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
@@ -179,9 +207,12 @@ function writingBoard(){
   function nextModel(){return gpuReady()?'mpm-webgpu-v1':'hoehenfeld-v1';}
   function showModel(){
     const model=nextModel();
-    let text=model==='hoehenfeld-v1'?'Ton: Höhenfeld':MpmGpu.zustand==='bereit'?'Ton: Simulation (Grafikkarte)':'Ton: Simulation (Grafikkarte wird vorbereitet)';
-    if(model==='hoehenfeld-v1'&&MpmGpu?.grund())text+=' · ohne Grafikkarte: '+MpmGpu.grund();
-    if(engine.statistik.ersatz)text+=' · Simulationsabdrücke ohne Grafikkarte mit dem Höhenfeld nachgerechnet';
+    // Klare Sprache in der Zeile, der technische Grund steht im Tooltip.
+    let text=model==='hoehenfeld-v1'?'Ton: einfache Berechnung':MpmGpu.zustand==='bereit'?'Ton: genaue Simulation auf der Grafikkarte':'Ton: genaue Simulation, die Grafikkarte wird vorbereitet';
+    const reason=model==='hoehenfeld-v1'&&MpmGpu?.grund();
+    if(reason)text+=' · keine Grafikkarte nutzbar';
+    byId('ton').title=reason?'Höhenfeld statt Tonsimulation: '+reason:'';
+    if(engine.statistik.ersatz)text+=' · einige Abdrücke einfach nachgerechnet, weil die Grafikkarte fehlte';
     if(progress)text+=progress.gesamt>1?' · rechnet Abdruck '+progress.nummer+' von '+progress.gesamt:' · rechnet';
     byId('ton').textContent=text;
   }
@@ -200,6 +231,7 @@ function writingBoard(){
     byId('write').textContent=canEdit?'Schreiben':'Nur lesen';
     byId('clear').disabled=!canEdit||count===0;byId('undo').disabled=!canEdit||!journal.cursor;byId('redo').disabled=!canEdit||journal.cursor===journal.actions.length;
     status.textContent=tablet.describe();
+    clearComparison();
     showStylus();
     engine.ziel(storageKey,journal.actions,journal.cursor,{speichern:canEdit});
   }
@@ -291,7 +323,7 @@ function writingBoard(){
     for(const b of document.querySelectorAll('[data-tool]'))b.disabled=check;
     sun.position.copy(check?inspectSun:writeSun);
     renderer.shadowMap.needsUpdate=true;
-    byId('hint').textContent=check?'Zum Drehen ziehen oder auf der Tafel die Pfeiltasten drücken. Umschalt + Ziehen verschiebt die Ansicht, das Mausrad zoomt. 0 oder Pos1 setzt die Ansicht zurück.':'Leertaste setzt einen Keil an der Vorschau, die Pfeiltasten verschieben sie (mit Umschalt weiter). Mausrad stellt den Griffelwinkel ein (nach vorn steiler), Umschalt + Mausrad zoomt. Zum Verschieben der Ansicht Umschalt gedrückt halten und ziehen.';
+    byId('hint').textContent=check?'Ziehen dreht die Tafel, das Mausrad zoomt, 0 setzt die Ansicht zurück. Alle Tastenkürzel: F1':'Klick oder Leertaste setzt einen Keil. Alle Tastenkürzel: F1';
     byId('resetView').hidden=!check;
     lastPointer=null;keyAim=null;cameraForSize();schedule();
   }
@@ -432,28 +464,84 @@ function writingBoard(){
     schedule();
   }
   // Inhalt der Überlagerung: bei N5147 die feste Umzeichnung, bei den Haustieren das gewählte Wort oder Zeichen.
+  // Keile prüfen: Vorlagenkeile über die Lage der Umzeichnung auf die Tafel abbilden und mit den eigenen vergleichen.
+  const marks=document.createElementNS('http://www.w3.org/2000/svg','svg');marks.id='overlayMarks';marks.setAttribute('preserveAspectRatio','none');marks.setAttribute('aria-hidden','true');
+  overlay.after(marks);
+  function templateWedges(){
+    if(atfExercise)return null;
+    return animalExercise?sheepReference?.wedges():groupWedges;
+  }
+  function clearComparison(){marks.replaceChildren();byId('compareResult').textContent='';showCompareButton();}
+  function showCompareButton(){
+    const wedges=templateWedges();
+    byId('compare').disabled=!wedges;
+    if(!wedges)byId('compareResult').textContent='Für ATF-Vorlagen gibt es keine Keildaten, nur Schriftzeichen. Keile prüfen geht bei den Haustieren und bei N5147.';
+  }
+  function compareWedges(){
+    const wedges=templateWedges();if(!wedges)return;
+    // Ohne aufgelegte Umzeichnung gibt es nichts zum Vergleichen: einschalten und erklären.
+    if(!overlayState().on){
+      overlayStore.set(template.value,{on:true});showOverlaySettings();
+      byId('compareResult').textContent='Die Umzeichnung liegt jetzt auf der Tafel. Mit Größe und Lage über deine Keile legen, dann noch einmal Keile prüfen drücken.';
+      return;
+    }
+    const state=overlayState(),[bx,by,bw,bh]=wedges.box;
+    const width=Math.min(.9*2*hw,.9*2*hh*overlayAspect)*state.size/100,height=width/overlayAspect;
+    const cx=state.x/100*2*hw,cy=state.y/100*2*hh;
+    const toTablet=([px,py])=>[cx+((px-bx)/bw-.5)*width,cy-((py-by)/bh-.5)*height];
+    const templateTriangles=wedges.keile.map(k=>({stellung:k.stellung,punkte:k.punkte.map(toTablet)}));
+    const journal=tablet.journal,start=segmentStart(journal);
+    const written=journal.actions.slice(start,journal.cursor).map(action=>{
+      const [key,gx,gy,angle]=Griffel.aufloesen(action);
+      const x=gx*step-hw,y=gy*step-hh;
+      return {stellung:Griffel.posen[key].stellung,punkte:Griffel.umriss(key,angle).map(([dx,dy])=>[x+dx,y+dy])};
+    });
+    const result=keilVergleich(templateTriangles,written);
+    // Markierungen in den Koordinaten der Umzeichnung.
+    marks.setAttribute('viewBox',wedges.box.join(' '));marks.replaceChildren();
+    const mark=(index,color,dash)=>{
+      const poly=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+      poly.setAttribute('points',wedges.keile[index].punkte.map(v=>v.join(',')).join(' '));
+      poly.setAttribute('fill',color==='#1f7a3a'?'rgba(31,122,58,.35)':'none');poly.setAttribute('stroke',color);
+      poly.setAttribute('stroke-width',Math.max(bw,bh)/90);poly.setAttribute('vector-effect','non-scaling-stroke');
+      poly.style.strokeWidth='4px';if(dash)poly.setAttribute('stroke-dasharray','8 5');
+      poly.dataset.vergleich=color==='#1f7a3a'?'passt':color==='#c0392b'?'fehlt':'stellung';
+      marks.append(poly);
+    };
+    for(const {vorlage} of result.passend)mark(vorlage,'#1f7a3a');
+    for(const {vorlage} of result.andereStellung)mark(vorlage,'#d9822b',true);
+    for(const i of result.fehlend)mark(i,'#c0392b',true);
+    byId('compareResult').textContent=vergleichText(result,templateTriangles.length);
+    schedule();
+    return result;
+  }
+  byId('compare').onclick=compareWedges;
   function fillOverlay(){
-    if(animalExercise&&sheepReference){
+    clearComparison();
+    if(sheepReference)sheepReference.onChange=()=>{};
+    if(atfReference)atfReference.onChange=()=>{};
+    const lesson=animalExercise?sheepReference:atfExercise?atfReference:null;
+    if(lesson){
       let svg=overlay.querySelector('svg');
       if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('preserveAspectRatio','none');overlay.replaceChildren(svg);}
-      overlayAspect=sheepReference.drawOverlay(svg);
-      sheepReference.onChange=()=>{overlayAspect=sheepReference.drawOverlay(svg);schedule();};
+      overlayAspect=lesson.drawOverlay(svg);
+      lesson.onChange=()=>{overlayAspect=lesson.drawOverlay(svg);clearComparison();showCompareButton();schedule();};
     }else{
-      if(sheepReference)sheepReference.onChange=()=>{};
       if(!overlay.querySelector('img')){const image=new Image();image.src='umzeichnung.svg';image.alt='';overlay.replaceChildren(image);}
       overlayAspect=333/227;
     }
-    schedule();
+    showCompareButton();schedule();
   }
   function placeOverlay(w,h){
     const state=overlayState();
-    overlay.hidden=!state.on||inspecting;
+    overlay.hidden=!state.on||inspecting;marks.style.display=overlay.hidden?'none':'';
     if(overlay.hidden)return;
     const scale=w/(camera.right-camera.left);
     const width=Math.min(.9*2*hw,.9*2*hh*overlayAspect)*state.size/100,height=width/overlayAspect;
     const x=state.x/100*2*hw,y=state.y/100*2*hh;
     Object.assign(overlay.style,{opacity:state.opacity/100,width:width*scale+'px',height:height*scale+'px',
       left:(w/2+(x-panX)*scale-width*scale/2)+'px',top:(h/2-(y-panY)*scale-height*scale/2)+'px'});
+    Object.assign(marks.style,{width:overlay.style.width,height:overlay.style.height,left:overlay.style.left,top:overlay.style.top});
   }
   byId('overlayOn').onchange=()=>{overlayStore.set(template.value,{on:byId('overlayOn').checked});showOverlaySettings();};
   for(const [name,input] of Object.entries(overlayInputs))input.oninput=()=>{overlayStore.set(template.value,{[name]:Number(input.value)});showOverlaySettings();};
@@ -496,7 +584,7 @@ function writingBoard(){
   function switchTemplate(){
     access.abort();
     tablet.release();
-    ({stylus,storageKey}=animalExercise?animals:group);
+    ({stylus,storageKey}=current());
     tablet=boards.open(storageKey,validAction);
     stylus.restore(undefined,'a');drag=null;lastPointer=null;
     mode(inspecting);fillOverlay();showOverlaySettings();claimBoard();

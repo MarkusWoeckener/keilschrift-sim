@@ -2,10 +2,24 @@
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Keilschrift schreiben · N5147</title><link rel="stylesheet" href="schreiben.css"><script src="erscheinungsbild.js"></script></head>
 <body><main>
-<header class="intro"><div><h1>Keilschrift schreiben</h1><p>Wähle die Griffelstellung und setze jeden Keil mit einem Klick in den Ton.</p></div>
-<div class="row"><button class="themeToggle" data-theme-toggle aria-pressed="false">Dunkler Modus</button><label class="toggle"><input id="showRef" type="checkbox" checked>Vorlage einblenden</label><label class="toggle"><input id="refLeft" type="checkbox">Vorlage links</label><button id="fullscreen" type="button" aria-pressed="false">Vollbild</button></div></header>
-<label class="templateChoice" for="template">Vorlage
-<select id="template"><option value="n5147">Keilgruppe · N5147</option><option value="haustiere">Haustiere · drei Wörter</option></select></label>
+<header class="bar"><h1>Keilschrift schreiben</h1>
+<label class="templateChoice" for="template">Vorlage <select id="template"><option value="n5147">Keilgruppe · N5147</option><option value="haustiere">Haustiere · drei Wörter</option><option value="atf">Eigene Vorlage · ATF-Datei</option></select></label>
+<div class="row barTools"><button class="themeToggle" data-theme-toggle aria-pressed="false">Dunkler Modus</button><button id="bigUi" class="stateToggle" type="button" aria-pressed="false">Große Bedienung</button><label class="toggle"><input id="showRef" type="checkbox" checked>Vorlage einblenden</label><label class="toggle"><input id="refLeft" type="checkbox">Vorlage links</label><button id="fullscreen" type="button" aria-pressed="false">Vollbild</button><button id="helpOpen" type="button" aria-keyshortcuts="? F1" aria-haspopup="dialog">Hilfe <kbd>F1</kbd></button></div></header>
+<dialog id="help" aria-labelledby="helpTitle"><div class="helpHead"><h2 id="helpTitle">So schreibst du</h2><button id="helpClose" type="button">Schließen</button></div>
+<ol class="helpSteps"><li>Griffelstellung wählen: <kbd>A</kbd> waagerecht, <kbd>S</kbd> senkrecht, <kbd>D</kbd> Winkelhaken, <kbd>F</kbd> rechts abwärts, <kbd>E</kbd> rechts aufwärts.</li><li>Mit der Maus auf die Tafel zeigen und klicken. Jeder Klick drückt einen Keil in den Ton.</li><li>Mit <strong>Streiflicht</strong> die Tafel drehen und die eigene Schrift ansehen.</li><li><strong>Vorlage auf Tafel</strong> einschalten, über die eigenen Keile legen und <strong>Keile prüfen</strong> drücken: grün passt, rot fehlt, orange hat eine andere Griffelstellung.</li></ol>
+<h3>Tastenkürzel</h3><table class="keys"><tbody>
+<tr><th scope="row"><kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>E</kbd></th><td>Griffelstellung wählen. Dieselbe Taste noch einmal schaltet die Eindrucktiefe weiter: flach, mittel, tief.</td></tr>
+<tr><th scope="row">Mausrad</th><td>Griffelwinkel: nach vorn steiler (kürzerer, tieferer Keil), nach hinten flacher (längerer Keil).</td></tr>
+<tr><th scope="row"><kbd>Umschalt</kbd> + Mausrad</th><td>Tafel zoomen. Im Streiflicht zoomt das Mausrad auch ohne Umschalt.</td></tr>
+<tr><th scope="row"><kbd>Umschalt</kbd> + Ziehen</th><td>Ansicht verschieben.</td></tr>
+<tr><th scope="row"><kbd>Tab</kbd></th><td>Zur Tafel wechseln. Die Vorschau erscheint in der Mitte.</td></tr>
+<tr><th scope="row">Pfeiltasten</th><td>Vorschau verschieben, mit <kbd>Umschalt</kbd> in großen Schritten. Im Streiflicht drehen sie die Tafel.</td></tr>
+<tr><th scope="row"><kbd>Leertaste</kbd></th><td>Keil an der Vorschau setzen.</td></tr>
+<tr><th scope="row"><kbd>Strg</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></th><td>Rückgängig / Wiederholen.</td></tr>
+<tr><th scope="row"><kbd>0</kbd> oder <kbd>Pos1</kbd></th><td>Im Streiflicht die Ansicht zurücksetzen.</td></tr>
+<tr><th scope="row"><kbd>Bild↑</kbd> <kbd>Bild↓</kbd></th><td>Vorige oder nächste Zeile der Vorlage.</td></tr>
+<tr><th scope="row"><kbd>F1</kbd> oder <kbd>?</kbd></th><td>Diese Hilfe. <kbd>Esc</kbd> schließt sie.</td></tr>
+</tbody></table></dialog>
 <div id="workspace">
 <section aria-labelledby="tabletTitle"><div class="head"><h2 id="tabletTitle">Tontafel</h2>
 <div class="switch" aria-label="Tafelansicht" role="group"><button id="write" aria-pressed="true">Schreiben</button><button id="inspect" aria-pressed="false">Streiflicht</button></div><button id="resetView" type="button" hidden>Ansicht zurücksetzen</button></div>
@@ -14,18 +28,18 @@
 <div class="body"><div id="tools" role="group" aria-label="Griffelstellung">
 <button data-tool="a" aria-pressed="true"><kbd>A</kbd>Waagerecht</button><button data-tool="s" aria-pressed="false"><kbd>S</kbd>Senkrecht</button><button data-tool="d" aria-pressed="false"><kbd>D</kbd>Winkelhaken</button>
 <button data-tool="f" aria-pressed="false"><kbd>F</kbd>Rechts abwärts ↘</button><button data-tool="e" aria-pressed="false"><kbd>E</kbd>Rechts aufwärts ↗</button></div>
-<small>Gleiche Haltungstaste erneut drücken oder anklicken, um die Eindrucktiefe zu wechseln. Die Länge des Keils folgt dem Griffelwinkel (Mausrad).</small><p id="variant" role="status"></p>
+<p class="toolHint">Noch einmal drücken: nächste Tiefe. Mausrad: Winkel.</p><p id="variant" role="status"></p>
 <div class="row settings"><label class="toggle"><input id="outline" type="checkbox" checked>Umrissvorschau</label>
 <div class="zoom"><span>Tafelzoom</span><button id="out" aria-label="Tafel verkleinern">−</button><output id="zoom">100 %</output><button id="in" aria-label="Tafel vergrößern">+</button></div></div>
-<div class="overlayControls"><label class="toggle"><input id="overlayOn" type="checkbox">Vorlage auf Tafel</label>
+<div class="overlayControls"><div class="row compareRow"><label class="toggle"><input id="overlayOn" type="checkbox">Vorlage auf Tafel</label><button id="compare" type="button">Keile prüfen</button></div><p id="compareResult" role="status"></p>
 <fieldset id="overlaySettings" hidden><legend>Umzeichnung auf der Tafel</legend>
 <label>Deckkraft <input id="overlayOpacity" type="range" min="10" max="90" step="5"><output></output></label>
 <label>Größe <input id="overlaySize" type="range" min="30" max="250" step="5"><output></output></label>
 <label>Waagerecht <input id="overlayX" type="range" min="-50" max="50" step="1"><output></output></label>
 <label>Senkrecht <input id="overlayY" type="range" min="-50" max="50" step="1"><output></output></label>
 <button id="overlayReset" type="button">Ausgangslage</button></fieldset></div>
-<p id="hint">Leertaste setzt einen Keil an der Vorschau, die Pfeiltasten verschieben sie (mit Umschalt weiter). Mausrad stellt den Griffelwinkel ein (nach vorn steiler), Umschalt + Mausrad zoomt. Zum Verschieben der Ansicht Umschalt gedrückt halten und ziehen.</p>
-<div class="history"><button id="undo" disabled>Rückgängig</button><button id="redo" disabled>Wiederholen</button><button id="clear" disabled>Tafel leeren</button><button id="saveImage" type="button">Als Bild speichern</button><output id="count" aria-live="polite">0 Keile</output></div>
+<p id="hint">Klick oder Leertaste setzt einen Keil. Alle Tastenkürzel: <kbd>F1</kbd></p>
+<div class="history"><button id="undo" disabled>Rückgängig</button><button id="redo" disabled>Wiederholen</button><button id="saveImage" type="button">Als Bild speichern</button><output id="count" aria-live="polite">0 Keile</output><button id="clear" class="danger" disabled>Tafel leeren</button></div>
 <p id="ton" role="status"></p><p id="status" role="status"></p></div></section>
 <section id="reference" aria-labelledby="referenceTitle"><div class="head"><h2 id="referenceTitle">Vorlage · N5147</h2></div>
 <div class="refScroll" tabindex="0" role="region" aria-label="Vergrößerte Vorlage mit den Pfeiltasten verschieben"><img id="photo" alt="Links steht ein senkrechter Keil. Rechts liegen zwei waagerechte Keile übereinander. Am Ende des unteren sitzt der Winkelhaken."></div>
@@ -34,5 +48,5 @@
 <div class="zoom settings"><span>Vorlagenzoom</span><button id="refOut" aria-label="Vorlage verkleinern">−</button><output id="refZoom">100 %</output><button id="refIn" aria-label="Vorlage vergrößern">+</button></div>
 <p id="caption">Foto der Tafelrückseite · Penn Museum, Nippur.</p></div></section>
 </div></main>
-<script src="vendor/three.js"></script><script src="haustiere/belege.js"></script><script src="haustiere/vorlage.js"></script><script src="griffel.js"></script><script src="griffelform.js"></script><script src="hoehenfeld.js"></script><script src="mpm.js"></script><script src="mpm-webgpu.js"></script><script src="tafelspeicher.js"></script><script src="tafelrechner.js"></script><script src="abdruck.js"></script><script src="tafelvorlage.js"></script><script src="vorlagenbild.js"></script><script src="schreiben.js"></script>
+<script src="vendor/three.js"></script><script src="haustiere/belege.js"></script><script src="haustiere/vorlage.js"></script><script src="griffel.js"></script><script src="griffelform.js"></script><script src="hoehenfeld.js"></script><script src="mpm.js"></script><script src="mpm-webgpu.js"></script><script src="tafelspeicher.js"></script><script src="tafelrechner.js"></script><script src="abdruck.js"></script><script src="tafelvorlage.js"></script><script src="vergleich.js"></script><script src="vorlagenbild.js"></script><script src="atf/zeichenliste.js"></script><script src="atf/atf.js"></script><script src="atf/schriften.js"></script><script src="atf/lizenz.js"></script><script src="atf/vorlage.js"></script><script src="schreiben.js"></script>
 </body></html>

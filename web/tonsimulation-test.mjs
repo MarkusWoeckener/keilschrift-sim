@@ -43,7 +43,7 @@ export async function checkTone({call,evaluate,ready,events,url}){
   await call('Page.reload');await loaded();
   for(let i=0;i<200&&await evaluate("MpmGpu.zustand==='pruefen'");i++)await delay(100);
   assert.equal(await evaluate('MpmGpu.zustand'),'bereit','WebGPU bereit: '+await evaluate('MpmGpu.grund()'));
-  assert.match(await tone(),/^Ton: Simulation \(Grafikkarte\)$/);
+  assert.match(await tone(),/^Ton: genaue Simulation auf der Grafikkarte$/);
   const gpu=await evaluate('MpmGpu.beschreibung');
   const times={};
   // Keil (A, 11°, tief) und Winkelhaken (D, 43°, tief) auf leerer Tafel, mit Einsinken, gegen das Höhenfeld.
@@ -67,7 +67,7 @@ export async function checkTone({call,evaluate,ready,events,url}){
     const rms=await deviation(action);
     assert(rms<=limit,`${tool.toUpperCase()}: RMS ${rms.toFixed(4)} mm über ${limit} mm`);
     times[tool+'Rms']=+rms.toFixed(4);
-    assert.match(await tone(),/^Ton: Simulation \(Grafikkarte\)$/);
+    assert.match(await tone(),/^Ton: genaue Simulation auf der Grafikkarte$/);
   }
   // Schnelle Klicks: alle in Reihenfolge im Verlauf, alle gerechnet.
   const computed=await evaluate("board.engine.statistik.modelle['mpm-webgpu-v1']");
@@ -100,7 +100,7 @@ export async function checkTone({call,evaluate,ready,events,url}){
   await idle('Geräteverlust');
   const lost=(await journal()).actions.at(-1);
   assert.equal(lost[4],'hoehenfeld-v1','Abdruck nach Geräteverlust als Höhenfeld gekennzeichnet');
-  assert.match(await tone(),/^Ton: Höhenfeld/);
+  assert.match(await tone(),/^Ton: einfache Berechnung/);
   await space();
   assert.equal((await journal()).actions.at(-1)[4],'hoehenfeld-v1','Weitere Abdrücke mit dem Höhenfeld');
   assert.equal(await evaluate('board.engine.rechnet'),false,'Höhenfeld rechnet sofort');
@@ -112,7 +112,7 @@ export async function checkTone({call,evaluate,ready,events,url}){
   const {identifier}=await call('Page.addScriptToEvaluateOnNewDocument',{source:"Object.defineProperty(Navigator.prototype,'gpu',{get:()=>undefined,configurable:true})"});
   await call('Page.reload');await loaded();
   for(let i=0;i<50&&await evaluate("MpmGpu.zustand==='pruefen'");i++)await delay(100);
-  assert.match(await tone(),/^Ton: Höhenfeld · ohne Grafikkarte/);
+  assert.match(await tone(),/^Ton: einfache Berechnung · keine Grafikkarte nutzbar/);
   await aimCentre();await key('a','KeyA');await space();
   const fallback=(await journal()).actions.at(-1);
   assert.equal(fallback[4],'hoehenfeld-v1');

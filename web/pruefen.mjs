@@ -103,6 +103,18 @@ try{
     const {checkControls}=await import('./tafelbedienung-test.mjs');
     await checkControls({call,evaluate,ready,url});
     console.log('Bedienungsprüfung auf der Einzeldatei bestanden.');
+    // ATF-Vorlage mit den eingebetteten Schriften: auch dabei keine weitere Datei.
+    const {checkAtf}=await import('./atf-pruefen.mjs');
+    events.length=0;
+    await checkAtf({call,evaluate,ready,url});
+    const page=new URL(url).pathname;
+    const requests=events.filter(e=>e.method==='Network.requestWillBeSent').map(e=>e.params.request.url)
+      .filter(u=>!u.startsWith('data:')&&!u.startsWith('blob:')&&new URL(u).pathname!==page);
+    assert.deepEqual(requests,[],'ATF-Vorlage der Einzeldatei lädt keine weiteren Dateien');
+    assert(await evaluate("[...document.fonts].filter(f=>f.family.startsWith('\"Keil')||f.family.startsWith('Keil')).every(f=>f.status==='loaded')"),'Eingebettete Schriften geladen');
+  }else if(process.argv.includes('--atf')){
+    const {checkAtf}=await import('./atf-pruefen.mjs');
+    await checkAtf({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href});
   }else if(process.argv.includes('--vorlagen')){
     const {checkTemplates}=await import('./vorlagen-test.mjs');
     await checkTemplates({call,evaluate,ready,url:pathToFileURL(path.resolve(root,'../Keilschrift.html')).href});

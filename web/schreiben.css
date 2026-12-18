@@ -30,8 +30,80 @@ button kbd{font:700 .92em ui-monospace,monospace;border:1px solid currentColor;b
 /* Anordnung: Vorlage links der Tafel, Tafel ohne Vorlage größer, Vollbild der ganzen Seite. */
 #workspace.refLeft{grid-template-columns:minmax(0,1fr) minmax(0,1.42fr)}#workspace.refLeft #reference{order:-1}#workspace.solo{grid-template-columns:minmax(0,1fr)}
 #workspace.solo canvas{height:clamp(310px,calc(100vh - 7rem),1400px)}
-main:fullscreen{max-width:none;overflow:auto;background:#efede5;padding:.6rem 1rem}main:fullscreen .intro{margin-bottom:.5rem}main:fullscreen .intro>div:first-child{display:none}main:fullscreen .templateChoice{margin-bottom:.5rem}
+main:fullscreen{max-width:none;overflow:auto;background:#efede5;padding:.6rem 1rem}main:fullscreen .bar{margin-bottom:.5rem}main:fullscreen .bar h1{display:none}
 main:fullscreen canvas{height:calc(100vh - 13rem)}main:fullscreen #workspace.solo canvas{height:calc(100vh - 13rem)}
 :root[data-theme=dark] main:fullscreen{background:#1b1c19}
 @media(max-width:900px){#workspace.refLeft:not(.solo){grid-template-columns:minmax(0,.78fr) minmax(0,1fr)}}
 @media(max-width:720px){#workspace.refLeft:not(.solo){grid-template-columns:1fr}}
+/* ATF-Vorlage: Keilschrift aus einer ATF-Datei, Schrift je Sprache (web/atf/). */
+#reference{--keil:sans-serif;--keilGroesse:1}
+.atf h3{font-family:Georgia,serif;font-weight:500;font-size:1.2rem;margin:1rem 0 .2rem}
+.atfQuelle,.atfSchriftWahl,.atfNav{justify-content:flex-start}.atfNav{margin:.4rem 0}
+.fileButton{position:relative;display:inline-flex;align-items:center;min-height:46px;font-weight:600;background:#fffdf7;border:1px solid #878b7f;border-radius:6px;padding:.35em .68em;cursor:pointer}
+.fileButton:hover{box-shadow:inset 0 0 0 2px currentColor}.fileButton input{position:absolute;opacity:0;width:1px;height:1px}
+.fileButton:focus-within{outline:4px solid #0966a0;outline-offset:2px}
+.atfWahl{display:inline-flex;align-items:center;gap:.45rem;font-weight:600;flex-wrap:wrap}
+.atfWahl select{font:inherit;color:inherit;background:#fffdf7;border:1px solid #878b7f;border-radius:6px;min-height:46px;max-width:100%;padding:.3em .5em}
+.atfWahl select:focus-visible{outline:4px solid #0966a0;outline-offset:2px}
+#reference.ziehen{outline:4px dashed var(--green);outline-offset:-6px}
+.body #atfFehler{color:#a3241a;font-weight:700}.body #atfFehler:empty{display:none}
+.body #atfTafel{font-weight:600;margin:.2rem 0}.body #atfOrt{font-weight:700;margin:.5rem 0 .2rem;color:#173f32}
+#atfKeil,.keilZeile{font-family:var(--keil);font-size:calc(3.4rem * var(--keilGroesse));line-height:1.35;letter-spacing:.06em;background:#efe2c6;color:#2e2b25;border-radius:8px;padding:.15em .3em;overflow-wrap:anywhere;min-height:1.4em}
+#atfKeil .gewaehlt{background:#ffd043;border-radius:4px;box-shadow:0 0 0 3px #151c18}
+.body #atfUmschrift{font-size:1.5rem;font-weight:600;margin:.4rem 0 0;color:inherit;word-spacing:.25em}
+.body #atfUebersetzung{font-size:1.1rem;margin:.2rem 0}.body #atfUebersetzung:empty{display:none}
+#atfZeichen{display:flex;flex-wrap:wrap;gap:.6rem}
+.atfWort{display:flex;flex-wrap:wrap;gap:.35rem;padding:.3rem;border:2px dotted var(--line);border-radius:10px}
+.atfKarte{display:flex;flex-direction:column;align-items:center;min-width:7.5rem;max-width:100%;padding:.35rem;gap:.15rem;font-weight:600;border-radius:8px}
+.atfKarte .glyph{font-family:var(--keil);font-weight:400;font-size:calc(3.2rem * var(--keilGroesse));line-height:1.25;min-height:1.3em;min-width:1.3em;padding:0 .15em;background:#efe2c6;color:#2e2b25;border-radius:6px}
+.atfKarte .name{font-size:1.15rem}.atfKarte small{font-size:.8rem;font-weight:400;line-height:1.3}
+.atfKarte .leer{display:flex;align-items:center;justify-content:center;min-height:4rem;font-weight:400;font-size:.85rem;border:2px dashed var(--line);border-radius:6px;padding:.3rem}
+.atfKarte .keile{display:flex;flex-direction:column;align-items:center}.atfKarte .keile svg{width:7rem;height:4.5rem;background:#efe2c6;border-radius:6px}
+.atfKarte.weg .glyph{opacity:.55}
+.atfKarte[aria-pressed=true] .glyph{background:#ffd043}
+.atfKarte:disabled{opacity:1}
+.body #atfBilanz{font-weight:600}
+.atfTipp{font-size:.92rem}
+.atf details{margin:.6rem 0}.atf summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.atf summary:focus-visible{outline:4px solid #0966a0;outline-offset:-4px}
+#atfListe{max-height:50vh;overflow:auto}
+.atfSeite{font-family:Georgia,serif;font-size:1.1rem;margin:.6rem 0 .2rem;border-bottom:2px solid var(--line)}
+.atfZustand{font-style:italic;margin:.2rem 0 .2rem 3.4em}
+.atfZeile{display:grid;grid-template-columns:3em 1fr;gap:.4em;width:100%;text-align:left;font-weight:500;margin:.15rem 0}
+.atfZeile .nr{font-weight:700}.atfZeile .keil{display:block;font-family:var(--keil);font-size:1.3em;font-weight:400}
+.atfZeile[aria-current=true]{background:#ffe58a;border:3px solid var(--green)}
+#atfQuelltext{width:100%;min-height:14em;font:15px/1.4 ui-monospace,Consolas,monospace;color:inherit;background:#fffdf7;border:1px solid #878b7f;border-radius:6px;padding:.5rem}
+#atfQuelltext:focus-visible{outline:4px solid #0966a0;outline-offset:2px}
+.atfLizenz pre{white-space:pre-wrap;font-size:.75rem;max-height:18em;overflow:auto;border:1px solid var(--line);padding:.5rem}
+.atfLizenz p{font-size:.9rem}
+:root[data-theme=dark] :is(.fileButton,.atfWahl select,#atfQuelltext){background:#33342f;border-color:#8d9084}
+:root[data-theme=dark] .body #atfOrt{color:#a8e0c6}
+:root[data-theme=dark] .body #atfFehler{color:#ff9d8f}
+:root[data-theme=dark] .atfZeile[aria-current=true]{background:#5c4a0f}
+:root[data-theme=dark] :is(.fileButton:focus-within,.atfWahl select:focus-visible,#atfQuelltext:focus-visible,.atf summary:focus-visible){outline-color:#6cc0ff}
+/* Kopfleiste: Titel, Vorlage und Schalter in einer schmalen Zeile. */
+.bar{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1.2rem;margin-bottom:.8rem}
+.bar h1{font-size:1.7rem;letter-spacing:-.02em;margin-right:auto}
+.bar .templateChoice{margin:0;order:0}.barTools{justify-content:flex-end;gap:.45rem}
+.stateToggle::after{content:" · aus";font-weight:400}.stateToggle[aria-pressed=true]::after{content:" · an"}
+#helpOpen kbd{margin:0 0 0 .3em}
+/* Größere Schrift: nichts unter 18 px, mit „Große Bedienung“ alles um ein Viertel größer. */
+small,.atfTipp,.toolHint,.atfKarte small,.atfLizenz p,#atfQuelltext{font-size:1rem}
+.body p.toolHint{margin:.4em 0}
+:root.gross{font-size:22px}:root.gross body{font-size:22px}
+:root.gross canvas{height:clamp(310px,52vh,700px)}
+/* „Tafel leeren“ steht abgesetzt am Ende und ist als einschneidende Aktion gekennzeichnet. */
+.history #clear{margin-left:1.5rem;border:2px solid #a3241a;color:#8a1f16}
+:root[data-theme=dark] .history #clear{border-color:#ff9d8f;color:#ffb4a8}
+/* Hilfe mit allen Tastenkürzeln. */
+#help{max-width:min(48rem,94vw);max-height:90vh;border:1px solid var(--line);border-radius:12px;padding:1rem 1.3rem;background:var(--paper);color:inherit}
+#help::backdrop{background:rgba(0,0,0,.45)}
+.helpHead{display:flex;justify-content:space-between;align-items:center;gap:1rem}
+#help h3{font-family:Georgia,serif;font-weight:500;font-size:1.25rem;margin:1rem 0 .4rem}
+.helpSteps{padding-left:1.4em}.helpSteps li{margin:.3em 0}
+.keys{border-collapse:collapse;width:100%}.keys th,.keys td{text-align:left;vertical-align:top;padding:.45em .5em;border-bottom:1px solid var(--line)}.keys th{white-space:nowrap;font-weight:600}
+#help kbd,#hint kbd{font:700 .92em ui-monospace,monospace;border:1px solid currentColor;border-radius:3px;padding:0 .28em}
+.keilZeile{font-size:2.6rem;margin:.4rem 0}.lessonNav .atfNav{margin:.3rem 0 .5rem}
+main{padding:clamp(10px,1.6vw,30px)}
+#overlayMarks{position:absolute;pointer-events:none;overflow:visible}
+.compareRow{justify-content:flex-start;gap:1.2rem}.body #compareResult{font-weight:600;margin:.3em 0}.body #compareResult:empty{display:none}

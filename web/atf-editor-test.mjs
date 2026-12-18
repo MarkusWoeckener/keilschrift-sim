@@ -70,6 +70,13 @@ assert.deepEqual(plain(fehler.map(h => h.meldung)), [
   'Geschweifte Klammer { ist nicht geschlossen.'
 ]);
 
+// Nackte Zahl ab 60: Hinweis auf die eindeutige 60er-Schreibweise, Tooltip mit der Zerlegung.
+const sechzig = S.analysiere('&X000001 = Z\n1. 75 udu');
+assert.deepEqual(plain(sechzig.hinweise.map(h => [h.art, h.meldung, h.spalte])),
+  [['hinweis', 'Die Zahl 75 steht als 60er-Zahl da: 1(gesz2) 1(u) 5(disz). So geschrieben ist sie eindeutig.', 3]]);
+assert.equal(S.keilVon(sechzig.zeilen[1].teile.find(t => t.text === '75')), '𒐕𒌋𒐊');
+assert.match(S.erklaere(sechzig.zeilen[1].teile.find(t => t.text === '75')).zeilen.join(' '), /Im 60er-System: 1\(gesz2\) 1\(u\) 5\(disz\)/);
+
 // Gliederung für die Vorschau: Seiten, Zustand, Zeilen mit Übersetzung und Quellzeile.
 const [tafel] = analyse.tafeln;
 assert.equal(tafel.nummer, 'P228735');

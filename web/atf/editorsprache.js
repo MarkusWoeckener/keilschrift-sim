@@ -179,6 +179,10 @@ const AtfSprache=(()=>{
         if(teil.k==='unbekannt')hinweis('fehler','Unerwartetes Zeichen „'+teil.text+'“.',teil);
         if(!teil.zeichen)continue;
         const e=nachschlagen(teil);teil.eintrag=e;
+        if(teil.k==='zahl'&&/^\d+$/.test(teil.roh)&&+teil.roh>=60){
+          const z=Atf.sechziger(+teil.roh);
+          hinweis('hinweis',z?'Die Zahl '+teil.roh+' steht als 60er-Zahl da: '+z.join(' ')+'. So geschrieben ist sie eindeutig.':'Die Zahl '+teil.roh+' ist zu groß für die Darstellung.',teil);
+        }
         if(!e.treffer&&!['bruch','unlesbar'].includes(teil.k)&&!(teil.k==='zahl'&&/^n\(/.test(teil.roh))){
           hinweis('fehler',(teil.k==='logo'?'Zeichenname':'Lesung')+' „'+teil.roh+'“ steht nicht in der Zeichenliste.',teil);
           teil.k+=' unbekannt';
@@ -352,6 +356,7 @@ const AtfSprache=(()=>{
       if(k==='unlesbar')return {titel:'x · unlesbares Zeichen',zeilen:['Ein Zeichen ist zu sehen, aber nicht zu lesen.']};
       const zeilen=[],t=e.treffer;
       let titel=k==='zahl'?'Zahl '+teil.roh:k==='det'?'Deutezeichen '+Atf.anzeige(Atf.schluessel(teil.roh)):Atf.anzeige(/^[A-Z|]/.test(teil.roh)?teil.roh:Atf.schluessel(teil.roh));
+      if(k==='zahl'&&/^\d+$/.test(teil.roh)&&+teil.roh>9){const z=Atf.sechziger(+teil.roh);if(z)zeilen.push('Im 60er-System: '+z.join(' '));}
       if(k==='det'){const b=Atf.DEUTEZEICHEN[Atf.schluessel(teil.roh)];if(b)zeilen.push('Bestimmt das folgende Wort als: '+b+'. Wird nicht gesprochen.');}
       if(teil.logo&&k!=='det')zeilen.push('Logogramm (Wortzeichen) im akkadischen Text.');
       else if(k==='logo')zeilen.push('Zeichenname oder Logogramm.');

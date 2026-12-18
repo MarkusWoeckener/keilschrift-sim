@@ -52,6 +52,16 @@ export async function checkAtfEditor({call,evaluate,url,einzeldatei=false}){
   await evaluate("document.execCommand('undo')");
   assert.match(await text(),/\n5\. sza$/,'Strg+Z nimmt den Vorschlag zurück');
   await evaluate("document.execCommand('redo')");
+  // Deutezeichen: Tab übernimmt und schließt die Klammer.
+  await type(' {g');await wait("!byId('vorschlaege').hidden",'Vorschläge zu {g');
+  assert.equal(await evaluate("byId('vorschlaege').querySelector('[aria-selected=true] .wort').textContent"),'geš');
+  await key('Tab','Tab',9);
+  assert.match(await text(),/\n5\. sza2 \{gesz\}$/,'Klammer geschlossen');
+  assert.equal(await evaluate("(()=>{const t=byId('quelltext');return t.selectionStart===t.value.length})()"),true,'Schreibmarke hinter der Klammer');
+  await type('tukul');
+  await evaluate("(()=>{const v=byId('quelltext').value;atfEditor.ersetzen(v.length-12,v.length,'')})()");
+  assert.match(await text(),/\n5\. sza2$/);
+  await key('Escape','Escape',27);
   // Esc schließt, Strg+Leertaste öffnet wieder.
   await type('-n');await wait("!byId('vorschlaege').hidden",'Vorschläge zu n');
   await key('Escape','Escape',27);

@@ -56,8 +56,13 @@
 /* Stelle der Schreibmarke */
 #marke{border:1px solid var(--line);border-radius:8px;padding:.4rem .7rem;min-height:5.5rem}
 .body #markeOrt{margin:0;font-weight:700;color:#173f32}
-#markeKeil{font-family:var(--keil,sans-serif);font-size:2.4rem;line-height:1.35;min-height:1.35em;overflow-wrap:anywhere}
+#markeKeil{font-family:var(--keil,sans-serif);font-size:2.4rem;line-height:1.6;min-height:1.7em;overflow-wrap:anywhere;
+  background:#efe2c6;color:#2e2b25;border-radius:6px;padding:.15em .3em;margin:.2rem 0 .5rem}
+#markeKeil span{display:inline-block;line-height:1.25;padding:0 .08em;vertical-align:middle}
 #markeKeil .hier{background:#ffd043;border-radius:4px;box-shadow:0 0 0 2px #151c18}
+#marke .markeTitel{margin:.3rem 0 0;font-size:1rem}#marke .markeTitel:has(+#markeKeil:empty){display:none}
+#markeKeil:empty{display:none}
+#markeInfo{border-top:1px solid var(--line);padding-top:.3rem}#markeInfo:empty{display:none}
 #markeInfo p{margin:.1rem 0}#markeInfo .glyph{font-family:var(--keil,sans-serif);font-size:2rem}#markeInfo .fehler{color:#a3241a;font-weight:700}
 #pruefung summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer}
 #hinweise{list-style:none;margin:0;padding:0;max-height:14rem;overflow:auto}
@@ -106,7 +111,7 @@
 :root[data-theme=dark] .vZeile.aktuell{background:#4a3f12}
 :root[data-theme=dark] .vKeil{background:#efe2c6;border-radius:6px;padding:0 .2em}
 :root[data-theme=dark] .vNamen{color:#cfccc0}
-:root[data-theme=dark] :is(#markeKeil,#markeInfo .glyph){background:#efe2c6;color:#2e2b25;border-radius:6px;padding:0 .2em}
+:root[data-theme=dark] #markeInfo .glyph{background:#efe2c6;color:#2e2b25;border-radius:6px;padding:0 .2em}
 
 /* Drucken: nur die Vorschau, schwarz auf weiß. */
 @media print{

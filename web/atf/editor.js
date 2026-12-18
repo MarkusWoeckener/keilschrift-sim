@@ -149,7 +149,8 @@ const atfEditor=(()=>{
     const info=byId('markeInfo');info.replaceChildren();
     const e=AtfSprache.erklaere(teil,z);
     const eigene=analyse.hinweise.filter(h=>h.zeile===zeile&&(!teil||h.spalte<=spalte&&spalte<=h.spalte+h.laenge));
-    if(e)erklaerungAnfuegen(info,e);
+    // Das Zeichen steht schon hervorgehoben in der Zeile darüber, hier also nur sein Text.
+    if(e)erklaerungAnfuegen(info,Object.assign({},e,{glyph:''}));
     for(const h of eigene){const p=document.createElement('p');p.className='fehler';p.textContent=h.meldung;info.append(p);}
     if(!e&&!eigene.length){const p=document.createElement('p');p.textContent=z&&z.art==='leer'?'Leere Zeile.':'';info.append(p);}
   }
@@ -239,7 +240,9 @@ const atfEditor=(()=>{
   function uebernehmen(){
     if(!vorschlag)return;
     const e=vorschlag.liste[gewaehlt];
-    ersetzen(vorschlag.von,vorschlag.bis,e.einfuegen);
+    // Deutezeichen: die geschweifte Klammer gleich mit schließen, die Schreibmarke steht dahinter.
+    const zu=vorschlag.art==='det'&&ta.value[vorschlag.bis]!=='}'?'}':'';
+    ersetzen(vorschlag.von,vorschlag.bis,e.einfuegen+zu);
     vorschlaegeZu();
   }
   // Text ersetzen, so dass Strg+Z es wieder rückgängig macht.

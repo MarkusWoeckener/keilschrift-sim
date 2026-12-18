@@ -254,6 +254,7 @@ function writingBoard(){
   let inspecting=false,zoom=1,panX=0,panY=0;
   // Ausgangslage im Streiflicht: oberer Rand um 0,62 rad nach hinten gekippt.
   const startTurn=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-.62),turn=startTurn.clone();
+  const startInverse=startTurn.clone().invert(),follow=new THREE.Quaternion(),unfollow=new THREE.Matrix4();
   let hover=null,lastPointer=null,keyAim=null,drag=null,frame=0;
   const marker=byId('preview').querySelector('g'),paths=marker.querySelectorAll('path');
   const plane=new THREE.Plane(new THREE.Vector3(0,0,1),0),ray=new THREE.Raycaster();
@@ -266,12 +267,16 @@ function writingBoard(){
     camera.lookAt(panX,panY,0);camera.updateProjectionMatrix();camera.updateMatrixWorld();
     // Gleicher Bildausschnitt in der Ebene der Tafelmitte wie die Parallelprojektion.
     depthCamera.fov=2*THREE.MathUtils.radToDeg(Math.atan(camera.top/viewDistance));depthCamera.aspect=w/h;
-    depthCamera.position.set(panX,panY,viewDistance);depthCamera.up.set(0,1,0);
-    depthCamera.lookAt(panX,panY,0);depthCamera.updateProjectionMatrix();depthCamera.updateMatrixWorld();
+    // Die Kamera folgt der Drehung der Tafel. Die Tafel bleibt im Bild, nur das Licht fällt anders.
+    follow.copy(turn).multiply(startInverse);
+    depthCamera.position.set(panX,panY,viewDistance).applyQuaternion(follow);depthCamera.up.set(0,1,0).applyQuaternion(follow);
+    depthCamera.lookAt(new THREE.Vector3(panX,panY,0).applyQuaternion(follow));depthCamera.updateProjectionMatrix();depthCamera.updateMatrixWorld();
   }
   function planePoint(clientX,clientY){
     const r=canvas.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(2*(clientX-r.left)/r.width-1,1-2*(clientY-r.top)/r.height),view());
+    // Im Streiflicht in den Raum der mitgedrehten Kamera zurückrechnen, damit Zoom und Verschieben wie bisher rechnen.
+    if(inspecting)ray.ray.applyMatrix4(unfollow.makeRotationFromQuaternion(follow).invert());
     return ray.ray.intersectPlane(plane,new THREE.Vector3());
   }
   function hit(clientX,clientY){
@@ -336,10 +341,11 @@ function writingBoard(){
     byId('resetView').hidden=!check;
     lastPointer=null;keyAim=null;cameraForSize();schedule();
   }
-  // Waagerecht ziehen dreht um die senkrechte Achse des Bildschirms, senkrecht ziehen kippt um die Querachse der Tafel.
-  const axisX=new THREE.Vector3(1,0,0),axisY=new THREE.Vector3(0,1,0),step3d=new THREE.Quaternion();
+  // Die Kamera folgt der Tafel, also drehen beide Achsen mit: waagerecht ziehen dreht um die senkrechte Achse
+  // des Bildes, senkrecht ziehen kippt um die Querachse der Tafel. Das Licht bleibt im Raum stehen.
+  const axisX=new THREE.Vector3(1,0,0),axisY=new THREE.Vector3(0,1,0).applyQuaternion(startInverse),step3d=new THREE.Quaternion();
   function orbit(ax,ay){
-    turn.premultiply(step3d.setFromAxisAngle(axisY,ax)).multiply(step3d.setFromAxisAngle(axisX,ay)).normalize();
+    turn.multiply(step3d.setFromAxisAngle(axisY,ax)).multiply(step3d.setFromAxisAngle(axisX,ay)).normalize();
     pose();
   }
   // Lage der Tafel und Sonne für den aktuellen Modus. Schatten werden bei jeder Änderung neu berechnet.
@@ -618,7 +624,7 @@ function writingBoard(){
   MpmGpu?.beiVerlust(()=>{showStylus();showModel();});
   showModel();
   // Ansicht für die Prüfungen: Kamera, Lage der Tafel und Sonne.
-  const ansicht=()=>[...camera.position.toArray(),...body.quaternion.toArray()];
+  const ansicht=()=>[...camera.position.toArray(),...depthCamera.position.toArray(),...body.quaternion.toArray()];
   return {fields,camera,renderer,render,ansicht,sonne:()=>sun.position.toArray(),stylusKey:()=>stylus.key,switchTemplate,exportImage,exportFileName,resetView,engine,idle:()=>engine.idle()};
 }
 let board;

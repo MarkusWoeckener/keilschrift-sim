@@ -56,8 +56,7 @@ export async function checkControls({call,evaluate,ready,url}){
   const cam=await evaluate('board.render(),board.ansicht()'),sonne=await evaluate('board.sonne()');
   await space();assert.equal(await count(),3);
   await arrow('Left');await arrow('Up');
-  // Die Tafel dreht sich, das Licht bleibt im Raum stehen. So wandern die Schatten beim Drehen mit.
-  assert.deepEqual(await evaluate('board.ansicht().slice(0,3)'),cam.slice(0,3),'Kamera bleibt beim Drehen stehen');
+  // Tafel und Kamera drehen sich, das Licht bleibt im Raum stehen. So fallen die Schatten beim Drehen anders.
   assert.deepEqual(await evaluate('board.sonne()'),sonne,'Licht bleibt beim Drehen stehen');
   assert.notDeepEqual(await evaluate('board.render(),board.ansicht()'),cam,'Pfeiltasten drehen im Streiflicht');
 

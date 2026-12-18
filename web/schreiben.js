@@ -137,6 +137,10 @@ function writingBoard(){
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate=false;
   const scene=new THREE.Scene(), camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);
+  // Im Streiflicht zeigt eine Kamera mit echter Perspektive die gekippte Tafel. Die Parallelprojektion lässt
+  // die entferntere Kante länger wirken. Abstand etwa wie ein Betrachter, der die Tafel in der Hand hält.
+  const viewDistance=50,depthCamera=new THREE.PerspectiveCamera(20,1,1,200);
+  const view=()=>inspecting?depthCamera:camera;
   scene.background=new THREE.Color(0x494137);
   const sun=new THREE.DirectionalLight(0xffecd1,3.1);
   sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
@@ -260,10 +264,14 @@ function writingBoard(){
     camera.left=-worldWidth/2;camera.right=worldWidth/2;camera.top=worldWidth*h/w/2;camera.bottom=-camera.top;
     camera.position.set(panX,panY,24);camera.up.set(0,1,0);
     camera.lookAt(panX,panY,0);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    // Gleicher Bildausschnitt in der Ebene der Tafelmitte wie die Parallelprojektion.
+    depthCamera.fov=2*THREE.MathUtils.radToDeg(Math.atan(camera.top/viewDistance));depthCamera.aspect=w/h;
+    depthCamera.position.set(panX,panY,viewDistance);depthCamera.up.set(0,1,0);
+    depthCamera.lookAt(panX,panY,0);depthCamera.updateProjectionMatrix();depthCamera.updateMatrixWorld();
   }
   function planePoint(clientX,clientY){
     const r=canvas.getBoundingClientRect();
-    ray.setFromCamera(new THREE.Vector2(2*(clientX-r.left)/r.width-1,1-2*(clientY-r.top)/r.height),camera);
+    ray.setFromCamera(new THREE.Vector2(2*(clientX-r.left)/r.width-1,1-2*(clientY-r.top)/r.height),view());
     return ray.ray.intersectPlane(plane,new THREE.Vector3());
   }
   function hit(clientX,clientY){
@@ -300,7 +308,7 @@ function writingBoard(){
       marker.setAttribute('transform','translate('+(w/2+(x-panX)*scale)+' '+(h/2-(y-panY)*scale)+') scale('+scale+')');
     }
     placeOverlay(w,h);
-    renderer.render(scene,camera);
+    renderer.render(scene,view());
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(render);}
   // Anzeige, Umrissvorschau und gesetzter Abdruck lesen dieselbe Griffelauswahl.
@@ -328,10 +336,10 @@ function writingBoard(){
     byId('resetView').hidden=!check;
     lastPointer=null;keyAim=null;cameraForSize();schedule();
   }
-  // Drehen um die festen Achsen des Bildschirms: waagerecht um die senkrechte Achse, senkrecht um die waagerechte.
+  // Waagerecht ziehen dreht um die senkrechte Achse des Bildschirms, senkrecht ziehen kippt um die Querachse der Tafel.
   const axisX=new THREE.Vector3(1,0,0),axisY=new THREE.Vector3(0,1,0),step3d=new THREE.Quaternion();
   function orbit(ax,ay){
-    turn.premultiply(step3d.setFromAxisAngle(axisY,ax)).premultiply(step3d.setFromAxisAngle(axisX,ay)).normalize();
+    turn.premultiply(step3d.setFromAxisAngle(axisY,ax)).multiply(step3d.setFromAxisAngle(axisX,ay)).normalize();
     pose();
   }
   // Lage der Tafel und Sonne für den aktuellen Modus. Schatten werden bei jeder Änderung neu berechnet.

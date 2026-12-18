@@ -137,6 +137,10 @@ function writingBoard(){
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate=false;
   const scene=new THREE.Scene(), camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);
+  // Im Streiflicht zeigt eine Kamera mit echter Perspektive die gekippte Tafel. Die Parallelprojektion lässt
+  // die entferntere Kante länger wirken. Abstand etwa wie ein Betrachter, der die Tafel in der Hand hält.
+  const viewDistance=50,depthCamera=new THREE.PerspectiveCamera(20,1,1,200);
+  const view=()=>inspecting?depthCamera:camera;
   scene.background=new THREE.Color(0x494137);
   const sun=new THREE.DirectionalLight(0xffecd1,3.1);
   sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
@@ -176,7 +180,9 @@ function writingBoard(){
   }
   sides.setAttribute('position',new THREE.Float32BufferAttribute(sidePos,3));sides.setIndex(indices);
   const surface=new THREE.Mesh(geometry,mat),side=new THREE.Mesh(sides,new THREE.MeshStandardMaterial({color:0xb18462,roughness:.94,side:THREE.DoubleSide}));
-  for(const obj of [surface,side]){obj.receiveShadow=true;obj.castShadow=true;scene.add(obj);}
+  // Im Streiflicht dreht sich die Tafel selbst, Kamera und Licht bleiben fest. So ändern sich Licht und Schatten beim Drehen.
+  const body=new THREE.Group();scene.add(body);
+  for(const obj of [surface,side]){obj.receiveShadow=true;obj.castShadow=true;body.add(obj);}
 
   // A translucent section of the same triangular reed follows the active tip.
   const reedGeometry=new THREE.BufferGeometry(), reedLength=7;
@@ -245,7 +251,10 @@ function writingBoard(){
   byId('undo').onclick=()=>redraw(tablet.undo());
   byId('redo').onclick=()=>redraw(tablet.redo());
 
-  let inspecting=false,zoom=1,yaw=0,tilt=.62,panX=0,panY=0;
+  let inspecting=false,zoom=1,panX=0,panY=0;
+  // Ausgangslage im Streiflicht: oberer Rand um 0,62 rad nach hinten gekippt.
+  const startTurn=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-.62),turn=startTurn.clone();
+  const startInverse=startTurn.clone().invert(),follow=new THREE.Quaternion(),unfollow=new THREE.Matrix4();
   let hover=null,lastPointer=null,keyAim=null,drag=null,frame=0;
   const marker=byId('preview').querySelector('g'),paths=marker.querySelectorAll('path');
   const plane=new THREE.Plane(new THREE.Vector3(0,0,1),0),ray=new THREE.Raycaster();
@@ -254,14 +263,20 @@ function writingBoard(){
     if(!w||!h)return;
     const worldWidth=Math.max(2*hw+.8,(2*hh+.8)*w/h)/zoom;
     camera.left=-worldWidth/2;camera.right=worldWidth/2;camera.top=worldWidth*h/w/2;camera.bottom=-camera.top;
-    const t=inspecting?tilt:0,a=inspecting?yaw:0;
-    camera.position.set(panX+24*Math.sin(t)*Math.sin(a),panY-24*Math.sin(t)*Math.cos(a),24*Math.cos(t));
-    camera.up.set(-Math.sin(a)*Math.cos(t),Math.cos(a)*Math.cos(t),Math.sin(t));
+    camera.position.set(panX,panY,24);camera.up.set(0,1,0);
     camera.lookAt(panX,panY,0);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    // Gleicher Bildausschnitt in der Ebene der Tafelmitte wie die Parallelprojektion.
+    depthCamera.fov=2*THREE.MathUtils.radToDeg(Math.atan(camera.top/viewDistance));depthCamera.aspect=w/h;
+    // Die Kamera folgt der Drehung der Tafel. Die Tafel bleibt im Bild, nur das Licht fällt anders.
+    follow.copy(turn).multiply(startInverse);
+    depthCamera.position.set(panX,panY,viewDistance).applyQuaternion(follow);depthCamera.up.set(0,1,0).applyQuaternion(follow);
+    depthCamera.lookAt(new THREE.Vector3(panX,panY,0).applyQuaternion(follow));depthCamera.updateProjectionMatrix();depthCamera.updateMatrixWorld();
   }
   function planePoint(clientX,clientY){
     const r=canvas.getBoundingClientRect();
-    ray.setFromCamera(new THREE.Vector2(2*(clientX-r.left)/r.width-1,1-2*(clientY-r.top)/r.height),camera);
+    ray.setFromCamera(new THREE.Vector2(2*(clientX-r.left)/r.width-1,1-2*(clientY-r.top)/r.height),view());
+    // Im Streiflicht in den Raum der mitgedrehten Kamera zurückrechnen, damit Zoom und Verschieben wie bisher rechnen.
+    if(inspecting)ray.ray.applyMatrix4(unfollow.makeRotationFromQuaternion(follow).invert());
     return ray.ray.intersectPlane(plane,new THREE.Vector3());
   }
   function hit(clientX,clientY){
@@ -298,7 +313,7 @@ function writingBoard(){
       marker.setAttribute('transform','translate('+(w/2+(x-panX)*scale)+' '+(h/2-(y-panY)*scale)+') scale('+scale+')');
     }
     placeOverlay(w,h);
-    renderer.render(scene,camera);
+    renderer.render(scene,view());
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(render);}
   // Anzeige, Umrissvorschau und gesetzter Abdruck lesen dieselbe Griffelauswahl.
@@ -321,13 +336,24 @@ function writingBoard(){
     inspecting=check;byId('write').setAttribute('aria-pressed',!check);byId('inspect').setAttribute('aria-pressed',check);
     stage.classList.toggle('inspect',check);byId('outline').disabled=check;
     for(const b of document.querySelectorAll('[data-tool]'))b.disabled=check;
-    sun.position.copy(check?inspectSun:writeSun);
-    renderer.shadowMap.needsUpdate=true;
+    pose();
     byId('hint').textContent=check?'Ziehen dreht die Tafel, das Mausrad zoomt, 0 setzt die Ansicht zurück. Alle Tastenkürzel: F1':'Klick oder Leertaste setzt einen Keil. Alle Tastenkürzel: F1';
     byId('resetView').hidden=!check;
     lastPointer=null;keyAim=null;cameraForSize();schedule();
   }
-  function orbit(dx,dy){yaw-=dx;tilt=THREE.MathUtils.clamp(tilt+dy,.015,Math.PI-.015);}
+  // Die Kamera folgt der Tafel, also drehen beide Achsen mit: waagerecht ziehen dreht um die senkrechte Achse
+  // des Bildes, senkrecht ziehen kippt um die Querachse der Tafel. Das Licht bleibt im Raum stehen.
+  const axisX=new THREE.Vector3(1,0,0),axisY=new THREE.Vector3(0,1,0).applyQuaternion(startInverse),step3d=new THREE.Quaternion();
+  function orbit(ax,ay){
+    turn.multiply(step3d.setFromAxisAngle(axisY,ax)).multiply(step3d.setFromAxisAngle(axisX,ay)).normalize();
+    pose();
+  }
+  // Lage der Tafel und Sonne für den aktuellen Modus. Schatten werden bei jeder Änderung neu berechnet.
+  function pose(){
+    body.quaternion.copy(inspecting?turn:body.quaternion.identity());
+    sun.position.copy(inspecting?inspectSunWorld:writeSun);
+    renderer.shadowMap.needsUpdate=true;
+  }
   byId('write').onclick=()=>mode(false);byId('inspect').onclick=()=>mode(true);
   byId('outline').onchange=schedule;
   document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>chooseStylus(b.dataset.tool));
@@ -360,7 +386,7 @@ function writingBoard(){
   },{passive:false});
   // Ausgangsansicht des Streiflichts: keine Drehung, Ausgangsneigung, mittig, 100 %.
   function resetView(){
-    yaw=0;tilt=.62;panX=0;panY=0;tabletZoom.reset();cameraForSize();schedule();
+    turn.copy(startTurn);pose();panX=0;panY=0;tabletZoom.reset();cameraForSize();schedule();
   }
   byId('resetView').onclick=resetView;
   canvas.onpointerdown=e=>{
@@ -376,10 +402,10 @@ function writingBoard(){
       if(!drag.moved&&Math.hypot(dx,dy)<3)return;
       drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;
       if(drag.pan){
-        const scale=(camera.right-camera.left)/canvas.clientWidth,a=inspecting?yaw:0;
-        panX=THREE.MathUtils.clamp(panX-(dx*Math.cos(a)+dy*Math.sin(a))*scale,-hw,hw);
-        panY=THREE.MathUtils.clamp(panY+(-dx*Math.sin(a)+dy*Math.cos(a))*scale,-hh,hh);
-      }else if(drag.check)orbit(dx*.012,-dy*.012);
+        const scale=(camera.right-camera.left)/canvas.clientWidth;
+        panX=THREE.MathUtils.clamp(panX-dx*scale,-hw,hw);
+        panY=THREE.MathUtils.clamp(panY+dy*scale,-hh,hh);
+      }else if(drag.check)orbit(dx*.012,dy*.012);
     }
     schedule();
   };
@@ -412,7 +438,7 @@ function writingBoard(){
     }
     else if(inspecting&&free&&(e.key==='0'||e.key==='Home')){e.preventDefault();resetView();}
     else if(inspecting&&e.target===canvas&&arrow){
-      e.preventDefault();orbit(e.key==='ArrowLeft'?-.16:e.key==='ArrowRight'?.16:0,e.key==='ArrowUp'?-.12:e.key==='ArrowDown'?.12:0);schedule();
+      e.preventDefault();orbit(e.key==='ArrowLeft'?-.16:e.key==='ArrowRight'?.16:0,e.key==='ArrowUp'?.12:e.key==='ArrowDown'?-.12:0);schedule();
     }
     else if(!inspecting&&e.target===canvas&&arrow){
       e.preventDefault();const distance=e.shiftKey?40:4;
@@ -421,18 +447,20 @@ function writingBoard(){
   });
   // Bildexport: feste Draufsicht der ganzen Tafel im Streiflicht, unabhängig von Zoom, Verschiebung und Drehung.
   const inspectSun=new THREE.Vector3(-6,3,1.45).multiplyScalar(3),writeSun=new THREE.Vector3(-4,3.5,6).multiplyScalar(3);
+  // Die Streiflicht-Sonne steht fest im Raum, so wie sie bei der Ausgangslage zur Tafel steht.
+  const inspectSunWorld=inspectSun.clone().applyQuaternion(startTurn);
   const exportWidth=3200;
   function exportImage(){
     const worldWidth=2*hw+.8,worldHeight=2*hh+.8,height=Math.round(exportWidth*worldHeight/worldWidth);
     const view=new THREE.OrthographicCamera(-worldWidth/2,worldWidth/2,worldHeight/2,-worldHeight/2,.1,100);
     view.position.set(0,0,24);view.up.set(0,1,0);view.lookAt(0,0,0);view.updateProjectionMatrix();view.updateMatrixWorld();
     const ratio=renderer.getPixelRatio(),size=renderer.getSize(new THREE.Vector2()),reedShown=reed.visible;
-    sun.position.copy(inspectSun);reed.visible=false;renderer.shadowMap.needsUpdate=true;
+    sun.position.copy(inspectSun);body.quaternion.identity();reed.visible=false;renderer.shadowMap.needsUpdate=true;
     renderer.setPixelRatio(1);renderer.setSize(exportWidth,height,false);
     let url;
     try{renderer.render(scene,view);url=canvas.toDataURL('image/png');}
     finally{
-      sun.position.copy(inspecting?inspectSun:writeSun);reed.visible=reedShown;renderer.shadowMap.needsUpdate=true;
+      pose();reed.visible=reedShown;
       renderer.setPixelRatio(ratio);renderer.setSize(size.x,size.y,false);render();
     }
     return url;
@@ -595,7 +623,9 @@ function writingBoard(){
   MpmGpu?.verfuegbar().then(()=>{showStylus();showModel();});
   MpmGpu?.beiVerlust(()=>{showStylus();showModel();});
   showModel();
-  return {fields,camera,renderer,render,stylusKey:()=>stylus.key,switchTemplate,exportImage,exportFileName,resetView,engine,idle:()=>engine.idle()};
+  // Ansicht für die Prüfungen: Kamera, Lage der Tafel und Sonne.
+  const ansicht=()=>[...camera.position.toArray(),...depthCamera.position.toArray(),...body.quaternion.toArray()];
+  return {fields,camera,renderer,render,ansicht,sonne:()=>sun.position.toArray(),stylusKey:()=>stylus.key,switchTemplate,exportImage,exportFileName,resetView,engine,idle:()=>engine.idle()};
 }
 let board;
 template.onchange=()=>{

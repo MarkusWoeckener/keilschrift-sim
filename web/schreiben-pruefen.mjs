@@ -54,9 +54,9 @@ export async function checkWriting({url,proof,call,evaluate,ready}){
   await click('redo');assert.equal(await fingerprint(),four);await click('clear');assert.equal(await fingerprint(),blank);
   await call('Page.reload');await loaded();await click('undo');assert.equal(await fingerprint(),four);
   await mouse('mouseMoved',1,1);await screenshot('Schreibtafel');
-  await click('inspect');await evaluate('board.render()');const camera=await evaluate('board.camera.position.toArray()');
+  await click('inspect');await evaluate('board.render()');const camera=await evaluate('board.ansicht()');
   const p=await point(150,200);await mouse('mousePressed',...p);await mouse('mouseMoved',p[0]+35,p[1]+12);await mouse('mouseReleased',p[0]+35,p[1]+12);
-  await evaluate('board.render()');assert.notDeepEqual(await evaluate('board.camera.position.toArray()'),camera);
+  await evaluate('board.render()');assert.notDeepEqual(await evaluate('board.ansicht()'),camera);
   await draw(...p);assert.equal(await fingerprint(),four);assert.equal(await count(),'4 Keile');
   await screenshot('Schreibtafel-Streiflicht');
   await click('write');await click('undo');await key('d');await draw(...await point(220,190));

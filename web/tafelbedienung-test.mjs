@@ -53,21 +53,23 @@ export async function checkControls({call,evaluate,ready,url}){
   await space();assert.equal(await evaluate("byId('outline').checked"),true);
   // Im Streiflicht setzt die Leertaste nichts, die Pfeiltasten drehen.
   await click('inspect');await evaluate("byId('clay').focus()");
-  const cam=await evaluate('board.render(),board.camera.position.toArray()');
+  const cam=await evaluate('board.render(),board.ansicht()'),sonne=await evaluate('board.sonne()');
   await space();assert.equal(await count(),3);
   await arrow('Left');await arrow('Up');
-  assert.notDeepEqual(await evaluate('board.render(),board.camera.position.toArray()'),cam,'Pfeiltasten drehen im Streiflicht');
+  // Tafel und Kamera drehen sich, das Licht bleibt im Raum stehen. So fallen die Schatten beim Drehen anders.
+  assert.deepEqual(await evaluate('board.sonne()'),sonne,'Licht bleibt beim Drehen stehen');
+  assert.notDeepEqual(await evaluate('board.render(),board.ansicht()'),cam,'Pfeiltasten drehen im Streiflicht');
 
   // #28: Ansicht zurücksetzen per Schaltfläche und Taste.
   assert(await evaluate("!byId('resetView').hidden"));
   await click('in');await click('in');
   await key('0','Digit0',{vk:48});
-  assert.deepEqual(await evaluate('board.render(),board.camera.position.toArray()'),cam,'Taste 0 stellt die Ausgangsansicht her');
+  assert.deepEqual(await evaluate('board.render(),board.ansicht()'),cam,'Taste 0 stellt die Ausgangsansicht her');
   assert.equal(await evaluate("byId('zoom').value"),'100 %');
   await arrow('Right');await click('in');await key('Home','Home',{vk:36});
-  assert.deepEqual(await evaluate('board.render(),board.camera.position.toArray()'),cam,'Pos1 stellt die Ausgangsansicht her');
+  assert.deepEqual(await evaluate('board.render(),board.ansicht()'),cam,'Pos1 stellt die Ausgangsansicht her');
   await arrow('Right');await click('resetView');
-  assert.deepEqual(await evaluate('board.render(),board.camera.position.toArray()'),cam,'Schaltfläche stellt die Ausgangsansicht her');
+  assert.deepEqual(await evaluate('board.render(),board.ansicht()'),cam,'Schaltfläche stellt die Ausgangsansicht her');
   assert.equal(await count(),3,'Schreibverlauf unverändert');
   await click('write');
   assert(await evaluate("byId('resetView').hidden"),'Nur im Streiflicht sichtbar');
@@ -195,9 +197,9 @@ export async function checkControls({call,evaluate,ready,url}){
   const size=await evaluate(`new Promise(done=>{const i=new Image();i.onload=()=>done([i.naturalWidth,i.naturalHeight]);i.src=${JSON.stringify(first)}})`);
   assert.deepEqual(size,[3200,2335]);
   await click('inspect');await arrow('Left');await click('in');
-  const camBefore=await evaluate('board.render(),board.camera.position.toArray()');
+  const camBefore=await evaluate('board.render(),board.ansicht()');
   assert.equal(await exported(),first,'Ansicht und Überlagerung beeinflussen den Export nicht');
-  assert.deepEqual(await evaluate('board.render(),board.camera.position.toArray()'),camBefore,'Ansicht nach dem Export unverändert');
+  assert.deepEqual(await evaluate('board.render(),board.ansicht()'),camBefore,'Ansicht nach dem Export unverändert');
   assert.equal(await evaluate("byId('zoom').value"),'125 %');
   await click('resetView');await click('write');
   assert.match(await evaluate("board.exportFileName(new Date(2026,11,7,10,30))"),/^Keilschrift-n5147-2026-12-07-1030\.png$/);

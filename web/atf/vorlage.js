@@ -54,27 +54,29 @@ function openAtfReference(reference,{onTafelWechsel=()=>{}}={}){
   const stilOptionen=Object.entries(KeilSchriften.STILE).map(([id,s])=>'<option value="'+id+'">'+s.label+'</option>').join('');
   reference.innerHTML=`<div class="head"><h2 id="referenceTitle">ATF-Vorlage</h2></div>
 <div class="body atf">
-<div class="row atfQuelle"><label class="fileButton">ATF-Datei öffnen<input id="atfDatei" type="file" accept=".atf,.txt,text/plain"></label>
-<label class="atfWahl">Beispiel <select id="atfBeispiel"><option value="">–</option><option value="haustiere">Haustiere · drei Wörter</option><option value="muster">Zahlen und Gottesname</option><option value="brief">Akkadischer Brief · neuassyrisch</option></select></label></div>
-<p class="atfTipp">Eine ATF-Datei, etwa von CDLI oder Oracc, öffnen oder hierher ziehen.</p>
-<p id="atfFehler" role="alert"></p>
 <p id="atfTafel"></p>
-<label class="atfWahl" id="atfTextWahl" hidden>Text <select id="atfText"></select></label>
+<p id="atfFehler" role="alert"></p>
 <div id="atfAktuell" aria-live="polite">
 <p id="atfOrt"></p>
 <div id="atfKeil" aria-hidden="true"></div>
 <p id="atfUmschrift"></p>
 <p id="atfUebersetzung"></p>
 </div>
-<div class="row atfNav"><button id="atfZurueck" type="button">◀ Vorige Zeile</button><button id="atfWeiter" type="button">Nächste Zeile ▶</button><small><kbd>Bild↑</kbd> <kbd>Bild↓</kbd> wechseln die Zeile</small></div>
+<div class="row atfNav"><button id="atfZurueck" type="button">◀ Vorige Zeile</button><button id="atfWeiter" type="button">Nächste Zeile ▶</button><span><kbd>Bild↑</kbd> <kbd>Bild↓</kbd></span></div>
 <h3 class="atfH3">Zeichen der Zeile</h3>
-<p class="atfTipp">Ein Zeichen anklicken, um nur dieses auf der Tafel und groß zu zeigen.</p>
+<p class="atfTipp">Ein Zeichen anklicken: nur dieses groß und auf der Tafel.</p>
 <div id="atfZeichen" role="group" aria-label="Zeichen der Zeile"></div>
 <p id="atfBilanz"></p>
 <div class="zoom settings"><span>Schriftgröße</span><button id="atfKleiner" type="button" aria-label="Keilschrift verkleinern">−</button><output id="atfGroesse">100 %</output><button id="atfGroesser" type="button" aria-label="Keilschrift vergrößern">+</button></div>
+<details id="atfWechsel"><summary>Vorlage oder Schrift wechseln</summary>
+<div class="row atfQuelle"><label class="fileButton">ATF-Datei öffnen<input id="atfDatei" type="file" accept=".atf,.txt,text/plain"></label>
+<label class="atfWahl">Beispiel <select id="atfBeispiel"><option value="">–</option><option value="haustiere">Haustiere · drei Wörter</option><option value="muster">Zahlen und Gottesname</option><option value="brief">Akkadischer Brief · neuassyrisch</option></select></label></div>
+<p class="atfTipp">Eine ATF-Datei, etwa von CDLI oder Oracc, öffnen oder auf die Vorlage ziehen.</p>
+<label class="atfWahl" id="atfTextWahl" hidden>Text <select id="atfText"></select></label>
 <div class="row atfSchriftWahl"><label class="atfWahl">Schrift <select id="atfSchrift"><option value="auto">Passend zur Sprache</option>${stilOptionen}</select></label>
 <label class="fileButton">Eigene Schrift laden<input id="atfEigene" type="file" accept=".ttf,.otf,.woff,.woff2" multiple></label></div>
 <p id="atfSchriftinfo" role="status"></p>
+</details>
 <details id="atfAlle"><summary>Alle Zeilen</summary><div id="atfListe" role="list" aria-label="Zeilen der Tafel"></div></details>
 <details><summary>ATF-Text ansehen und ändern</summary><textarea id="atfQuelltext" spellcheck="false" aria-label="ATF-Text"></textarea></details>
 <details class="atfLizenz"><summary>Quellen und Lizenzen</summary>
@@ -110,8 +112,10 @@ function openAtfReference(reference,{onTafelWechsel=()=>{}}={}){
     // Ein neuer Text oder eine andere Tafel beginnt ohne gewähltes Zeichen.
     tafel=tafeln[i];gewaehlt=-1;el('atfText').value=i;
     zeilen=tafel.teile.filter(t=>t.art==='zeile');
-    el('referenceTitle').textContent='Vorlage · '+(tafel.name||tafel.nummer||'ATF-Text');
-    el('atfTafel').textContent=[tafel.nummer,Atf.SPRACHE[tafel.sprache]||tafel.sprache,zeilen.length+(zeilen.length===1?' Zeile':' Zeilen')].filter(Boolean).join(' · ');
+    // Kurzer Titel, Zusätze in Klammern stehen mit Nummer und Sprache in der Zeile darunter.
+    const name=tafel.name||tafel.nummer||'ATF-Text',kurz=name.replace(/\s*\(.*\)\s*$/,'')||name;
+    el('referenceTitle').textContent='Vorlage · '+kurz;
+    el('atfTafel').textContent=[kurz!==name?name:'',tafel.nummer,Atf.SPRACHE[tafel.sprache]||tafel.sprache,zeilen.length+(zeilen.length===1?' Zeile':' Zeilen')].filter(Boolean).join(' · ');
     const liste=el('atfListe');liste.replaceChildren();
     for(const t of tafel.teile){
       if(t.art!=='zeile'){const d=document.createElement('div');d.className=t.art==='seite'?'atfSeite':'atfZustand';d.textContent=t.text;liste.append(d);continue;}
@@ -180,7 +184,7 @@ function openAtfReference(reference,{onTafelWechsel=()=>{}}={}){
         if(info.length){const small=document.createElement('small');small.textContent=info.join(' · ');k.append(small);}
         const bild=treffer&&keilBild(treffer.name);
         if(bild){const kw=document.createElement('span');kw.className='keile';kw.append(bild);
-          const q=document.createElement('small');q.textContent='Keile vom Foto der Haustiere-Tafel';kw.append(q);k.append(kw);}
+          const q=document.createElement('small');q.textContent='Keile vom Foto';kw.append(q);k.append(kw);}
         if(s.weg&&s.art!=='bruch')k.classList.add('weg');
         k.setAttribute('aria-label',[s.text,treffer?'Zeichen '+treffer.name:'',...info].filter(Boolean).join(', '));
         k.disabled=fehlt;

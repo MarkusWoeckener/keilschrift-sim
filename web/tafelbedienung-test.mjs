@@ -218,5 +218,43 @@ export async function checkControls({call,evaluate,ready,url}){
   await click('showRef');assert.equal(await sides(),'links','Seitenwahl bleibt nach dem Neuladen');
   await click('refLeft');assert.equal(await sides(),'rechts');
   assert.equal(await evaluate("byId('fullscreen').textContent"),'Vollbild');
-  console.log('Tafelbedienung: Leertaste und Pfeiltasten, Mausrad, Ansicht zurücksetzen, Umzeichnung auf der Tafel, Bildexport und Anordnung von Tafel und Vorlage geprüft.');
+  // Keile prüfen: Keile an den Köpfen der Umzeichnung setzen (dort sitzt der Griffel an), dann vergleichen.
+  await click('clear');
+  if(!await evaluate("byId('overlayOn').checked"))await click('overlayOn');
+  await evaluate("byId('clay').scrollIntoView({block:'center'})");
+  const tips=await evaluate(`board.render(),(()=>{const r=byId('overlay').getBoundingClientRect();
+    return [['s',64.5,85],['a',98.5,55],['a',109,138.5],['d',286,143]].map(([k,x,y])=>[k,r.x+x/333*r.width,r.y+y/227*r.height]);})()`);
+  const put=async(k,x,y)=>{
+    await evaluate(`document.querySelector('[data-tool="${k}"]').click()`);
+    await call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
+    for(const type of ['mousePressed','mouseReleased'])await call('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1});
+    await loaded();
+  };
+  for(const [k,x,y] of tips)await put(k,x,y);
+  assert.equal(await evaluate("parseInt(byId('count').value,10)"),4,'Vier Keile gesetzt');
+  await click('compare');
+  assert.match(await evaluate("byId('compareResult').textContent"),/^4 Keile von 4 passen\.$/,'Alle Keile getroffen');
+  assert.equal(await evaluate("byId('overlayMarks').querySelectorAll('[data-vergleich=passt]').length"),4);
+  await click('undo');await click('compare');
+  assert.match(await evaluate("byId('compareResult').textContent"),/^3 Keile von 4 passen\. Es fehlt 1 Keil/,'Winkelhaken fehlt');
+  assert.equal(await evaluate("byId('overlayMarks').querySelectorAll('[data-vergleich=fehlt]').length"),1);
+  await click('clear');
+  for(const [i,[k,x,y]] of tips.entries())await put(i?k:'a',x,y);
+  await click('compare');
+  assert.match(await evaluate("byId('compareResult').textContent"),/^3 Keile von 4 passen\. 1 Keil an der richtigen Stelle, aber mit anderer Griffelstellung/,'Waagerecht statt senkrecht');
+  await click('undo');assert.equal(await evaluate("byId('overlayMarks').children.length"),0,'Neuer Stand löscht die Markierungen');
+  await click('clear');
+
+  // Hilfe mit F1, Esc schließt. Große Bedienung vergrößert die Schrift und bleibt nach dem Neuladen.
+  await key('F1','F1',{vk:112});
+  assert(await evaluate("byId('help').open"),'F1 öffnet die Hilfe');
+  await key('Escape','Escape',{vk:27});
+  assert(!await evaluate("byId('help').open"),'Esc schließt die Hilfe');
+  const rootSize=()=>evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)");
+  assert.equal(await rootSize(),18);
+  await click('bigUi');assert.equal(await rootSize(),22,'Große Bedienung');
+  await call('Page.reload');await loaded();
+  assert.equal(await evaluate("byId('bigUi').getAttribute('aria-pressed')"),'true','Große Bedienung bleibt');
+  await click('bigUi');assert.equal(await rootSize(),18);
+  console.log('Tafelbedienung: Leertaste und Pfeiltasten, Mausrad, Ansicht zurücksetzen, Umzeichnung auf der Tafel, Bildexport, Anordnung von Tafel und Vorlage, Keile prüfen, Hilfe und Große Bedienung geprüft.');
 }

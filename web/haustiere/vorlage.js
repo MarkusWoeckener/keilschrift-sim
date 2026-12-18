@@ -18,10 +18,14 @@ function openSheepReference(reference,photo){
   nav.innerHTML='<div class="choices" id="words" role="group" aria-label="Wörter der Übung"></div><details id="signMenu" open><summary>Einzelzeichen</summary><div class="choices" id="signs" role="group" aria-label="Sechs Einzelzeichen"></div></details>';
   refView.before(nav);
   const title=document.createElement('h3');title.id='entry';nav.append(title);
+  // Wie bei der ATF-Vorlage: Zeile in Keilschrift und Zeilenwechsel mit Knöpfen oder Bild↑/Bild↓.
+  const glyphs=document.createElement('div');glyphs.id='sheepKeil';glyphs.className='keilZeile';glyphs.setAttribute('aria-hidden','true');
+  const lineNav=document.createElement('div');lineNav.className='row atfNav';
+  lineNav.innerHTML='<button id="sheepBack" type="button">◀ Vorige Zeile</button><button id="sheepNext" type="button">Nächste Zeile ▶</button><span><kbd>Bild↑</kbd> <kbd>Bild↓</kbd></span>';
   const witnesses=document.createElement('details');
   const witnessSummary=document.createElement('summary');witnessSummary.textContent='Weitere Belege';
   const witnessChoices=document.createElement('div');witnessChoices.className='choices';
-  witnesses.append(witnessSummary,witnessChoices);nav.append(witnesses);
+  witnesses.append(witnessSummary,witnessChoices);nav.append(witnesses);nav.append(glyphs,lineNav);
   const picture=svgNode('svg',{id:'referenceImage',role:'img',preserveAspectRatio:'xMidYMid meet'});
   photo.replaceWith(picture);
   const body=reference.querySelector('.body');
@@ -51,6 +55,23 @@ function openSheepReference(reference,photo){
     witnesses.open=false;
     switchEntry(line,name);
   }));
+  const lineNumbers=words.map(w=>w.line);
+  function stepLine(delta){
+    const i=lineNumbers.indexOf(line)+delta;
+    if(i>=0&&i<lineNumbers.length)switchEntry(lineNumbers[i],null);
+  }
+  el('sheepBack').onclick=()=>stepLine(-1);el('sheepNext').onclick=()=>stepLine(1);
+  document.addEventListener('keydown',e=>{
+    if(!reference.isConnected||e.altKey||e.ctrlKey||e.metaKey||e.target.matches?.('textarea,select,input:not([type=checkbox])'))return;
+    if(e.key==='PageDown'||e.key==='PageUp'){e.preventDefault();stepLine(e.key==='PageDown'?1:-1);}
+  });
+  // Altbabylonische Schrift erst laden, wenn die Übung gezeigt wird.
+  const glyphText=()=>{
+    if(typeof Atf==='undefined')return '';
+    const text=sign||words.find(item=>item.line===line).text;
+    return Atf.zeichenText({woerter:Atf.liesZeile(text)});
+  };
+  if(typeof KeilSchriften!=='undefined')KeilSchriften.waehlen('ob').then(({stapel})=>reference.style.setProperty('--keil',stapel));
   el('showCuts').onchange=()=>{focusCut=0;update();};
   el('cutNumber').onchange=()=>{focusCut=el('cutNumber').selectedIndex;paint();};
   function strokes(){
@@ -64,6 +85,8 @@ function openSheepReference(reference,photo){
       const word=words.find(item=>item.line===occurrences[id].line);
       return 'Zeile '+word.line+' · Zeichen '+(word.ids.indexOf(id)+1);
     };
+    el('sheepKeil').textContent=glyphText();
+    el('sheepBack').disabled=Boolean(!sign&&line===lineNumbers[0]);el('sheepNext').disabled=Boolean(!sign&&line===lineNumbers.at(-1));
     el('entry').textContent=sign?sign+' · '+witnessLabel(signs[sign][witness]):w.text+' · '+w.meaning;
     refView.classList.toggle('singleSign',Boolean(sign));
     // Keep the current button in the DOM while its witness is being compared by keyboard.
@@ -128,6 +151,8 @@ function openSheepReference(reference,photo){
   pictureSwitch=bindPictureChoice(reference,'haustiere/zeilen.png',view=>{shownView=view;update();});
   // Für die Umzeichnung auf der Tafel: aktuelles Wort oder Zeichen zeichnen und über Wechsel informieren.
   return {
+    // Keile des gewählten Worts oder Zeichens für den Vergleich mit der eigenen Schrift (Fotokoordinaten).
+    wedges(){return {box:entry().box,keile:strokes().map(({cut})=>({stellung:types[cut.type].key,punkte:cut.points}))};},
     drawOverlay(target){draw(target,{clipId:'overlayCrop'});const [,,w,h]=entry().box;return w/h;},
     set onChange(callback){onEntryChange=callback;}
   };

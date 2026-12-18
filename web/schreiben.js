@@ -474,23 +474,29 @@ function writingBoard(){
   function clearComparison(){marks.replaceChildren();byId('compareResult').textContent='';showCompareButton();}
   function showCompareButton(){
     const wedges=templateWedges();
-    byId('compare').hidden=!wedges;
+    byId('compare').disabled=!wedges;
     if(!wedges)byId('compareResult').textContent='Für ATF-Vorlagen gibt es keine Keildaten, nur Schriftzeichen. Keile prüfen geht bei den Haustieren und bei N5147.';
   }
   function compareWedges(){
     const wedges=templateWedges();if(!wedges)return;
+    // Ohne aufgelegte Umzeichnung gibt es nichts zum Vergleichen: einschalten und erklären.
+    if(!overlayState().on){
+      overlayStore.set(template.value,{on:true});showOverlaySettings();
+      byId('compareResult').textContent='Die Umzeichnung liegt jetzt auf der Tafel. Mit Größe und Lage über deine Keile legen, dann noch einmal Keile prüfen drücken.';
+      return;
+    }
     const state=overlayState(),[bx,by,bw,bh]=wedges.box;
     const width=Math.min(.9*2*hw,.9*2*hh*overlayAspect)*state.size/100,height=width/overlayAspect;
     const cx=state.x/100*2*hw,cy=state.y/100*2*hh;
     const toTablet=([px,py])=>[cx+((px-bx)/bw-.5)*width,cy-((py-by)/bh-.5)*height];
-    const template=wedges.keile.map(k=>({stellung:k.stellung,punkte:k.punkte.map(toTablet)}));
+    const templateTriangles=wedges.keile.map(k=>({stellung:k.stellung,punkte:k.punkte.map(toTablet)}));
     const journal=tablet.journal,start=segmentStart(journal);
     const written=journal.actions.slice(start,journal.cursor).map(action=>{
       const [key,gx,gy,angle]=Griffel.aufloesen(action);
       const x=gx*step-hw,y=gy*step-hh;
       return {stellung:Griffel.posen[key].stellung,punkte:Griffel.umriss(key,angle).map(([dx,dy])=>[x+dx,y+dy])};
     });
-    const result=keilVergleich(template,written);
+    const result=keilVergleich(templateTriangles,written);
     // Markierungen in den Koordinaten der Umzeichnung.
     marks.setAttribute('viewBox',wedges.box.join(' '));marks.replaceChildren();
     const mark=(index,color,dash)=>{
@@ -505,7 +511,7 @@ function writingBoard(){
     for(const {vorlage} of result.passend)mark(vorlage,'#1f7a3a');
     for(const {vorlage} of result.andereStellung)mark(vorlage,'#d9822b',true);
     for(const i of result.fehlend)mark(i,'#c0392b',true);
-    byId('compareResult').textContent=vergleichText(result,template.length);
+    byId('compareResult').textContent=vergleichText(result,templateTriangles.length);
     schedule();
     return result;
   }

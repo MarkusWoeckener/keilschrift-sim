@@ -50,7 +50,7 @@ export async function checkAtf({call,evaluate,ready,url}){
   // Umzeichnung auf der Tafel: die Zeile in der gewählten Schrift, nach Klick auf ein Zeichen nur dieses.
   await evaluate("byId('overlayOn').click()");
   await wait("!byId('overlay').hidden",'Umzeichnung auf der Tafel sichtbar');
-  assert(await evaluate("byId('compare').hidden"),'Keine Keildaten bei ATF: kein „Keile prüfen“');
+  assert(await evaluate("byId('compare').disabled"),'Keine Keildaten bei ATF: „Keile prüfen“ gesperrt');
   assert.match(await evaluate("byId('compareResult').textContent"),/keine Keildaten/);
   assert.equal(await evaluate("byId('overlay').querySelector('text').textContent"),'𒀀𒈾 𒈗 𒁁𒉌𒅀');
   await evaluate("byId('atfZeichen').querySelectorAll('.atfKarte')[2].click()");

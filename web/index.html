@@ -31,14 +31,13 @@
 <p class="toolHint">Noch einmal drücken: nächste Tiefe. Mausrad: Winkel.</p><p id="variant" role="status"></p>
 <div class="row settings"><label class="toggle"><input id="outline" type="checkbox" checked>Umrissvorschau</label>
 <div class="zoom"><span>Tafelzoom</span><button id="out" aria-label="Tafel verkleinern">−</button><output id="zoom">100 %</output><button id="in" aria-label="Tafel vergrößern">+</button></div></div>
-<div class="overlayControls"><label class="toggle"><input id="overlayOn" type="checkbox">Vorlage auf Tafel</label>
+<div class="overlayControls"><div class="row compareRow"><label class="toggle"><input id="overlayOn" type="checkbox">Vorlage auf Tafel</label><button id="compare" type="button">Keile prüfen</button></div><p id="compareResult" role="status"></p>
 <fieldset id="overlaySettings" hidden><legend>Umzeichnung auf der Tafel</legend>
 <label>Deckkraft <input id="overlayOpacity" type="range" min="10" max="90" step="5"><output></output></label>
 <label>Größe <input id="overlaySize" type="range" min="30" max="250" step="5"><output></output></label>
 <label>Waagerecht <input id="overlayX" type="range" min="-50" max="50" step="1"><output></output></label>
 <label>Senkrecht <input id="overlayY" type="range" min="-50" max="50" step="1"><output></output></label>
-<button id="overlayReset" type="button">Ausgangslage</button>
-<div class="compare"><button id="compare" type="button">Keile prüfen</button><p id="compareResult" role="status"></p></div></fieldset></div>
+<button id="overlayReset" type="button">Ausgangslage</button></fieldset></div>
 <p id="hint">Klick oder Leertaste setzt einen Keil. Alle Tastenkürzel: <kbd>F1</kbd></p>
 <div class="history"><button id="undo" disabled>Rückgängig</button><button id="redo" disabled>Wiederholen</button><button id="saveImage" type="button">Als Bild speichern</button><output id="count" aria-live="polite">0 Keile</output><button id="clear" class="danger" disabled>Tafel leeren</button></div>
 <p id="ton" role="status"></p><p id="status" role="status"></p></div></section>

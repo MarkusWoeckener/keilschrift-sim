@@ -106,4 +106,4 @@ small,.atfTipp,.toolHint,.atfKarte small,.atfLizenz p,#atfQuelltext{font-size:1r
 .keilZeile{font-size:2.6rem;margin:.4rem 0}.lessonNav .atfNav{margin:.3rem 0 .5rem}
 main{padding:clamp(10px,1.6vw,30px)}
 #overlayMarks{position:absolute;pointer-events:none;overflow:visible}
-.compare{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;width:100%}.compare p{margin:.3em 0;flex:1 1 16rem;font-weight:600}.compare p:empty{display:none}
+.compareRow{justify-content:flex-start;gap:1.2rem}.body #compareResult{font-weight:600;margin:.3em 0}.body #compareResult:empty{display:none}

@@ -220,7 +220,12 @@ export async function checkControls({call,evaluate,ready,url}){
   assert.equal(await evaluate("byId('fullscreen').textContent"),'Vollbild');
   // Keile prüfen: Keile an den Köpfen der Umzeichnung setzen (dort sitzt der Griffel an), dann vergleichen.
   await click('clear');
-  if(!await evaluate("byId('overlayOn').checked"))await click('overlayOn');
+  // Der Knopf ist immer sichtbar. Ohne aufgelegte Umzeichnung legt er sie auf und erklärt den nächsten Schritt.
+  if(await evaluate("byId('overlayOn').checked"))await click('overlayOn');
+  assert(await evaluate("(()=>{const r=byId('compare').getBoundingClientRect();return r.width>0&&r.height>0&&!byId('compare').disabled})()"),'Keile prüfen sichtbar');
+  await click('compare');
+  assert(await evaluate("byId('overlayOn').checked"),'Umzeichnung eingeschaltet');
+  assert.match(await evaluate("byId('compareResult').textContent"),/noch einmal Keile prüfen/);
   await evaluate("byId('clay').scrollIntoView({block:'center'})");
   const tips=await evaluate(`board.render(),(()=>{const r=byId('overlay').getBoundingClientRect();
     return [['s',64.5,85],['a',98.5,55],['a',109,138.5],['d',286,143]].map(([k,x,y])=>[k,r.x+x/333*r.width,r.y+y/227*r.height]);})()`);

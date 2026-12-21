@@ -61,8 +61,13 @@ Die Zuordnung von Lesungen zu Zeichen stammt aus der [Oracc Sign List](https://g
 - **Liste:** „5 Schafe, 2 Ziegen“
 - **Empfang:** „Intaea hat von Abbasaga 5 Schafe übernommen“
 - **Brief:** „Sag zu Lukalla: Er soll Ur-mes 2 Sila Bier geben“ (sumerisch), „Sag zu Sîn-iddinam: So spricht Iltani: Schick mir 5 Schafe“ (akkadisch)
+- **Kauf:** „Lukalla hat von Akalla 1 Rind für 10 Sekel Silber gekauft“
+- **Darlehen:** „Lukalla hat von Akalla 5 Sekel Silber mit Zins geliehen“ (Silber oder Gerste, mit oder ohne Zins)
+- **Lohn:** „5 Mietarbeiter haben 3 Tage für je 6 Sila Gerste am Tag gearbeitet, Aufseher war Lukalla“ (sumerisch, die Gerste wird ausgerechnet), „Nūratum hat 2 Sekel Silber als Lohn für Mietarbeiter ausgegeben“ (akkadisch)
 - **Bauinschrift:** „Šulgi hat für Inana ihren Tempel gebaut“ (nur sumerisch)
 - **Übergabe:** „Marduk-nāṣir hat Iltani 2 Sklavinnen gegeben“ (nur akkadisch)
+
+Unter **Ganze Tafel** kommen bis zu acht Sätze auf eine Tafel, dazu Summe, Tag, Monat und Jahr. Briefe und Bauinschriften stehen allein. Mengen in Sila und Sekel schreibt der Baukasten in den Maßen der Tafeln: 100 Sila Gerste als `1(barig) 4(ban2) sze`, 71 Sekel Silber als `1(disz) ma-na 1(u) 1(disz) gin2 ku3-babbar`. Die akkadischen Verträge benutzen wie die Originale sumerische Formeln, belegt an altbabylonischen Musterverträgen.
 
 Unter jeder Zeile steht, wie oft die Schreibung in den Oracc-Textsammlungen vorkommt, mit einer Fundstelle. Ab fünf Zeilen gilt sie als belegt, darunter als selten. Nicht belegte Formen sind gekennzeichnet, auch als Kommentar im ATF. Gezählt wird die Schreibung, nicht die Bedeutung an jeder Stelle. Die ganzen Sätze sind zusammengesetzt und keine Abschriften. **In der Schreib-App üben** übergibt den Text als ATF-Vorlage.
 

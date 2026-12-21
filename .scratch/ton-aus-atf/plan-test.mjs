@@ -21,5 +21,5 @@ assert.equal(TafelPlan.planen(zeilen('1. ina'),'na').keile.length,1);
 // Altbabylonisch: Sprache wählt die Zeichenform, und bekannte Zeichen haben die richtige Zahl Keile.
 const muster=Atf.liesATF(atfBeispiele.muster)[0],ob=TafelPlan.planen(zeilen(atfBeispiele.muster),TafelPlan.stilFuer(muster.sprache,zeilen(atfBeispiele.muster)));
 assert.deepEqual(ob.fehlend,[]);
-for(const [c,n] of Object.entries({'𒁹':1,'𒀀':3,'𒀭':4,'𒌋':1,'𒇻':6,'𒁀':4,'𒈬':7,'𒋾':5,'𒄿':5,'𒆠':8}))assert.equal(TafelPlan.form(c,'ob').keile.length,n,c);
+for(const [c,n] of Object.entries({'𒁹':1,'𒀀':3,'𒀭':4,'𒌋':1,'𒇻':6,'𒁀':4,'𒈬':7,'𒋾':5,'𒄿':5,'𒆠':8,'𒂵':13,'𒁕':11,'𒈾':9,'𒅗':11,'𒊕':7,'𒋻':3,'𒀜':9,'𒃻':4,'𒐕':1,'𒐞':2}))assert.equal(TafelPlan.form(c,'ob').keile.length,n,c);
 console.log('Plan: in Ordnung ('+brief.keile.length+' und '+tiere.keile.length+' Keile).');

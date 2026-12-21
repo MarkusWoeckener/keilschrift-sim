@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Satzbaukasten Deutsch → Keilschrift</title><link rel="stylesheet" href="schreiben.css"><link rel="stylesheet" href="satzbaukasten.css"><script src="erscheinungsbild.js"></script></head>
+<body><main>
+<header class="bar"><h1>Satzbaukasten</h1>
+<div class="row barTools"><button class="themeToggle" data-theme-toggle aria-pressed="false">Dunkler Modus</button><button id="bigUi" class="stateToggle" type="button" aria-pressed="false">Große Bedienung</button></div></header>
+<section aria-labelledby="satzTitel"><div class="head"><h2 id="satzTitel">Deutscher Satz</h2>
+<div class="row" id="sprachen" role="group" aria-label="Sprache"></div></div>
+<div class="body">
+<div class="row wahl" id="muster" role="group" aria-label="Satzmuster"></div>
+<form id="eingabe"><label for="satz">Satz schreiben oder unten auswählen</label>
+<div class="row"><input id="satz" type="text" autocomplete="off" spellcheck="false" aria-describedby="fehler"><button type="submit">Übertragen</button></div></form>
+<p id="fehler" role="alert"></p>
+<div id="felder"></div>
+</div></section>
+<section aria-labelledby="ergebnisTitel"><div class="head"><h2 id="ergebnisTitel">Keilschrift</h2>
+<div class="zoom"><span>Keilschrift</span><button id="keilKleiner" type="button" aria-label="Keilschrift verkleinern">−</button><output id="keilGroesse">100 %</output><button id="keilGroesser" type="button" aria-label="Keilschrift vergrößern">+</button></div></div>
+<div class="body">
+<p id="quelle"></p>
+<ol id="zeilen"></ol>
+<ul id="hinweise" aria-label="Was unsicher ist"></ul>
+<div class="row wahl"><button id="ueben" type="button">In der Schreib-App üben</button><button id="speichern" type="button">Als ATF-Datei speichern</button><button id="kopieren" type="button">ATF kopieren</button></div>
+<p id="meldung" role="status"></p>
+<details id="atfText"><summary>ATF-Text</summary><textarea id="atf" readonly rows="14" aria-label="ATF-Text"></textarea></details>
+<details class="atfLizenz"><summary>Quellen und Lizenzen</summary>
+<p>Belege: gezählt in den Textsammlungen epsd2/admin/ur3, epsd2/royal, rimanum, obta und obabat/atletters von Oracc. Gespeichert sind nur Zahl und Fundstelle, keine Texte. Eine Zahl nennt die Zeilen, in denen genau diese Schreibung steht. Sie sagt nichts über die Bedeutung an jeder Stelle.</p>
+<p>Zeichenliste: Oracc Sign List (OSL), gemeinfrei unter CC0.</p>
+<p>Eingebettete Schriften, unverändert und unter der SIL Open Font License 1.1: Noto Sans Cuneiform, Copyright 2022 The Noto Project Authors (https://github.com/notofonts/cuneiform). CuneiformComposite, Copyright 2004–2007 Steve Tinney und Michael Everson. CuneiformOB, Copyright 2009 Steve Tinney. CuneiformNA, Copyright 2008 Steve Tinney. Die drei Schriften von Steve Tinney stammen von Oracc, ihre Namen sind reservierte Schriftnamen.</p>
+<pre id="ofl"></pre></details>
+</div></section>
+</main>
+<script src="atf/zeichenliste.js"></script><script src="atf/atf.js"></script><script src="atf/schriften.js"></script><script src="atf/lizenz.js"></script><script src="atf/satzwoerter.js"></script><script src="atf/satzbelege.js"></script><script src="atf/satzbau.js"></script><script src="atf/satzbaukasten.js"></script>
+</body></html>

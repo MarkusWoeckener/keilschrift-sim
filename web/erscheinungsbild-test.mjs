@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 // Helles und dunkles Erscheinungsbild im Browser (#23): Schalter auf allen Seiten, Wahl gemerkt und seitenübergreifend,
 // ohne Wahl Systemeinstellung, gesperrter Speicher, Kontraste nach WCAG AA, Tafel und 3D-Szene unverändert.
 // Läuft mit node web/pruefen.mjs --erscheinungsbild.
-const pages=['web/index.html?uebung=haustiere','web/index.html#n5147','web/haustiere/Auswertung.html','web/atf-editor.html'];
+const pages=['web/index.html?uebung=haustiere','web/index.html#n5147','web/haustiere/Auswertung.html','web/atf-editor.html','web/satzbaukasten.html'];
 
 // Sichtbarer Text gegen seinen tatsächlichen Hintergrund. Deaktivierte Bedienelemente sind nach WCAG ausgenommen.
 const contrastScan=`(()=>{

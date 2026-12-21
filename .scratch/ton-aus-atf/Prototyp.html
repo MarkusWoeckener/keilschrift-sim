@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototyp · Tafel aus ATF schreiben</title>
+<script src="../../web/erscheinungsbild.js"></script>
+<link rel="stylesheet" href="prototyp.css">
+</head>
+<body>
+<header><h1>Tafel aus ATF schreiben</h1><span class="marke">Prototyp</span><button data-theme-toggle>Dunkler Modus</button></header>
+<main>
+<section id="buehne" aria-label="Tontafel">
+  <canvas id="ton" tabindex="0" aria-label="Tontafel. Ziehen kippt die Tafel, das Mausrad zoomt."></canvas>
+</section>
+<section id="leiste">
+  <p id="stand" role="status">Bereit.</p>
+  <div class="reihe"><button id="los" class="haupt">Schreiben</button><button id="einzeln">Nur ein Keil</button><button id="neu">Leere Tafel</button><button id="bild">Bild speichern</button></div>
+  <progress id="fortschritt" value="0" max="1" aria-label="Fortschritt"></progress>
+  <div id="vorschau" aria-hidden="true"></div>
+  <p id="hinweis"></p>
+  <div class="wahl">
+    <label>Beispiel <select id="beispiel"><option value="brief">Akkadischer Brief</option><option value="haustiere">Haustiere, nach dem Foto</option><option value="muster">Zahlen und Gottesname</option><option value="eigen">Eigener Text</option></select></label>
+    <label>Schreiben <select id="zeile"></select></label>
+    <label>Tempo <select id="tempo"><option value="langsam">langsam</option><option value="normal" selected>normal</option><option value="sofort">ohne Zusehen</option></select></label>
+    <label>Ton <select id="modell"><option value="genau">genaue Simulation</option><option value="einfach">einfache Berechnung</option></select></label>
+    <label>Zeichenform <select id="stil"><option value="na">neuassyrisch</option><option value="foto">nach dem Foto (6 Zeichen)</option></select></label>
+    <label class="haken"><input type="checkbox" id="folgen" checked> Nah am Griffel bleiben</label>
+  </div>
+  <label class="licht">Licht <input type="range" id="licht" min="0" max="360" value="153"></label>
+  <label for="atf">ATF-Text</label>
+  <textarea id="atf" spellcheck="false" rows="9"></textarea>
+  <details><summary>Quellen</summary><p>Die Keile je Zeichen sind aus der Schrift CuneiformNA abgeleitet (Copyright 2008 Steve Tinney, SIL Open Font License 1.1, <a href="https://openfontlicense.org">openfontlicense.org</a>), die abgeleiteten Daten stehen unter derselben Lizenz. Die sechs Zeichen „nach dem Foto“ sind an der Tafel UM 29-16-294 (Penn Museum) vermessen. Zeichenliste: Oracc Sign List (CC0). 3D: Three.js (MIT). Die Reihenfolge der Keile in einem Zeichen ist angenommen.</p></details>
+</section>
+</main>
+<script src="../../web/vendor/three.js"></script>
+<script src="../../web/griffelform.js"></script>
+<script src="../../web/hoehenfeld.js"></script>
+<script src="../../web/mpm.js"></script>
+<script src="../../web/mpm-webgpu.js"></script>
+<script src="../../web/atf/zeichenliste.js"></script>
+<script src="../../web/atf/atf.js"></script>
+<script src="../../web/atf/beispiele.js"></script>
+<script src="../../web/haustiere/belege.js"></script>
+<script src="keile.js"></script>
+<script src="plan.js"></script>
+<script src="ansicht.js"></script>
+<script src="prototyp.js"></script>
+</body>
+</html>

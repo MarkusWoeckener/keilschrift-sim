@@ -65,6 +65,43 @@ export async function checkPhrases({call,evaluate,url,einzeldatei=false}){
   assert.deepEqual(await umschrift(),vorher);
   assert.equal(await evaluate("document.querySelector('#sprachen [aria-pressed=true]').textContent"),'Akkadisch');
 
+  // Ganze Tafel: zweiter Satz, Summe und Datum. Die Muster ohne Datum fallen weg, das Neuladen behält alles.
+  const setze=(id,wert)=>evaluate(`(()=>{const e=byId(${JSON.stringify(id)});e.focus();if(e.type==='checkbox')e.click();else{e.value=${JSON.stringify(wert)};e.dispatchEvent(new Event('change'))}})()`);
+  await evaluate("document.querySelector('#sprachen [data-wert=sux]').click()");
+  await tippen('Lukalla hat von Akalla 5 Schafe übernommen');
+  await evaluate("byId('weitererSatz').click()");
+  await tippen('Dada hat von Akalla 2 Schafe übernommen');
+  assert.equal(await evaluate("document.querySelectorAll('#saetze li').length"),2);
+  assert(!await evaluate("!!document.querySelector('#muster [data-wert=brief]')"),'Kein Brief neben anderen Sätzen');
+  await setze('summe');await setze('tag','12');await setze('monat','u7');await setze('jahr','as7');
+  const tafel=['1. 5(diš) udu','2. ki a-kal-la-ta','3. lu₂-kal-la i₃-dab₅','4. 2(diš) udu','5. ki a-kal-la-ta','6. da-da i₃-dab₅',
+    '7. šu-nigin₂ 7(diš) udu','8. iti min-eš₃','9. u₄ 1(u) 2(diš) ba-zal','10. mu ḫu-uḫ₂-nu-ri{ki} ba-ḫul'];
+  assert.deepEqual(await umschrift(),tafel);
+  await neuLaden();assert.deepEqual(await umschrift(),tafel);
+  assert.equal(await evaluate("byId('monat').value+byId('jahr').value+byId('tag').value+byId('summe').checked"),'u7as712true');
+  await tippen('Sag zu Lukalla: Er soll Ur-mes 2 Sila Bier geben');
+  assert.match(await evaluate("byId('fehler').textContent"),/stehen allein auf ihrer Tafel/);
+  assert.equal((await umschrift()).length,10);
+  // Ersten Satz auswählen und den zweiten entfernen.
+  await evaluate("document.querySelector('#saetze .satzWahl').click()");
+  assert.equal(await evaluate("byId('satz').value"),'Lukalla hat von Akalla 5 Schafe übernommen.');
+  await evaluate("document.querySelector('[aria-label=\"Satz 2 entfernen\"]').click()");
+  assert.equal((await umschrift())[3],'4. šu-nigin₂ 5(diš) udu');
+  // Neue Muster mit eigenen Feldern.
+  await evaluate("document.querySelector('#muster [data-wert=kauf]').click()");
+  await waehle('Preis in Sekel Silber','75');
+  assert.equal((await umschrift())[1],'2. nig₂-sa₁₀-am₃-bi 1(diš) ma-na 1(u) 5(diš) gin₂ ku₃-babbar');
+  await evaluate("document.querySelector('#muster [data-wert=darlehen]').click()");
+  await waehle('Zins','ohne');
+  assert.equal(await evaluate("byId('satz').value"),'Lukalla hat von Akalla 5 Sekel Silber ohne Zins geliehen.');
+  await evaluate("document.querySelector('#muster [data-wert=lohn]').click()");
+  assert.equal((await umschrift())[2],'3. še-bi 1(barig) 3(ban₂)');
+  // Der Sprachwechsel nimmt Monat und Jahr nicht mit.
+  await evaluate("document.querySelector('#sprachen [data-wert=akk]').click()");
+  assert.equal(await evaluate("byId('monat').value+byId('jahr').value"),'');
+  await setze('summe');await setze('tag','0');
+  await evaluate("document.querySelector('#muster [data-wert=geben]').click()");
+
   // Übergabe an die Schreib-App.
   await evaluate("window.open=(u,n)=>{window.__geoeffnet=u;return null};byId('ueben').click()");
   const vorlage=JSON.parse(await evaluate("localStorage.getItem('atf-vorlage-v1')"));

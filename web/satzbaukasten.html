@@ -13,6 +13,14 @@
 <p id="fehler" role="alert"></p>
 <div id="felder"></div>
 </div></section>
+<section aria-labelledby="tafelTitel"><div class="head"><h2 id="tafelTitel">Ganze Tafel</h2></div>
+<div class="body">
+<ol id="saetze" aria-label="Sätze auf der Tafel"></ol>
+<button id="weitererSatz" type="button">Weiterer Satz auf die Tafel</button>
+<p id="tafelHinweis"></p>
+<div id="schluss" class="feld" role="group" aria-label="Schluss der Tafel"><label><input id="summe" type="checkbox"> Summe</label>
+<label>Tag <select id="tag"></select></label><label>Monat <select id="monat"></select></label><label>Jahr <select id="jahr"></select></label></div>
+</div></section>
 <section aria-labelledby="ergebnisTitel"><div class="head"><h2 id="ergebnisTitel">Keilschrift</h2>
 <div class="zoom"><span>Keilschrift</span><button id="keilKleiner" type="button" aria-label="Keilschrift verkleinern">−</button><output id="keilGroesse">100 %</output><button id="keilGroesser" type="button" aria-label="Keilschrift vergrößern">+</button></div></div>
 <div class="body">
@@ -23,7 +31,7 @@
 <p id="meldung" role="status"></p>
 <details id="atfText"><summary>ATF-Text</summary><textarea id="atf" readonly rows="14" aria-label="ATF-Text"></textarea></details>
 <details class="atfLizenz"><summary>Quellen und Lizenzen</summary>
-<p>Belege: gezählt in den Textsammlungen epsd2/admin/ur3, epsd2/royal, rimanum, obta und obabat/atletters von Oracc. Gespeichert sind nur Zahl und Fundstelle, keine Texte. Eine Zahl nennt die Zeilen, in denen genau diese Schreibung steht. Sie sagt nichts über die Bedeutung an jeder Stelle.</p>
+<p>Belege: gezählt in den Textsammlungen epsd2/admin/ur3, epsd2/royal, rimanum, obta, obabat/atletters, urap und obmc (altbabylonische Musterverträge) von Oracc. Gespeichert sind nur Zahl und Fundstelle, keine Texte. Eine Zahl nennt die Zeilen, in denen genau diese Schreibung steht. Sie sagt nichts über die Bedeutung an jeder Stelle.</p>
 <p>Zeichenliste: Oracc Sign List (OSL), gemeinfrei unter CC0.</p>
 <p>Eingebettete Schriften, unverändert und unter der SIL Open Font License 1.1: Noto Sans Cuneiform, Copyright 2022 The Noto Project Authors (https://github.com/notofonts/cuneiform). CuneiformComposite, Copyright 2004–2007 Steve Tinney und Michael Everson. CuneiformOB, Copyright 2009 Steve Tinney. CuneiformNA, Copyright 2008 Steve Tinney. Die drei Schriften von Steve Tinney stammen von Oracc, ihre Namen sind reservierte Schriftnamen.</p>
 <pre id="ofl"></pre></details>

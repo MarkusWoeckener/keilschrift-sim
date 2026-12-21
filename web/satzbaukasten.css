@@ -3,13 +3,17 @@ main>section{margin-bottom:1rem}
 .wahl{justify-content:flex-start;margin:.2rem 0 .8rem}
 #eingabe{margin-bottom:.9rem}#eingabe label{font-weight:700}#eingabe .row{flex-wrap:nowrap;margin-top:.25rem}
 #satz{flex:1;min-width:0;font:inherit;font-size:1.35rem;color:inherit;background:#fffdf7;border:2px solid var(--green);border-radius:6px;min-height:54px;padding:.3em .6em}
-#satz:focus-visible,#felder select:focus-visible,#felder input:focus-visible,#atf:focus-visible{outline:4px solid #0966a0;outline-offset:2px}
+#satz:focus-visible,select:focus-visible,input:focus-visible,#atf:focus-visible{outline:4px solid #0966a0;outline-offset:2px}
 .body #fehler{color:#a3241a;font-weight:700;font-size:1.15rem;margin:.5rem 0}.body #fehler:empty{display:none}
 #felder{display:flex;flex-direction:column;gap:.6rem;align-items:flex-start}
 .feld{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;font-weight:600}
 .feld label{display:inline-flex;align-items:center;gap:.45rem;flex-wrap:wrap}
-#felder select,#felder input{font:inherit;color:inherit;background:#fffdf7;border:1px solid #878b7f;border-radius:6px;min-height:46px;max-width:100%;padding:.3em .5em}
+#felder select,#felder input,#schluss select{font:inherit;color:inherit;background:#fffdf7;border:1px solid #878b7f;border-radius:6px;min-height:46px;max-width:100%;padding:.3em .5em}
 #felder input{width:6em}
+#saetze{margin:0 0 .6rem;padding-left:1.6em}#saetze:empty{display:none}#saetze li{margin:.35rem 0}
+#saetze .satzWahl{text-align:left;margin-right:.6rem}
+#schluss{margin-top:.8rem}#schluss[hidden],#weitererSatz[hidden]{display:none}#schluss input{width:28px;height:28px}
+.body #tafelHinweis:empty{display:none}
 #quelle{font-weight:600}
 #zeilen{--keilGroesse:1;list-style:none;margin:0;padding:0}
 .satzZeile{border-top:1px solid var(--line);padding:.6rem 0}
@@ -25,6 +29,6 @@ main>section{margin-bottom:1rem}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 details summary:focus-visible{outline:4px solid #0966a0;outline-offset:-4px}
 .body #meldung{font-weight:600;min-height:1.45em}
-:root[data-theme=dark] :is(#satz,#felder select,#felder input,#atf){background:#33342f;border-color:#8d9084}
+:root[data-theme=dark] :is(#satz,#felder select,#felder input,#schluss select,#atf){background:#33342f;border-color:#8d9084}
 :root[data-theme=dark] .body #fehler,:root[data-theme=dark] .stufe.keine{color:#ff9d8f}
 :root[data-theme=dark] .stufe.belegt{color:#8fd0b3}:root[data-theme=dark] .stufe.selten{color:#f0c66b}

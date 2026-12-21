@@ -2,7 +2,8 @@
 
 Aufruf: py tools/satzbelege.py ORDNER
 ORDNER enthält die Textsammlungen von https://oracc.museum.upenn.edu/json/ als ZIP:
-  epsd2-admin-ur3, epsd2-royal (sumerisch), rimanum, obta, obabat-atletters (altbabylonisch).
+  epsd2-admin-ur3, epsd2-royal (sumerisch), rimanum, obta, obabat-atletters, urap (altbabylonisch),
+  obmc (altbabylonische Musterverträge der Schreiberschulen, sumerisch, für die Vertragsformeln).
 Gespeichert werden nur die Zahl der Zeilen mit dem Wort und eine Fundstelle (CDLI-Nummer und Zeile), kein Text.
 Braucht node für die Liste der gesuchten Wörter (web/satzbau-test.mjs --schluessel).
 """
@@ -16,7 +17,7 @@ import sys
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SAMMLUNGEN = {'sux': ['epsd2-admin-ur3', 'epsd2-royal'], 'akk': ['rimanum', 'obta', 'obabat-atletters']}
+SAMMLUNGEN = {'sux': ['epsd2-admin-ur3', 'epsd2-royal'], 'akk': ['rimanum', 'obta', 'obabat-atletters', 'urap', 'obmc']}
 ASCII = str.maketrans({'š': 'sz', 'Š': 'SZ', 'ṣ': 's,', 'Ṣ': 'S,', 'ṭ': 't,', 'Ṭ': 'T,', 'ŋ': 'j', 'Ŋ': 'J', 'ḫ': 'h', 'Ḫ': 'H',
                        'ʾ': "'", **{chr(0x2080 + i): str(i) for i in range(10)}})
 

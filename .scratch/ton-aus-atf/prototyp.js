@@ -2,7 +2,7 @@
 // Ablauf: ATF-Text → Plan (plan.js) → Keil für Keil mit den Tonmodellen der App in das Feld drücken.
 (()=>{
   const $=id=>document.getElementById(id),ansicht=tonAnsicht($('ton'));
-  let plan=null,feld=null,naechster=0,laeuft=false,lauf=null,zeilen=[],start=0,dauer=0,pfade=[],gpu=null;
+  let sprache='',plan=null,feld=null,naechster=0,laeuft=false,lauf=null,zeilen=[],start=0,dauer=0,pfade=[],gpu=null;
   const warte=ms=>new Promise(r=>setTimeout(r,ms)),bildRate=()=>new Promise(r=>requestAnimationFrame(r));
   const zahl=(v,n=0)=>v.toFixed(n).replace('.',',');
   const TEMPO={langsam:900,normal:260,sofort:0};
@@ -10,7 +10,7 @@
 
   function lesen(){
     let tafeln=[];try{tafeln=Atf.liesATF($('atf').value);}catch{}
-    zeilen=(tafeln[0]?.teile||[]).filter(t=>t.art==='zeile');
+    sprache=tafeln[0]?.sprache||'';zeilen=(tafeln[0]?.teile||[]).filter(t=>t.art==='zeile');
     const alt=$('zeile').value;
     $('zeile').replaceChildren(...(zeilen.length>1?[new Option('alle '+zeilen.length+' Zeilen','alle')]:[]),...zeilen.map((z,i)=>new Option('Zeile '+z.nr+': '+z.umschrift,i)));
     if([...$('zeile').options].some(o=>o.value===alt))$('zeile').value=alt;
@@ -24,7 +24,8 @@
     if(plan.nx>8000||plan.nx*plan.ny>9e6){stand('Dieser Text ist für den Prototyp zu groß. Bitte eine einzelne Zeile wählen.');plan=null;knoepfe();return;}
     feld=new Float32Array(plan.nx*plan.ny);ansicht.tafel(plan.breite,plan.hoehe,plan.nx,plan.ny,feld);ansicht.griffel(null);
     vorschau();
-    if(plan.fehlend.length)$('hinweis').textContent='Ohne Keildaten, bleibt frei: '+[...new Set(plan.fehlend)].join(', ');
+    $('hinweis').textContent=[plan.fehlend.length&&'Ohne Keildaten, bleibt frei: '+[...new Set(plan.fehlend)].join(', ')+'.',
+      plan.unsicher.length&&'Automatisch erkannt, hier fehlt wahrscheinlich ein Keil: '+[...new Set(plan.unsicher)].join(', ')+'.'].filter(Boolean).join(' ');
     stand(plan.keile.length?plan.zeichen.length+' Zeichen, '+plan.keile.length+' Keile. „Schreiben“ startet.':'Für diese Zeile gibt es in dieser Zeichenform keine Keile.');
     knoepfe();
   }
@@ -98,10 +99,10 @@
   $('beispiel').onchange=()=>{
     const id=$('beispiel').value;if(id!=='eigen')$('atf').value=atfBeispiele[id];
     $('zeile').replaceChildren();lesen();
-    $('stil').value=zeilen.length&&TafelPlan.nurFoto(zeilen)?'foto':'na';if(id==='brief')$('zeile').value='0';
+    $('stil').value=TafelPlan.stilFuer(sprache,zeilen);if(id==='brief')$('zeile').value='0';
     vorbereiten();if(id==='eigen')$('atf').focus();
   };
-  let tipp=0;$('atf').oninput=()=>{$('beispiel').value='eigen';clearTimeout(tipp);tipp=setTimeout(()=>{lesen();vorbereiten();},500);};
+  let tipp=0;$('atf').oninput=()=>{$('beispiel').value='eigen';clearTimeout(tipp);tipp=setTimeout(()=>{const alt=sprache;lesen();if(sprache!==alt)$('stil').value=TafelPlan.stilFuer(sprache,zeilen);vorbereiten();},500);};
   $('bild').onclick=()=>{const a=document.createElement('a');a.href=ansicht.bild();a.download='Tafel-aus-ATF.png';a.click();};
   ansicht.licht(+$('licht').value);$('beispiel').onchange();
   window.prototyp={schreiben,vorbereiten,get plan(){return plan;},get feld(){return feld;},get gpu(){return gpu;},bild:()=>ansicht.bild(1600)};

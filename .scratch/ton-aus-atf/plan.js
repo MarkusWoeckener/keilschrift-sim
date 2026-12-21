@@ -3,7 +3,7 @@
 // Benötigt Atf mit Zeichenliste, Griffel, Keildaten (keile.js) und sheepLesson (web/haustiere/belege.js).
 const TafelPlan=(()=>{
   const hoehe=3,zeilenabstand=4.4,rand=1.8,wortabstand=1.1,zeichenabstand=.28,luecke=2;   // mm
-  const na=hoehe/960;                       // Schrifteinheit von CuneiformNA → mm
+  const mm={na:hoehe/960,ob:hoehe/1850};     // Schrifteinheit → mm
   // Die sechs vermessenen Zeichen der Tafel UM 29-16-294 (Pixel im Foto, y nach unten).
   const vomFoto={'𒇻':'u2','𒍞':'ad','𒋻':'k1','𒁺':'ra','𒊑':'ri1','𒂵':'ga'},foto=hoehe/190;
   // Zeichenliste auf main kennt AŠ noch nicht. Bis zur Korrektur dort die häufigsten Lesungen von Hand.
@@ -22,11 +22,11 @@ const TafelPlan=(()=>{
       return {breite:(x1-x0)*foto,keile:o.cuts.map(({points:q})=>{const [a,b,s]=q.map(([x,y])=>[(x-x0)*foto,(y1-y)*foto+unten]);
         return [...s,(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])/2];})};
     }
-    const d=Keildaten.na.z[c];if(!d)return null;
-    let keile=[];for(let i=2;i<d.length;i+=5)keile.push(d.slice(i,i+5).map(v=>v*na));
+    const d=Keildaten[stil].z[c];if(!keildaten(d))return null;
+    let keile=[];for(let i=2;i<d.length;i+=5)keile.push(d.slice(i,i+5).map(v=>v*mm[stil]));
     const x0=Math.min(...keile.map(k=>Math.min(k[0],k[2]-(Math.abs(richtung(k)+90)<20?k[4]:0)))),x1=Math.max(...keile.map(k=>Math.max(k[0],k[2]+(Math.abs(richtung(k)+90)<20?k[4]:0))));
     keile=keile.map(([a,b,c2,d2,h])=>[a-x0,b,c2-x0,d2,h]);
-    return {breite:x1-x0,keile:ordnen(keile)};
+    return {breite:x1-x0,keile:ordnen(keile),unsicher:d[0]<95};
   }
   // Keil → Griffelstellung. Sichtbarer Umriss des Griffels: halbe Kopfbreite h = T/cos w, Länge L = T/(sin w · cos w),
   // also sin w = h/L. Winkelhaken sind breiter als lang, dafür gilt der steilste sinnvolle Winkel.
@@ -39,7 +39,7 @@ const TafelPlan=(()=>{
   const zeichenVon=z=>z.weg?'':(Atf.eintrag(z).uni||ergaenzt[z.key]||(z.art==='zahl'&&ergaenzt[z.n+'('+z.basis+')'])||'');
   // Zeilen aus Atf.liesATF → Tafel. fehlend: Zeichen ohne Keildaten oder ohne bekannte Lesung.
   function planen(zeilen,stil){
-    const fehlend=[],zeichen=[];let breite=0;
+    const fehlend=[],unsicher=[],zeichen=[];let breite=0;
     zeilen.forEach((zeile,zi)=>{
       let x=0;
       zeile.woerter.forEach((wort,wi)=>{
@@ -50,6 +50,7 @@ const TafelPlan=(()=>{
           for(const c of uni){
             const f=form(c,stil);
             if(!f){fehlend.push(z.text+' '+c);x+=luecke;continue;}
+            if(f.unsicher)unsicher.push(z.text);
             zeichen.push({zeile:zi,text:z.text,name:Atf.eintrag(z).treffer?.name||'',c,x,breite:f.breite,keile:f.keile});
             x+=f.breite+zeichenabstand;
           }
@@ -63,7 +64,7 @@ const TafelPlan=(()=>{
       z.keile=z.keile.map(([a,b,c,d,h])=>[a+z.x,b+z.y,c+z.x,d+z.y,h]);
       z.keile.forEach((k,j)=>keile.push({...griffel(k),zeichen:i,nr:j+1}));
     });
-    return {breite:B,hoehe:H,nx:Math.round(B/Griffel.schritt)+1,ny:Math.round(H/Griffel.schritt)+1,zeichen,keile,fehlend};
+    return {breite:B,hoehe:H,nx:Math.round(B/Griffel.schritt)+1,ny:Math.round(H/Griffel.schritt)+1,zeichen,keile,fehlend,unsicher};
   }
   // Abdruck als Aktion für Höhenfeld und MPM. Der Griffel der App kennt fünf feste Drehungen, hier darf er frei gedreht werden.
   function aktion(k){
@@ -71,7 +72,10 @@ const TafelPlan=(()=>{
     Griffel.posen[key]??={stellung:'plan',name:'',drehung:k.drehung,tiefe:k.tiefe,winkel:k.winkel};
     return [key,Math.round(k.x/Griffel.schritt),Math.round(k.y/Griffel.schritt),k.winkel];
   }
+  const keildaten=(d)=>d&&d.length>2;
+  // Passende Zeichenform zur Sprache der Datei.
+  const stilFuer=(sprache,zeilen)=>nurFoto(zeilen)?'foto':/^(ob|ur3)$/.test(Atf.stilFuerSprache(sprache))?'ob':'na';
   const nurFoto=zeilen=>zeilen.every(z=>z.woerter.flat().every(s=>{const u=zeichenVon(s);return !u||[...u].every(c=>vomFoto[c]);}));
-  return {planen,aktion,form,nurFoto,vomFoto};
+  return {planen,aktion,form,nurFoto,stilFuer,vomFoto};
 })();
 if(typeof module!=='undefined')module.exports=TafelPlan;

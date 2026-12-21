@@ -47,7 +47,8 @@ export function keileAus(konturen,strich,id){
     return {ende,lauf};
   }
   const keile=[];
-  for(const loch of loecher){
+  if(id==='ob')keile.push(...keileOB(loecher,tinte,schaft,strich));
+  else for(const loch of loecher){
     const d=groesstesDreieck(loch);if(!d)continue;
     const f=Math.abs(flaeche(d)),voll=Math.abs(flaeche(loch))/f;
     // Winkelhaken der Schrift NA: Loch mit vier Punkten, eine Ecke springt ein.
@@ -59,16 +60,16 @@ export function keileAus(konturen,strich,id){
       // Schäfte laufen nach rechts oder unten (Köpfe links oder oben), nur die Spitze eines Winkelhakens zeigt nach links.
       const w=Math.atan2(r[1],r[0])*180/Math.PI,links=Math.abs(w)>150;
       if(w>70&&!links)continue;
-      const istHaken=links||breite>strich*(id==='na'?8:3.4);
+      const istHaken=links||breite>strich*8;
       if(istHaken&&(!links||voll>.9))continue;
       const schief=Math.abs(len(sub(a,b))-len(sub(a,c)))/Math.max(len(sub(a,b)),len(sub(a,c)));
-      if(schief>(id==='na'?.33:.5))continue;
+      if(schief>.33)continue;
       // Kopfecken: vom Loch nach außen bis zum Ende der Tinte.
       const ecke=(e,o)=>{const u=norm(sub(e,mitte(a,o)));return [e,u,weg(e,u,breite*2+strich*4)];};
       const B=ecke(b,c),C=ecke(c,b),s=istHaken?{ende:add(a,r,weg(a,r,strich*2)),lauf:0}:schaft(a,r);
       let wert=istHaken?strich*(voll<.75?20:1):s.lauf-Math.max(B[2],C[2]);
       // NA: Die Kopfkante waagerechter und senkrechter Keile ist genau achsparallel.
-      if(id==='na'&&!istHaken&&Math.min(Math.abs(b[0]-c[0]),Math.abs(b[1]-c[1]))<4)wert+=strich*20;
+      if(!istHaken&&Math.min(Math.abs(b[0]-c[0]),Math.abs(b[1]-c[1]))<4)wert+=strich*20;
       if(!wahl||wert>wahl.wert)wahl={wert,a,b,c,m,r,breite,B,C,s,istHaken};
     }
     if(!wahl)continue;
@@ -94,8 +95,57 @@ export function keileAus(konturen,strich,id){
   let n=0,ja=0;const g=Math.max(strich/3,(x1-x0+y1-y0)/220);
   for(let y=y0+g/2;y<y1;y+=g)for(let x=x0+g/2;x<x1;x+=g){const p=[x,y];if(!tinte(p))continue;n++;
     if(keile.some(([ax,ay,bx,by,h])=>{const r=norm([ax-bx,ay-by]),v=sub(p,[bx,by]),u=dot(v,r),q=Math.abs(v[0]*r[1]-v[1]*r[0]),l=len([ax-bx,ay-by]);
+      // Winkelhaken (breiter als lang): Die Arme sind Bögen und reichen etwas über die Kopfkante hinaus.
+      if(h>l*.9&&u>-l*.6&&u<l+strich&&q<(h+strich)*1.15&&q>=(l-u)*.35-strich)return true;
       return u>-strich*1.4&&u<l+strich&&(q<strich*1.1||q<(h+strich)*(1-u/(2.6*h))+strich*.4);}))ja++;}
   return {keile,deckung:n?ja/n:0,rahmen:[x0,y0,x1,y1]};
+}
+// CuneiformOB zeichnet Köpfe mit geschwungenen Hörnern, und die Umrisse benachbarter Keile sind verschmolzen.
+// Jeder Kopf behält aber ein kleines, fast gerades Dreieck als Loch. Gesucht wird je Loch die Ecke mit dem Schaft:
+// Dort läuft ein Strich gerade weiter, während die beiden anderen Ecken in kurze, gleich lange Hörner münden.
+function keileOB(loecher,tinte,schaft,strich){
+  const grad=Math.PI/180,schritt=strich/8,aus=[];
+  const strahl=(p,w,max,breit=.2)=>{const r=[Math.cos(w),Math.sin(w)],q=[-r[1]*strich*breit,r[0]*strich*breit];let t=schritt;
+    while(t<max){const x=add(p,r,t);if(!tinte(x)||!tinte(add(x,q))||!tinte(add(x,q,-1)))break;t+=schritt;}return t;};
+  const beste=(p,w,streu,max,breit)=>{let b=[0,w];for(let d=-streu;d<=streu;d+=2){const l=strahl(p,w+d*grad,max,breit)-Math.abs(d)*strich*.01;if(l>b[0])b=[l,w+d*grad];}return b;};
+  for(const loch of loecher){
+    const d=groesstesDreieck(loch);if(!d)continue;
+    const f=Math.abs(flaeche(d)),voll=Math.abs(flaeche(loch))/f,groesse=Math.sqrt(f);
+    const gross=groesse>strich*4.1;   // so groß ist nur das Loch eines einzelnen Winkelhakens, sonst ein Feld zwischen Schäften
+    if(groesse<strich*.22||voll>1.12||voll<(gross?.4:.62)||gross&&(voll>.85||groesse>strich*5.5))continue;
+    const kanten=[0,1,2].map(i=>len(sub(d[i],d[(i+1)%3])));
+    if(Math.min(...kanten)/Math.max(...kanten)<.42)continue;
+    const z=[(d[0][0]+d[1][0]+d[2][0])/3,(d[0][1]+d[1][1]+d[2][1])/3];
+    let wahl=null,schaftda=false,alshaken=null;
+    for(let i=0;i<3;i++){
+      const a=d[i],b=d[(i+1)%3],c=d[(i+2)%3],m=mitte(b,c),w0=Math.atan2(a[1]-m[1],a[0]-m[0]),g0=w0/grad;
+      const la=len(sub(a,b)),lb=len(sub(a,c)),gleich=1-Math.abs(la-lb)/Math.max(la,lb),weit=strich*2+groesse*4;
+      const horn=(e)=>beste(e,Math.atan2(e[1]-z[1],e[0]-z[0]),36,weit,.1);
+      const B=horn(b),C=horn(c),hg=1-Math.abs(B[0]-C[0])/Math.max(B[0],C[0],1);
+      const lt=beste(a,w0,24,weit,.2),rueck=strahl(m,w0+Math.PI,weit,.1);
+      if(!gross&&g0<72&&g0>-150){
+        const wert=lt[0]/weit*1.6+gleich*1.1+hg*.8-Math.max(B[0],C[0])/weit*1-(rueck>strich*1.7?.35:0);
+        if(lt[0]>weit*.85&&gleich>.55)schaftda=true;
+        if(!wahl||wert>wahl.wert)wahl={wert,a,b,c,m,w:lt[1],B,C};
+      }
+      if(Math.abs(g0)>152&&groesse>strich*.4){
+        const wert=gleich*1.1+hg*.9+Math.min(1,(B[0]+C[0])/weit)*1.3-(lt[0]>strich*1.6?.8:0)-(rueck>strich*1.7?.6:0);
+        alshaken={wert,a,b,c,m,w:w0,B,C,haken:true};
+      }
+    }
+    // Läuft an einer anderen Ecke ein langer gerader Schaft weiter, ist es eher ein schräger Keil als ein Winkelhaken.
+    if(alshaken&&(!wahl||alshaken.wert-(schaftda?.9:0)>wahl.wert))wahl=alshaken;
+    if(!wahl)continue;
+    const {a,b,c,m,w,B,C,haken}=wahl,r=[Math.cos(w),Math.sin(w)],breite=len(sub(b,c));
+    const quer=e=>Math.abs((e[0]-m[0])*r[1]-(e[1]-m[1])*r[0]),spitze=(e,h)=>add(e,[Math.cos(h[1]),Math.sin(h[1])],h[0]);
+    if(haken){
+      const x=quer(spitze(b,B)),y=quer(spitze(c,C)),h=Math.max(breite/2,Math.min(Math.max(x,y),Math.min(x,y)*1.3));
+      aus.push([...add(a,r,Math.min(strahl(a,w,strich*2,.05),strich)),...add(m,r,-strich*.8),h]);continue;
+    }
+    const s=schaft(a,r),h=Math.max(breite/2+strich*.35,Math.min(Math.max(quer(spitze(b,B)),quer(spitze(c,C))),Math.min(quer(spitze(b,B)),quer(spitze(c,C)))*1.25,breite/2+strich*2.2));
+    aus.push([...s.ende,...add(m,r,-strich*.5),h]);
+  }
+  return aus.map(k=>k.map(Math.round));
 }
 function inKontur(k,p){let w=false;for(let i=0;i<k.length;i++){const a=k[i],b=k[(i+1)%k.length];if((a[1]>p[1])!==(b[1]>p[1])&&a[0]+(p[1]-a[1])/(b[1]-a[1])*(b[0]-a[0])>p[0])w=!w;}return w;}
 export const SCHRIFTEN={na:['CuneiformNA.ttf',40],ob:['CuneiformOB.ttf',92]};
@@ -106,12 +156,11 @@ export function ableiten(id){
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
   const daten={};
-  // Ausgegeben wird nur NA. OB (node ableiten.mjs ob) ist ein Versuch: verschmolzene Umrisse führen dort noch zu falschen Keilen.
-  for(const id of ['na',...process.argv.slice(2)]){
+  for(const id of Object.keys(SCHRIFTEN)){
     const {upm,zeichen}=ableiten(id),z={};let gut=0;
     for(const [c,e] of zeichen){z[String.fromCodePoint(c)]=[Math.round(e.deckung*100),e.breite,...e.keile.flat()];if(e.deckung>=.95)gut++;}
     daten[id]={upm,z};
     console.log(id,zeichen.size,'Zeichen, Deckung ab 95 %:',gut,', ab 85 %:',[...zeichen.values()].filter(e=>e.deckung>=.85).length);
   }
-  writeFileSync(join(hier,'keile.js'),"'use strict';\n// Keile je Zeichen, erzeugt mit ableiten.mjs aus den Umrissen von CuneiformNA (Copyright 2008 Steve Tinney, SIL OFL 1.1).\n// Abgeleitete Daten, ebenfalls unter der SIL OFL 1.1. z: Zeichen → [Deckung in %, Breite, je Keil: Spitze x, y, Kopfmitte x, y, halbe Kopfbreite].\nconst Keildaten="+JSON.stringify(daten)+";\n");
+  writeFileSync(join(hier,'keile.js'),"'use strict';\n// Keile je Zeichen, erzeugt mit ableiten.mjs aus den Umrissen von CuneiformNA (Copyright 2008 Steve Tinney) und CuneiformOB (Copyright 2009 Steve Tinney), beide SIL OFL 1.1.\n// Abgeleitete Daten, ebenfalls unter der SIL OFL 1.1. z: Zeichen → [Deckung in %, Breite, je Keil: Spitze x, y, Kopfmitte x, y, halbe Kopfbreite].\nconst Keildaten="+JSON.stringify(daten)+";\n");
 }

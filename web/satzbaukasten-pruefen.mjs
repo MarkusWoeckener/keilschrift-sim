@@ -87,6 +87,13 @@ export async function checkPhrases({call,evaluate,url,einzeldatei=false}){
   assert.equal(await evaluate("byId('satz').value"),'Lukalla hat von Akalla 5 Schafe übernommen.');
   await evaluate("document.querySelector('[aria-label=\"Satz 2 entfernen\"]').click()");
   assert.equal((await umschrift())[3],'4. šu-nigin₂ 5(diš) udu');
+  // Auch über den Sprachwechsel kommt kein Brief neben andere Sätze.
+  await tippen('5 Schafe');await evaluate("byId('weitererSatz').click()");
+  const liste=await umschrift();
+  await evaluate("byId('satz').value='Sag zu Sîn-iddinam: So spricht Iltani: Schick mir 5 Schafe';document.querySelector('#sprachen [data-wert=akk]').click()");
+  assert.match(await evaluate("byId('fehler').textContent"),/stehen allein auf ihrer Tafel/);
+  assert.deepEqual(await umschrift(),liste);
+  await evaluate("document.querySelector('[aria-label=\"Satz 2 entfernen\"]').click()");
   // Neue Muster mit eigenen Feldern.
   await evaluate("document.querySelector('#muster [data-wert=kauf]').click()");
   await waehle('Preis in Sekel Silber','75');

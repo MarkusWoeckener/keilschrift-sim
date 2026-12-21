@@ -15,6 +15,7 @@ const satzbaukasten=(()=>{
   const neueTafel=satz=>({sprache:satz.sprache,saetze:[satz],summe:false,tag:0,monat:'',jahr:''});
   let satz=Satzbau.deute(Satzbau.beispiel('liste','sux'),'sux'),tafel=neueTafel(satz),aktiv=0,keilGroesse=1;
   const W=()=>SatzWoerter[tafel.sprache];
+  const ALLEIN='Briefe und Bauinschriften stehen allein auf ihrer Tafel. Dafür bitte erst die anderen Sätze entfernen.';
   function setzeSatz(z){satz=tafel.saetze[aktiv]=z;}
 
   // ---- Auswahl ----
@@ -180,6 +181,7 @@ const satzbaukasten=(()=>{
       if(tafel.saetze.length>1){meldung('Nicht alle Sätze dieser Tafel gibt es auf '+SatzWoerter[sprache].name+'. '+e.message);byId('fehler').textContent=byId('meldung').textContent;return;}
       saetze=[Satzbau.deute(Satzbau.beispiel(Satzbau.musterFuer(sprache).includes(satz.muster)?satz.muster:'liste',sprache),sprache)];
     }
+    if(saetze.length>1&&!Satzbau.urkunde({saetze})){byId('fehler').textContent=ALLEIN;return;}
     tafel=Object.assign(tafel,{sprache,saetze,monat:'',jahr:''});satz=saetze[aktiv];neu();
     if(datum)meldung('Monat und Jahr bitte neu wählen, die Kalender sind verschieden.');
   }
@@ -187,7 +189,7 @@ const satzbaukasten=(()=>{
     ev.preventDefault();
     try{
       const z=Satzbau.deute(byId('satz').value,satz.sprache);
-      if(tafel.saetze.length>1&&!Satzbau.MUSTER[z.muster].urkunde){byId('fehler').textContent='Briefe und Bauinschriften stehen allein auf ihrer Tafel. Dafür bitte erst die anderen Sätze entfernen.';return;}
+      if(tafel.saetze.length>1&&!Satzbau.MUSTER[z.muster].urkunde){byId('fehler').textContent=ALLEIN;return;}
       setzeSatz(z);neu({satzfeld:false});if(!byId('meldung').textContent)meldung('Übertragen.');
     }
     catch(e){if(!e.satz)throw e;byId('fehler').textContent=e.message;meldung('Unten steht noch der vorige Satz.');}

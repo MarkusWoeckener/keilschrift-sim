@@ -125,6 +125,14 @@ try{
   }else if(process.argv.includes('--atf-editor')){
     const {checkAtfEditor}=await import('./atf-editor-pruefen.mjs');
     await checkAtfEditor({call,evaluate,url:pathToFileURL(path.join(root,'atf-editor.html')).href});
+  }else if(process.argv.includes('--satzbaukasten')){
+    // Die Seite im Projekt und die gebaute Einzeldatei.
+    const {checkPhrases}=await import('./satzbaukasten-pruefen.mjs');
+    await checkPhrases({call,evaluate,url:pathToFileURL(path.join(root,'satzbaukasten.html')).href});
+    const {buildPhraseFile}=await import('../tools/einzeldatei.mjs');
+    const file=path.join(temp,'Einzeldatei','Satzbaukasten.html');
+    await fs.mkdir(path.dirname(file),{recursive:true});await fs.writeFile(file,buildPhraseFile());
+    await checkPhrases({call,evaluate,url:pathToFileURL(file).href,einzeldatei:true});
   }else if(process.argv.includes('--atf')){
     const {checkAtf}=await import('./atf-pruefen.mjs');
     await checkAtf({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href});
@@ -173,7 +181,7 @@ try{
     await evaluate("byId('redo').click()");assert.equal(await evaluate("byId('count').value"),'4 Keile');
     console.log('Nach vollständigem Edge-Neustart drei Keile geladen und den vierten mit Wiederholen wiederhergestellt.');
   }else{
-    throw Error('Prüfung angeben: --release, --haustiere, --schreiben, --einzeldatei, --atf, --atf-editor, --vorlagen, --bedienung, --speicherfehler, --erscheinungsbild, --zwei-tabs oder --ton');
+    throw Error('Prüfung angeben: --release, --haustiere, --schreiben, --einzeldatei, --atf, --atf-editor, --satzbaukasten, --vorlagen, --bedienung, --speicherfehler, --erscheinungsbild, --zwei-tabs oder --ton');
   }
 }finally{
   await closeBrowser();

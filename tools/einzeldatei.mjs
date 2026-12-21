@@ -1,6 +1,7 @@
 // Baut die Schreib-App als eine einzige HTML-Datei, die ohne Ordner, Server und Netz läuft.
-// Aufruf: node tools/einzeldatei.mjs [Zieldatei] [--version 2.0.0] [--editor]
-// Ohne Zieldatei entsteht dist/Keilschrift.html, mit --editor dist/ATF-Editor.html. Die Museumsfotos bleiben bewusst draußen
+// Aufruf: node tools/einzeldatei.mjs [Zieldatei] [--version 2.0.0] [--editor | --satzbaukasten]
+// Ohne Zieldatei entsteht dist/Keilschrift.html, mit --editor dist/ATF-Editor.html,
+// mit --satzbaukasten dist/Satzbaukasten.html. Die Museumsfotos bleiben bewusst draußen
 // (Bedingungen von Penn Museum und CDLI); die Einzeldatei schreibt mit den Umzeichnungen.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -63,6 +64,12 @@ export function buildEditorFile({version}={}){
   return embed(html,{version,what:'ATF-Editor'});
 }
 
+// Satzbaukasten Deutsch → ATF als eigene Datei, Übergabe an die Schreib-App wie beim ATF-Editor.
+export function buildPhraseFile({version}={}){
+  const html=replaceOnce(inline(read('satzbaukasten.html')),"const appSeite='index.html#atf';","const appSeite='';",'Pfad zur Schreib-App');
+  return embed(html,{version,what:'Satzbaukasten'});
+}
+
 export function buildSingleFile({version}={}){
   let html=inline(read('index.html'));
   const drawing='data:image/svg+xml;base64,'+Buffer.from(read('umzeichnung.svg')).toString('base64');
@@ -80,10 +87,11 @@ export function buildSingleFile({version}={}){
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const args=process.argv.slice(2),v=args.indexOf('--version');
   const version=v>=0?args.splice(v,2)[1]:undefined;
-  // --editor baut den ATF-Editor (dist/ATF-Editor.html) statt der Schreib-App.
-  const e=args.indexOf('--editor'),editor=e>=0;if(editor)args.splice(e,1);
-  const target=path.resolve(args[0]||path.join(repo,'dist',editor?'ATF-Editor.html':'Keilschrift.html'));
+  // --editor baut den ATF-Editor, --satzbaukasten den Satzbaukasten statt der Schreib-App.
+  const option=name=>{const i=args.indexOf(name);if(i>=0)args.splice(i,1);return i>=0;};
+  const [name,build]=option('--editor')?['ATF-Editor',buildEditorFile]:option('--satzbaukasten')?['Satzbaukasten',buildPhraseFile]:['Keilschrift',buildSingleFile];
+  const target=path.resolve(args[0]||path.join(repo,'dist',name+'.html'));
   fs.mkdirSync(path.dirname(target),{recursive:true});
-  fs.writeFileSync(target,editor?buildEditorFile({version}):buildSingleFile({version}));
+  fs.writeFileSync(target,build({version}));
   console.log('Einzeldatei geschrieben: '+target+' ('+(fs.statSync(target).size/1e6).toFixed(2)+' MB)');
 }

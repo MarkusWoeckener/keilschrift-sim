@@ -209,7 +209,8 @@ const AtfSprache=(()=>{
     for(const [n,z] of ergebnis.entries()){
       if(z.art==='kopf'){
         neueTafel(z.nummer,z.name,n);
-        if(!/^[PQX]\d{6}$/.test(z.nummer))hinweis(n,'hinweis','Die Textnummer hat meist die Form P123456, Q123456 oder X000001.',z.teile[1]);
+        // X mit zwölf Ziffern vergibt der Satzbaukasten.
+        if(!/^(?:[PQ]\d{6}|X\d{6}(?:\d{6})?)$/.test(z.nummer))hinweis(n,'hinweis','Die Textnummer hat meist die Form P123456, Q123456 oder X000001.',z.teile[1]);
         if(!z.name)hinweis(n,'hinweis','Nach der Nummer folgt „= Name des Textes“.');
         continue;
       }

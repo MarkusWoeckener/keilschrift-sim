@@ -68,7 +68,7 @@ export async function checkPhrases({call,evaluate,url,einzeldatei=false}){
   // Übergabe an die Schreib-App.
   await evaluate("window.open=(u,n)=>{window.__geoeffnet=u;return null};byId('ueben').click()");
   const vorlage=JSON.parse(await evaluate("localStorage.getItem('atf-vorlage-v1')"));
-  assert.match(vorlage.text,/^&X9\d{5} = Satzbaukasten: Übergabe\n#atf: lang akk-x-oldbab\n/);
+  assert.match(vorlage.text,/^&X\d{12} = Satzbaukasten: Übergabe\n#atf: lang akk-x-oldbab\n/);
   if(einzeldatei)assert.match(await evaluate("byId('meldung').textContent"),/im selben Browser öffnen/);
   else assert.match(await evaluate("window.__geoeffnet"),/^index\.html\?uebergabe=\d+#atf$/);
   await evaluate("byId('bigUi').click()");

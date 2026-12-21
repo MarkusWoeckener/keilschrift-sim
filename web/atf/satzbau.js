@@ -154,10 +154,11 @@ const Satzbau=(()=>{
     return w.art!=='tier'?[]:Object.keys(E).filter(e=>(SatzBelege[s][w.atf+' '+E[e].atf]||[0])[0]>=5);
   };
 
-  // Eigene Textnummer je Satz (X9…), damit jeder Satz in der Schreib-App seine eigene Tafel bekommt.
+  // Eigene Textnummer je Satz, damit jeder Satz in der Schreib-App seine eigene Tafel bekommt. Zwölf Ziffern statt der
+  // üblichen sechs: Mit sechs träfen sich verschiedene Sätze zu oft auf derselben Tafel.
   function nummer(atf){
-    let h=2166136261;for(const c of atf)h=Math.imul(h^c.codePointAt(0),16777619)>>>0;
-    return 'X9'+String(h%100000).padStart(5,'0');
+    let h=0xcbf29ce484222325n;for(const c of atf)h=BigInt.asUintN(64,(h^BigInt(c.codePointAt(0)))*0x100000001b3n);
+    return 'X'+String(h%10n**12n).padStart(12,'0');
   }
   function atf(z){
     const l=zeilen(z),h=hinweise(z);

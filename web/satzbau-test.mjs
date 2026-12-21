@@ -77,11 +77,11 @@ if (nurSchluessel) {
         for (const herrscher of Object.keys(w.herrscher)) for (const gott of Object.keys(w.goetter)) pruefe({ sprache, muster, herrscher, gott });
         continue;
       }
-      for (const [i, n] of nomen.entries()) for (const zahl of [2, n === 'gerste' ? 72 : 71]) for (const eig of ['', ...B.eigenschaftenZu(sprache, n)])
+      for (const [i, n] of nomen.entries()) for (const zahl of [2, 71]) for (const eig of ['', ...B.eigenschaftenZu(sprache, n)])
         pruefe({ sprache, muster, a: namen[i % namen.length], b: namen[(i + 1) % namen.length],
           posten: [{ n: zahl, nomen: n, eig }, { n: 2, nomen: nomen[(i + 1) % nomen.length], eig: '' }] });
-      // Einzahl mit Beugung: „1 gemästeten Esel“. Kor Gerste fehlt, solange 1(asz) nicht in der Zeichenliste steht.
-      for (const n of nomen.filter(k => k !== 'gerste')) for (const eig of ['', ...B.eigenschaftenZu(sprache, n)])
+      // Einzahl mit Beugung: „1 gemästeten Esel“.
+      for (const n of nomen) for (const eig of ['', ...B.eigenschaftenZu(sprache, n)])
         pruefe({ sprache, muster, a: namen[0], b: namen[1], posten: [{ n: 1, nomen: n, eig }] });
     }
   }
@@ -97,8 +97,13 @@ if (nurSchluessel) {
   assert.match(B.atf(ohne), /^# Unsicher: .*du₁₁-ga-ra/m);
   assert.match(B.hinweise(B.deute('Duga hat von Nasa 5 Schafe und 2 Sila Bier empfangen', 'sux')).join(), /gemischt/);
   // Jeder Satz hat seine eigene Textnummer, also in der Schreib-App seine eigene Tafel.
-  const nummer = t => B.atf(B.deute(t, 'sux')).match(/^&(X9\d{5}) = /)[1];
+  const nummer = t => B.atf(B.deute(t, 'sux')).match(/^&(X\d{12}) = /)[1];
   assert.notEqual(nummer('5 Schafe'), nummer('6 Schafe'));
   assert.equal(nummer('5 Schafe'), nummer('fünf Schafe'));
+  assert.notEqual(nummer('6 Sila Bier'), nummer('14 Schafe'), 'Mit fünfstelliger Prüfzahl fielen diese beiden zusammen');
+  const nummern = new Set();
+  for (const nomen of Object.keys(W.sux.nomen)) for (let n = 1; n <= 500; n++)
+    nummern.add(B.atf({ sprache: 'sux', muster: 'liste', posten: [{ n, nomen, eig: '' }] }).split(' ')[0]);
+  assert.equal(nummern.size, 500 * Object.keys(W.sux.nomen).length, 'Keine doppelten Textnummern');
   console.log('Satzbaukasten: ' + saetze + ' Sätze hin und zurück, Fehlermeldungen, Belege und Hinweise bestanden.');
 }

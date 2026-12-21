@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { zeichenliste } from '../tools/zeichenliste.mjs';
 
 // ATF-Vorlagen ohne Browser: Zeilen lesen, Lesungen über die Oracc-Zeichenliste in Keilschrift umsetzen,
 // Schrift je Sprache, eigener Schreibverlauf je Tafel, Lizenztext der eingebetteten Schriften.
@@ -99,6 +100,12 @@ const liste = vm.runInContext('Zeichenliste', context);
 assert(liste.z.length > 3000);
 for (const [name, uni] of liste.z)
   assert([...uni].every(c => c.codePointAt(0) >= 0x12000 && c.codePointAt(0) <= 0x1254F), name + ' nur Keilschrift');
+
+// Häufige Lesungen, deren Zeichen in der OSL noch eine Form mit @form+ haben: Das Hauptzeichen muss erhalten bleiben.
+for (const [lesung, uni] of [['asz', '𒀸'], ['ina', '𒀸'], ['rum', '𒀸'], ['AŠ', '𒀸'], ['1(asz)', '𒀸'], ['u3', '𒅇'], ['8(disz)', '𒐍']])
+  assert.equal(Atf.nachschlagen(lesung)?.uni, uni, lesung);
+const klein = zeichenliste('@sign AŠ\n@ucun\t𒀸\n@v\taš\n@form+ AŠ@c\n@v\taš@c\n@ucun\t𒕐\n@@\n@end sign');
+assert.deepEqual(klein, { z: [['AŠ', '𒀸']], v: 'asz 0' }, '@form+ überschreibt das Hauptzeichen nicht');
 
 // Der Lizenztext in der App entspricht web/schriften/OFL.txt.
 assert.equal(vm.runInContext('OflText', context), readFileSync(new URL('schriften/OFL.txt', import.meta.url), 'utf8'));

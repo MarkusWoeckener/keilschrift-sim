@@ -30,7 +30,8 @@ export function zeichenliste(asl){
   for(const roh of asl.split(/\r?\n/)){
     const m=roh.match(/^@(\S+)\s*(.*)$/);if(!m)continue;
     const [,feld,wert]=m;
-    if(feld==='sign'||feld==='form'){
+    // @form+ ist ebenfalls eine eigene Form. Ohne sie überschriebe deren Zeichen das Hauptzeichen (AŠ, |IGI.DIB|).
+    if(feld==='sign'||feld==='form'||feld==='form+'){
       abschliessen();
       if(feld==='sign'){zeichen=wert.trim();inForm=false;}else inForm=true;
       eintrag={name:wert.trim(),uni:'',lesungen:[]};

@@ -29,6 +29,26 @@ Die Varianten stammen vom selben Schreiber und derselben Tafel, das ist der gün
 
 **Weg 2 und 3 zusammen:** 27 von 45 bei 44 Funden (Maßstab 0,316) oder 25 bei 44 (0,37). Nimmt man nur Funde, die das Netz bestätigt, 24 bei 36. Zum Vergleich: Claude nach Augenschein 30 von 45 bei 41 Funden.
 
+## Zweite Runde: echte Tafeln im Training
+
+Aus MaiCuBeDa (51 Tafelseiten, 6.206 eingezeichnete Keile, davon 4.651 in rekonstruierbaren Bildteilen) setzt `tafelseiten.py` die Seiten wieder zusammen. `echtdaten.py` rechnet aus der Darstellung eine Oberfläche zurück (an HS 1174 mit dem echten 3D-Modell verglichen: Korrelation 0,84) und beleuchtet sie wie die Simulation. 29 Seiten zum Lernen, 5 für die Schwelle, 10 Seiten (1.314 Keile, eigene Tafeln) nur zum Messen. Beide Netze setzen auf der ersten Runde auf und lernen 2.200 Schritte weiter, einmal nur mit Simulation (`foto_sim`), einmal zur Hälfte mit echten Tafeln (`*_real`).
+
+| Aufnahme und Training | 10 unbekannte Tafelseiten: gefunden / falsche Funde | HS 1174, echter 3D-Scan: von 99 / Funde |
+|---|---|---|
+| ein Foto, erste Runde | 49 % / 48 % | 43 / 59 |
+| ein Foto, länger simuliert | 53 % / 48 % | 48 / 68 |
+| ein Foto, mit echten Tafeln | 63 % / 39 % | 62 / 86 |
+| vier Fotos, erste Runde | 58 % / 47 % | 63 / 88 |
+| vier Fotos, mit echten Tafeln | 71 % / 31 % | 74 / 93 |
+| Tiefe, erste Runde | 55 % / 47 % | 58 / 86 |
+| Tiefe, mit echten Tafeln | 69 % / 29 % | 71 / 87 |
+
+Die Fotos sind berechnet, der Maßstab je Tafelseite ist vorgegeben.
+
+**Am echten Haustier-Foto hilft das nicht** (Maßstab 0,316): erste Runde 18 von 45 bei 37 Funden, länger simuliert 20 bei 35, mit echten Tafeln 23 bei 54. Unter den 40 sichersten Funden sind es 21, 22 und 18. Vermutung: andere Schrift und anderes Licht als bei den Ur-III-Tafeln, geprüft ist das nicht.
+
+**Mit bekanntem Text** (`messen-varianten.py foto_sim`) stimmen bei Maßstab 0,316 mit der Schriftform 30 von 45 (45 Funde), mit Schrift und Varianten 31 (44 Funde), davon 30 unter den 36 bestätigten. Bei Maßstab 0,37 sind es 25 und 28. Das ist etwa so gut wie Claude nach Augenschein (30 bei 41). Es bleibt ein einziges Foto.
+
 ## Ablauf
 
 Python mit torch, numpy, scipy, opencv. Der Arbeitsordner steht in `KEIL_ARBEIT` (sonst `/tmp/w`).
@@ -39,9 +59,10 @@ Python mit torch, numpy, scipy, opencv. Der Arbeitsordner steht in `KEIL_ARBEIT`
 4. `python scan.py <HS_1174>`, dann `python messen-scan.py foto 0.30 licht4 0.35 tiefe 0.40`
 5. `python messen-foto.py foto.pt 0.30 zeilen.png`
 6. `python foto-varianten.py zeilen.png $KEIL_ARBEIT/schrift.json schrift`, ebenso fremd, beide und eigen, dann `python messen-varianten.py`
+7. Zweite Runde: `python tafelseiten.py MaiCuBeDa_Annotations_Mixed.zip`, `python lern-echt.py foto real 2200` (ebenso `foto sim`, `licht4 real`, `tiefe real`, je rund 40 Minuten, überschreibt vorhandene Netze gleichen Namens), `python messen-echt.py foto,foto_sim,foto_real 4 zeilen.png`, `python messen-varianten.py foto_sim`
 
 ## Daten
 
 - HS 1174 mit 99 Keilannotationen: [Zenodo 6506560](https://doi.org/10.5281/zenodo.6506560), CC BY 4.0. Nicht im Repository.
-- MaiCuBeDa (doi 10.11588/data/QSNIQ2), CC BY-SA 4.0, je Darstellungsart 3 GB. Nicht geladen: heidata.uni-heidelberg.de sperrt KI-Dienste in der robots.txt, der Download müsste von Hand geschehen.
+- MaiCuBeDa (doi 10.11588/data/QSNIQ2), CC BY-SA 4.0, je Darstellungsart 3 GB. heidata.uni-heidelberg.de sperrt KI-Dienste in der robots.txt, Markus hat die Datei `MaiCuBeDa_Annotations_Mixed.zip` selbst geladen und bereitgestellt. Nicht im Repository. Wer Netze oder Bilder daraus weitergibt, nennt die Quelle.
 - Das Haustier-Foto ist ein Museumsfoto und bleibt außerhalb des Repositorys.

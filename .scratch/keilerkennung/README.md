@@ -49,6 +49,20 @@ Die Fotos sind berechnet, der Maßstab je Tafelseite ist vorgegeben.
 
 **Mit bekanntem Text** (`messen-varianten.py foto_sim`) stimmen bei Maßstab 0,316 mit der Schriftform 30 von 45 (45 Funde), mit Schrift und Varianten 31 (44 Funde), davon 30 unter den 36 bestätigten. Bei Maßstab 0,37 sind es 25 und 28. Das ist etwa so gut wie Claude nach Augenschein (30 bei 41). Es bleibt ein einziges Foto.
 
+## Dritte Runde: drei weitere echte Tafelfotos
+
+Drei gemeinfreie Fotos des Metropolitan Museum (Ur III, 11.217.12, .19 und .21), 239 Keile nach Augenschein vermessen, siehe `met/README.md`. Die Fotos kamen weder beim Lernen noch bei der Wahl der Schwelle vor. `messen-met.py`, ohne bekannten Text, Maßstab aus der mittleren Keillänge:
+
+| Netz | gefunden | falsche Funde | gleich viele Funde wie Keile | je Tafel (von 65 / 99 / 75) |
+|---|---|---|---|---|
+| erste Runde | 63 % | 37 % | 64 % | 44 / 55 / 52 |
+| länger simuliert | 66 % | 40 % | 63 % | 50 / 54 / 53 |
+| mit echten Tafeln | **81 %** | **26 %** | **76 %** | 51 / 74 / 68 |
+
+Zufällig verschobene Funde treffen 11 bis 13 %. Bei 20 % kleinerem oder 25 % größerem Maßstab bleibt die Reihenfolge gleich (mit echten Tafeln 79 und 77 %). Echte Tafeln im Training helfen also auf echten Fotos aus derselben Zeit wie die Trainingstafeln. Beim Haustier-Foto war das nicht so.
+
+Grenzen: drei Tafeln, alle Ur III, Verwaltungstexte, ähnlich beleuchtet. Die Vermessung ist nicht von einer Fachperson geprüft. 32 Keile an verwitterten Stellen zählen nicht mit.
+
 ## Ablauf
 
 Python mit torch, numpy, scipy, opencv. Der Arbeitsordner steht in `KEIL_ARBEIT` (sonst `/tmp/w`).
@@ -60,6 +74,7 @@ Python mit torch, numpy, scipy, opencv. Der Arbeitsordner steht in `KEIL_ARBEIT`
 5. `python messen-foto.py foto.pt 0.30 zeilen.png`
 6. `python foto-varianten.py zeilen.png $KEIL_ARBEIT/schrift.json schrift`, ebenso fremd, beide und eigen, dann `python messen-varianten.py`
 7. Zweite Runde: `python tafelseiten.py MaiCuBeDa_Annotations_Mixed.zip`, `python lern-echt.py foto real 2200` (ebenso `foto sim`, `licht4 real`, `tiefe real`, je rund 40 Minuten, überschreibt vorhandene Netze gleichen Namens), `python messen-echt.py foto,foto_sim,foto_real 4 zeilen.png`, `python messen-varianten.py foto_sim`
+8. Dritte Runde: `python messen-met.py <Fotoordner>`, dann `python bild-met.py <Fotoordner> <Zielordner>`
 
 ## Daten
 

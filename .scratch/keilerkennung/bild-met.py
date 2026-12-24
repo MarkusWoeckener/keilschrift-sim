@@ -1,15 +1,13 @@
-# Bilder zu messen-met.py: python bild-met.py <Fotoordner> <Zielordner>   Ergebnis von foto_real
+# Ergebnisbilder zu messen-met.py: python bild-met.py <Fotoordner> <Zielordner>   je Tafel die Funde von foto_real
+# grün: richtig gefunden, orange: falscher Fund, blau: übersehen (Vermessung)
 import sys,json;from netz import *
-M=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/met/keile.json'));E=json.load(open(ARBEIT+'met.json'));K=4;Z=[]
-def pfeil(b,q,c,o,d=2):cv2.arrowedLine(b,*[tuple(int(v) for v in (np.array(p)-o)*K) for p in(q[2:4],q[:2])],c,d,cv2.LINE_AA,tipLength=.15)
+M=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/met/keile.json'));E=json.load(open(ARBEIT+'met.json'))
 for a,m in M.items():
-    I=cv2.imread(f'{sys.argv[1]}/{a}_0.jpg');G=m['keile'];p=np.array(G+m['verwittert'],float)[:,:4].reshape(-1,2);o=np.maximum(p.min(0)-30,0).astype(int);u=(p.max(0)+30).astype(int)
-    leer=cv2.resize(I[o[1]:u[1],o[0]:u[0]],None,fx=K,fy=K,interpolation=cv2.INTER_CUBIC)
-    D=[d for d in E[f'foto_real 1 {a}'] if d[0]>=.25];A,B=treffer(D,G)
-    # grün: richtig gefunden, orange: falscher Fund, blau: übersehen (Vermessung)
-    b=leer.copy()
-    for j,g in enumerate(G):
-        if j not in B:pfeil(b,g,(230,90,0),o)
-    for j,d in enumerate(D):pfeil(b,d[1:],(40,160,0) if j in A else (0,120,255),o,3 if j in A else 2)
-    Z.append(cv2.copyMakeBorder(cv2.resize(b,(int(b.shape[1]*1500/b.shape[0]),1500),interpolation=cv2.INTER_AREA),0,0,0,20,cv2.BORDER_CONSTANT,value=(255,255,255)))
-cv2.imwrite(sys.argv[2]+'/Ergebnis-Museumsfotos.png',np.hstack(Z))
+    I=cv2.imread(f'{sys.argv[1]}/{a}_0.jpg');G=m['keile'];g=np.array(G,float);l=np.median(np.hypot(g[:,0]-g[:,2],g[:,1]-g[:,3]));K=170/l
+    p=np.array(G+m['verwittert'],float)[:,:4].reshape(-1,2);o=np.maximum(p.min(0)-.7*l,0).astype(int);u=(p.max(0)+.7*l).astype(int)
+    b=cv2.resize(I[o[1]:u[1],o[0]:u[0]],None,fx=K,fy=K,interpolation=cv2.INTER_CUBIC);D=[d[1:] for d in E[f'foto_real 1 {a}'] if d[0]>=.25];A,B=treffer([[0,*d] for d in D],G)
+    L=[(q,(230,80,0)) for j,q in enumerate(G) if j not in B]+[(q,(0,110,255)) for j,q in enumerate(D) if j not in A]+[(q,(30,150,0)) for j,q in enumerate(D) if j in A]
+    for q,c in L:
+        t,h=[tuple(int(v) for v in (np.array(p)-o)*K) for p in(q[:2],q[2:4])]
+        for f,d in(((255,255,255),13),(c,7)):cv2.arrowedLine(b,h,t,f,d,cv2.LINE_AA,tipLength=.18)
+    cv2.imwrite(f'{sys.argv[2]}/Ergebnis-{a}.jpg',b,[1,88])

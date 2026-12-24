@@ -1,4 +1,4 @@
-# Netze auf den drei Museumsfotos (met/keile.json): python messen-met.py <Ordner mit 11.217.12_0.jpg ...>
+# Netze auf den Museumsfotos (met/keile.json): python messen-met.py <Ordner mit 11.217.12_0.jpg ...>
 # Maßstab: mittlere Keillänge auf 31 Pixel wie beim Lernen, dazu 20 % kleiner und größer
 import sys,json;from netz import *
 M=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/met/keile.json'));E={}
@@ -14,7 +14,7 @@ for n,s in(('foto',.30),('foto_sim',.30),('foto_real',.25)):
             h,w=[int(np.ceil(v/16)*16) for v in b.shape];b=cv2.copyMakeBorder(b,0,h-b.shape[0],0,w-b.shape[1],cv2.BORDER_REPLICATE)
             with torch.no_grad():o=net(torch.from_numpy(norm(b/255)[None,None].astype(np.float32)))[0]
             D=sorted(frei([[d[0],*(v/sk for v in d[1:])] for d in lesen(o,.05)],m['verwittert']),reverse=True);d=[q for q in D if q[0]>=s];r=np.random.default_rng(1)
-            z=np.mean([len(treffer([[q[0],q[1]+u,q[2]+v,q[3]+u,q[4]+v,0] for q in d],G)[0]) for u,v in r.uniform(-1,1,(40,2))*[60,40]])
+            z=np.mean([len(treffer([[q[0],q[1]+u,q[2]+v,q[3]+u,q[4]+v,0] for q in d],G)[0]) for u,v in r.uniform(-1,1,(40,2))*[42,28]/sk])
             e=[len(G),len(treffer(d,G)[0]),len(d),z,len(treffer(D[:len(G)],G)[0]),min(len(D),len(G))];S+=e;E[f'{n} {f} {a}']=D
             print(f'{n:9} {f:4} {a}: {e[1]}/{e[0]} bei {e[2]} Funden, Zufall {z:.1f} | beste {e[5]}: {e[4]}')
         print(f'{n:9} {f:4} zusammen: {S[1]/S[0]:.0%} gefunden, {1-S[1]/S[2]:.0%} falsch, Zufall {S[3]/S[0]:.0%} | gleich viele Funde wie Keile: {S[4]/S[0]:.0%}\n',flush=True)

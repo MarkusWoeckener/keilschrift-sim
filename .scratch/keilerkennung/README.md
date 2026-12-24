@@ -59,9 +59,11 @@ Drei gemeinfreie Fotos des Metropolitan Museum (Ur III, 11.217.12, .19 und .21),
 | länger simuliert | 66 % | 40 % | 63 % | 50 / 54 / 53 |
 | mit echten Tafeln | **81 %** | **26 %** | **76 %** | 51 / 74 / 68 |
 
-Zufällig verschobene Funde treffen 11 bis 13 %. Bei 20 % kleinerem oder 25 % größerem Maßstab bleibt die Reihenfolge gleich (mit echten Tafeln 79 und 77 %). Echte Tafeln im Training helfen also auf echten Fotos aus derselben Zeit wie die Trainingstafeln. Beim Haustier-Foto war das nicht so.
+Zufällig verschobene Funde treffen gut ein Zehntel bis ein Sechstel. Bei 20 % kleinerem oder 25 % größerem Maßstab bleibt die Reihenfolge gleich (mit echten Tafeln 79 und 77 %). Echte Tafeln im Training helfen also auf echten Fotos aus derselben Zeit wie die Trainingstafeln. Beim Haustier-Foto war das nicht so.
 
-Grenzen: drei Tafeln, alle Ur III, Verwaltungstexte, ähnlich beleuchtet. Die Vermessung ist nicht von einer Fachperson geprüft. 32 Keile an verwitterten Stellen zählen nicht mit. Die drei Fotos sind nur rund 800 Pixel breit, mehr gibt das Museum nicht heraus. Andere Ur-III-Tafeln dort haben gemeinfreie Fotos mit 4.000 Pixeln, am günstigsten 60.172 (Tafel rund 1.400 Pixel breit).
+**Vierte Tafel mit hoch aufgelöstem Foto** (60.172, Vorderseite, Tafel rund 1.400 Pixel breit, 100 Keile, dazu 15 verwittert): erste Runde 31 von 100 bei 81 Funden, länger simuliert 30 bei 83, mit echten Tafeln 51 bei 77, Zufall 8 bis 11. Die Reihenfolge der Netze bleibt, das Ergebnis ist aber deutlich schlechter als auf den drei Schwarz-Weiß-Fotos. An der Auflösung liegt es nicht, die Netze rechnen alle Fotos auf dieselbe Keilgröße herunter. Kehrt man hell und dunkel um, stimmen 64 statt 55 (Ausschnitt um die Tafel, 88 und 84 Funde). Das spricht dafür, dass die andere Lichtrichtung mitspielt, ist aber nur an diesem einen Foto geprüft. Dazu kommt die fleckige Oberfläche. Über alle vier Tafeln: 72 % gefunden, 28 % falsch mit echten Tafeln, 55 % und 45 % länger simuliert.
+
+Grenzen: vier Tafeln, alle Ur III, Verwaltungstexte. Die Vermessung ist nicht von einer Fachperson geprüft. 47 Keile an verwitterten Stellen zählen nicht mit. Die ersten drei Fotos sind nur rund 800 Pixel breit, mehr gibt das Museum nicht heraus.
 
 ## Ablauf
 
@@ -74,7 +76,7 @@ Python mit torch, numpy, scipy, opencv. Der Arbeitsordner steht in `KEIL_ARBEIT`
 5. `python messen-foto.py foto.pt 0.30 zeilen.png`
 6. `python foto-varianten.py zeilen.png $KEIL_ARBEIT/schrift.json schrift`, ebenso fremd, beide und eigen, dann `python messen-varianten.py`
 7. Zweite Runde: `python tafelseiten.py MaiCuBeDa_Annotations_Mixed.zip`, `python lern-echt.py foto real 2200` (ebenso `foto sim`, `licht4 real`, `tiefe real`, je rund 40 Minuten, überschreibt vorhandene Netze gleichen Namens), `python messen-echt.py foto,foto_sim,foto_real 4 zeilen.png`, `python messen-varianten.py foto_sim`
-8. Dritte Runde: `python messen-met.py <Fotoordner>`, dann `python bild-met.py <Fotoordner> <Zielordner>` (Ergebnisbild) und `python pruefblatt.py <Fotoordner> <Zielordner>` (Prüfblätter als PDF, braucht matplotlib)
+8. Dritte Runde: `python messen-met.py <Fotoordner>`, dann `python bild-met.py <Fotoordner> <Zielordner>` (Ergebnisbilder) und `python pruefblatt.py <Fotoordner> <Zielordner>` (Prüfblätter als PDF, braucht matplotlib)
 
 ## Daten
 

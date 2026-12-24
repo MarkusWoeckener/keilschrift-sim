@@ -61,7 +61,7 @@ Drei gemeinfreie Fotos des Metropolitan Museum (Ur III, 11.217.12, .19 und .21),
 
 Zufällig verschobene Funde treffen 11 bis 13 %. Bei 20 % kleinerem oder 25 % größerem Maßstab bleibt die Reihenfolge gleich (mit echten Tafeln 79 und 77 %). Echte Tafeln im Training helfen also auf echten Fotos aus derselben Zeit wie die Trainingstafeln. Beim Haustier-Foto war das nicht so.
 
-Grenzen: drei Tafeln, alle Ur III, Verwaltungstexte, ähnlich beleuchtet. Die Vermessung ist nicht von einer Fachperson geprüft. 32 Keile an verwitterten Stellen zählen nicht mit.
+Grenzen: drei Tafeln, alle Ur III, Verwaltungstexte, ähnlich beleuchtet. Die Vermessung ist nicht von einer Fachperson geprüft. 32 Keile an verwitterten Stellen zählen nicht mit. Die drei Fotos sind nur rund 800 Pixel breit, mehr gibt das Museum nicht heraus. Andere Ur-III-Tafeln dort haben gemeinfreie Fotos mit 4.000 Pixeln, am günstigsten 60.172 (Tafel rund 1.400 Pixel breit).
 
 ## Ablauf
 
@@ -74,7 +74,7 @@ Python mit torch, numpy, scipy, opencv. Der Arbeitsordner steht in `KEIL_ARBEIT`
 5. `python messen-foto.py foto.pt 0.30 zeilen.png`
 6. `python foto-varianten.py zeilen.png $KEIL_ARBEIT/schrift.json schrift`, ebenso fremd, beide und eigen, dann `python messen-varianten.py`
 7. Zweite Runde: `python tafelseiten.py MaiCuBeDa_Annotations_Mixed.zip`, `python lern-echt.py foto real 2200` (ebenso `foto sim`, `licht4 real`, `tiefe real`, je rund 40 Minuten, überschreibt vorhandene Netze gleichen Namens), `python messen-echt.py foto,foto_sim,foto_real 4 zeilen.png`, `python messen-varianten.py foto_sim`
-8. Dritte Runde: `python messen-met.py <Fotoordner>`, dann `python bild-met.py <Fotoordner> <Zielordner>`
+8. Dritte Runde: `python messen-met.py <Fotoordner>`, dann `python bild-met.py <Fotoordner> <Zielordner>` (Ergebnisbild) und `python pruefblatt.py <Fotoordner> <Zielordner>` (Prüfblätter als PDF, braucht matplotlib)
 
 ## Daten
 

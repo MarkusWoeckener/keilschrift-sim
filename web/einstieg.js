@@ -76,12 +76,12 @@ const Einstieg=(()=>{
     const geschafft=new Set(stand.geschafft);
     function merken(){try{localStorage.setItem(speicher,JSON.stringify({schritt:SCHRITTE[nr].id,geschafft:[...geschafft]}));}catch{}}
     // Umriss zeichnen: neben der Tafel auf den Inhalt zugeschnitten, auf der Tafel das ganze Feld.
-    function zeichne(svg,box){
+    function zeichne(svg,box,deckung=.8){
       svg.setAttribute('viewBox',box.join(' '));
       svg.replaceChildren(...keile.map(k=>{
         const p=document.createElementNS('http://www.w3.org/2000/svg','polygon');
         p.setAttribute('points',k.punkte.map(v=>v.join(',')).join(' '));
-        p.setAttribute('fill','#514d43');p.setAttribute('fill-opacity','.8');p.setAttribute('stroke','#1f1d18');p.setAttribute('stroke-width',box[2]/250);
+        p.setAttribute('fill','#514d43');p.setAttribute('fill-opacity',deckung);p.setAttribute('stroke','#1f1d18');p.setAttribute('stroke-width',box[2]/250);
         return p;
       }));
     }
@@ -124,7 +124,7 @@ const Einstieg=(()=>{
       get storageKey(){return 'einstieg-'+SCHRITTE[nr].id+'-schreiben-v1';},
       get schritt(){return SCHRITTE[nr].id;},
       wedges(){return {box:[0,0,breite,hoehe],keile};},
-      drawOverlay(svg){zeichne(svg,[0,0,breite,hoehe]);return breite/hoehe;},
+      drawOverlay(svg){zeichne(svg,[0,0,breite,hoehe],.5);return breite/hoehe;},
       pruefen(ergebnis,geschrieben){el('kursRueck').disabled=!geschrieben;melde(rueckmeldung(ergebnis,keile,geschrieben));}
     };
   }

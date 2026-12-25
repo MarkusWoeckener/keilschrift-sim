@@ -109,7 +109,7 @@ function openSheepReference(reference,photo){
   }
   // Bild des gewählten Worts oder Zeichens in ein SVG zeichnen. Die Vorlage nutzt dafür Foto oder Umzeichnung samt
   // Hervorhebung, die Überlagerung auf der Tafel immer die schlichte Umzeichnung.
-  function draw(target,{photo=false,highlight=false,clipId='sampleCrop'}={}){
+  function draw(target,{photo=false,highlight=false,clipId='sampleCrop',deckung=1}={}){
     const box=entry().box,[x,y,w,h]=box;
     target.replaceChildren();target.setAttribute('viewBox',box.join(' '));
     const defs=svgNode('defs'),clip=svgNode('clipPath',{id:clipId});clip.append(svgNode('rect',{x,y,width:w,height:h}));defs.append(clip);
@@ -121,7 +121,7 @@ function openSheepReference(reference,photo){
       const active=highlight&&i===focusCut;
       const p=cut.points, node=svgNode('g',{'data-cut':id+'/'+index});
       const fill=active?'#ffd043':highlight?'#c9c4b9':'#514d43';
-      node.append(svgNode('polygon',{points:p.map(v=>v.join(',')).join(' '),fill:cut.dashed.length===3&&!active?'#f2eee3':fill}));
+      node.append(svgNode('polygon',{points:p.map(v=>v.join(',')).join(' '),fill:cut.dashed.length===3&&!active?'#f2eee3':fill,'fill-opacity':deckung}));
       for(const [j,segments] of outline(id,index).entries()){
         const a=p[j],b=p[(j+1)%3];
         for(const {start,end,dashed} of segments){
@@ -153,7 +153,7 @@ function openSheepReference(reference,photo){
   return {
     // Keile des gewählten Worts oder Zeichens für den Vergleich mit der eigenen Schrift (Fotokoordinaten).
     wedges(){return {box:entry().box,keile:strokes().map(({cut})=>({stellung:types[cut.type].key,punkte:cut.points}))};},
-    drawOverlay(target){draw(target,{clipId:'overlayCrop'});const [,,w,h]=entry().box;return w/h;},
+    drawOverlay(target){draw(target,{clipId:'overlayCrop',deckung:.6});const [,,w,h]=entry().box;return w/h;},
     set onChange(callback){onEntryChange=callback;}
   };
 }

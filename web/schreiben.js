@@ -244,6 +244,8 @@ function writingBoard(){
       texture.repeat.set(9*hw/7,6*hh/5);
       viewDistance=50*Math.max(1,hw/7,hh/5);depthCamera.near=viewDistance/50;depthCamera.far=viewDistance*10;
       keyAim=null;selected=null;
+      // Die Lageregler der Umzeichnung reichen bis zum Rand der Tafel.
+      showOverlaySettings();
     }
     byId('size').value=size;
     shape.zeigen(engine.fields);pose();schedule();
@@ -304,7 +306,7 @@ function writingBoard(){
     if(!next){byId('size').value=from;status.textContent='Auf die kleinere Tafel passen nicht alle Keile. Lösche oder verschiebe zuerst die Keile am Rand.';return;}
     const {gekuerzt,...journal}=next;
     if(!tablet.replace({...tablet.journal,...journal,groesse:to})){byId('size').value=from;return;}
-    rebuild();startView();showOverlaySettings();
+    rebuild();startView();
     if(gekuerzt)status.textContent='Tafelgröße geändert. Rückgängig reicht nur bis zu diesem Schritt.';
   };
   byId('natural').onchange=()=>{saveLayout();fitTablet();showModel();};
@@ -791,7 +793,7 @@ function writingBoard(){
   byId('overlayOn').onchange=()=>{overlayStore.set(template.value,{on:byId('overlayOn').checked});showOverlaySettings();};
   for(const [name,input] of Object.entries(overlayInputs))input.oninput=()=>{overlayStore.set(template.value,{[name]:Number(input.value)});showOverlaySettings();};
   byId('overlayReset').onclick=()=>{overlayStore.reset(template.value);showOverlaySettings();};
-  fillOverlay();showOverlaySettings();
+  fillOverlay();
 
   new ResizeObserver(schedule).observe(canvas);
   function showBoard(){

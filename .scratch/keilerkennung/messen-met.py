@@ -1,10 +1,11 @@
-# Netze auf den Museumsfotos (met/keile.json): python messen-met.py <Ordner mit 11.217.12_0.jpg ...>
+# Netze auf den Museumsfotos (met/keile.json): python messen-met.py <Ordner mit 11.217.12_0.jpg ...> [Netz:Schwelle ...]
 # Maßstab: mittlere Keillänge auf 31 Pixel wie beim Lernen, dazu 20 % kleiner und größer
 import sys,json;from netz import *
+NETZE=[(q.split(':')[0],float(q.split(':')[1])) for q in sys.argv[2:]] or [('foto',.30),('foto_sim',.30),('foto_real',.25)]
 M=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/met/keile.json'));E={}
 def frei(D,U):  # Funde auf verwitterten Stellen weglassen
     return [d for d in D if not any(np.hypot((d[1]+d[3]-u[0]-u[2])/2,(d[2]+d[4]-u[1]-u[3])/2)<=.5*max(12,np.hypot(u[0]-u[2],u[1]-u[3])) for u in U)]
-for n,s in(('foto',.30),('foto_sim',.30),('foto_real',.25)):
+for n,s inNETZE:
     net=Netz(1);net.load_state_dict(torch.load(f'{ARBEIT}{n}.pt'));net.eval()
     for f in(.8,1,1.25):
         S=np.zeros(6)
@@ -18,4 +19,4 @@ for n,s in(('foto',.30),('foto_sim',.30),('foto_real',.25)):
             e=[len(G),len(treffer(d,G)[0]),len(d),z,len(treffer(D[:len(G)],G)[0]),min(len(D),len(G))];S+=e;E[f'{n} {f} {a}']=D
             print(f'{n:9} {f:4} {a}: {e[1]}/{e[0]} bei {e[2]} Funden, Zufall {z:.1f} | beste {e[5]}: {e[4]}')
         print(f'{n:9} {f:4} zusammen: {S[1]/S[0]:.0%} gefunden, {1-S[1]/S[2]:.0%} falsch, Zufall {S[3]/S[0]:.0%} | gleich viele Funde wie Keile: {S[4]/S[0]:.0%}\n',flush=True)
-json.dump(E,open(ARBEIT+'met.json','w'))
+A=json.load(open(ARBEIT+'met.json')) if os.path.exists(ARBEIT+'met.json') else {};A.update(E);json.dump(A,open(ARBEIT+'met.json','w'))

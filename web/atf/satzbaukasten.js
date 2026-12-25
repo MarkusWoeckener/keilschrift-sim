@@ -4,8 +4,6 @@
 const satzbaukasten=(()=>{
   const byId=id=>document.getElementById(id);
   const speicher='satzbaukasten-v1',ansicht='ansicht-v1',appSpeicher='atf-vorlage-v1';
-  // In der Einzeldatei ersetzt tools/einzeldatei.mjs diesen Pfad durch '' (keine Nachbardatei).
-  const appSeite='index.html#atf';
   function lesen(key){try{const v=JSON.parse(localStorage.getItem(key));return v&&typeof v==='object'?v:null;}catch{return null;}}
   function schreiben(key,wert){try{localStorage.setItem(key,JSON.stringify(wert));return true;}catch{return false;}}
   const knoten=(tag,text,klasse)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(klasse)e.className=klasse;return e;};
@@ -199,8 +197,7 @@ const satzbaukasten=(()=>{
   byId('ueben').onclick=()=>{
     const alt=lesen(appSpeicher)||{};
     if(!schreiben(appSpeicher,{text:byId('atf').value,tafel:0,zeile:0,schrift:alt.schrift||'auto',groesse:alt.groesse||1})){meldung('Der Browser-Speicher ist gesperrt, die Übergabe ging nicht.');return;}
-    if(appSeite){open(appSeite.replace('#','?uebergabe='+Date.now()+'#'),'keilschrift-app');meldung('Die Schreib-App zeigt den Text als ATF-Vorlage.');}
-    else meldung('Übergeben. Jetzt die Datei der Schreib-App im selben Browser öffnen (oder neu laden) und als Vorlage „Eigene Vorlage · ATF-Datei“ wählen.');
+    location.href='index.html?von=satzbaukasten#atf';
   };
   byId('speichern').onclick=()=>{
     const text=byId('atf').value,name=text.match(/^&(\S+)/)[1]+'.atf';

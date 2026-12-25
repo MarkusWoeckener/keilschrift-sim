@@ -1,8 +1,10 @@
-// Baut die Schreib-App als eine einzige HTML-Datei, die ohne Ordner, Server und Netz läuft.
-// Aufruf: node tools/einzeldatei.mjs [Zieldatei] [--version 2.0.0] [--editor | --satzbaukasten]
-// Ohne Zieldatei entsteht dist/Keilschrift.html, mit --editor dist/ATF-Editor.html,
-// mit --satzbaukasten dist/Satzbaukasten.html. Die Museumsfotos bleiben bewusst draußen
+// Baut die ganze App als eine einzige HTML-Datei, die ohne Ordner, Server und Netz läuft: Startseite, Schreib-App,
+// Satzbaukasten und ATF-Editor. Aufruf: node tools/einzeldatei.mjs [Zieldatei] [--version 2.0.0]
+// Ohne Zieldatei entsteht dist/Keilschrift.html. Die Museumsfotos bleiben bewusst draußen
 // (Bedingungen von Penn Museum und CDLI); die Einzeldatei schreibt mit den Umzeichnungen.
+//
+// Jede Seite aus web/ bleibt eine eigene Seite: ?teil=… in der Adresse wählt sie, ein kleines Ladeskript setzt nur
+// ihren Inhalt ein und startet nur ihre Skripte. Gemeinsame Skripte, Zeichenliste und Schriften stehen einmal in der Datei.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -21,11 +23,11 @@ function replaceOnce(text,search,replacement,what){
   if(at<0||text.indexOf(search,at+1)>=0)throw Error('Einzeldatei: '+what+' nicht genau einmal gefunden.');
   return text.slice(0,at)+replacement+text.slice(at+search.length);
 }
-function script(file){
-  const code=read(file);
-  // Diese Folgen würden das eingebettete <script> vorzeitig beenden oder umdeuten.
+// Inhalt einer Projektdatei als Text, den der Browser weder ausführt noch anwendet.
+function daten(file,code){
+  // Diese Folgen würden das umgebende <script> vorzeitig beenden oder umdeuten.
   if(/<\/script|<!--|<script/i.test(code))throw Error('Einzeldatei: '+file+' enthält eine HTML-Skriptmarke.');
-  return '<script>/* '+file+' */\n'+code+'\n</script>';
+  return '<script type="text/plain" data-datei="'+file+'">'+code+'</script>';
 }
 
 // Freie Schriften aus web/atf/schriften.js: [Kennung, Datei in web/schriften/].
@@ -35,63 +37,83 @@ export function fontFiles(){
   return [...block[1].matchAll(/(\w+):\{[^}]*datei:'([^']+)'/g)].map(m=>[m[1],m[2]]);
 }
 
-// Stylesheets und Skripte einbetten, Schriften als Datenblöcke anhängen, Erzeugerangabe setzen und prüfen,
-// dass kein Verweis auf eine Projektdatei übrig bleibt. Gilt für die Schreib-App und den ATF-Editor.
-const inline=html=>html
-  .replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,file)=>'<style>/* '+file+' */\n'+read(file)+'\n</style>')
-  .replace(/<script src="([^"]+)"><\/script>/g,(_,file)=>script(file));
-function embed(html,{version,what}){
-  // Keilschrift-Schriften der ATF-Vorlage (OFL): unverändert, nur gzip-komprimiert und als Base64 eingebettet.
-  // web/atf/schriften.js entpackt sie erst, wenn eine ATF-Vorlage sie braucht. Kein Skript, das der Browser ausführt.
-  const fonts=fontFiles().map(([id,file])=>'<script type="application/octet-stream" id="schriftdaten-'+id+'">'+
-    zlib.gzipSync(fs.readFileSync(path.join(web,'schriften',file)),{level:9}).toString('base64')+'</script>');
-  // Vor allen Skripten, damit eine schon beim Laden gewählte ATF-Vorlage die Daten findet.
-  html=replaceOnce(html,'<body>','<body>\n'+fonts.join('\n'),'Seitenanfang');
-  const stamp='<meta name="generator" content="'+what+(version?' '+version:'')+' · Einzeldatei">';
-  html=replaceOnce(html,'<meta charset="utf-8">','<meta charset="utf-8">'+stamp,'Zeichensatz');
-  // Jede Datei aus dem Projekt muss eingebettet sein: kein relativer Verweis darf übrig bleiben.
-  const left=[...html.matchAll(/\b(?:src|href)\s*[=:]\s*["']([^"']*)["']/g)].map(m=>m[1])
-    .filter(v=>v&&!/^(?:https?:|data:|blob:|#|mailto:)/.test(v)&&!v.startsWith('url(#'));
-  const paths=[...html.matchAll(/["']([\w./-]+\.(?:png|jpe?g|svg|js|css|html|json)(?:#\w*)?)["']/g)].map(m=>m[1]);
-  if(left.length||paths.length)throw Error('Einzeldatei: Verweise auf Dateien übrig: '+[...left,...paths].join(', '));
-  return html;
+// Seiten der Einzeldatei: [Kennung in ?teil=, Datei in web/].
+const SEITEN=[['start','start.html'],['schreiben','index.html'],['satzbaukasten','satzbaukasten.html'],['editor','atf-editor.html']];
+// Verweise zwischen den Seiten: 'index.html?uebung=weiter' wird zu '?teil=schreiben&uebung=weiter'.
+const verweise=text=>SEITEN.reduce((t,[teil,file])=>t.replace(new RegExp('(["\'])'+file.replace('.','\\.')+'(\\?)?(?=[^"\'\\s]*["\'])','g'),
+  (_,q,frage)=>q+'?teil='+teil+(frage?'&':'')),text);
+
+// Eine Seite zerlegen: Titel, Stylesheets, Skripte in ihrer Reihenfolge und der übrige Inhalt.
+function seite([teil,file]){
+  let html=read(file);
+  if(file==='index.html')html=html.replace(/(<p id="photoHint" hidden>)[\s\S]*?(<\/p>)/,(_,open,close)=>open+photoHint+close);
+  const [,titel]=html.match(/<title>([^<]*)<\/title>/),[,kopf]=html.match(/<head>([\s\S]*?)<\/head>/),[,inhalt]=html.match(/<body>([\s\S]*)<\/body>/);
+  const src=text=>[...text.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1]);
+  const rest=inhalt.replace(/<script src="[^"]+"><\/script>/g,'').trim();
+  if(/<script|<template/i.test(rest))throw Error('Einzeldatei: '+file+' enthält ein eingebettetes Skript.');
+  return {teil,titel,rest,css:[...kopf.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map(m=>m[1]),kopfJs:src(kopf),js:src(inhalt)};
+}
+// Skripte der Schreib-App zeigen auf Bilddateien: Umzeichnung einbetten, Fotos weglassen.
+function skript(file){
+  let code=read(file);
+  if(file==='schreiben.js'){
+    code=code.replaceAll("'umzeichnung.svg'","'data:image/svg+xml;base64,"+Buffer.from(read('umzeichnung.svg')).toString('base64')+"'");
+    // Fotos: Statt eines Dateipfads ein leeres Datenbild. Es lädt nie, also schaltet die App ohne
+    // Dateizugriff auf die Umzeichnung um und zeigt den Hinweis.
+    code=replaceOnce(code,"'../gruppe/Original.png'","'data:,'",'Foto N5147');
+  }
+  if(file==='haustiere/vorlage.js'){
+    code=code.replaceAll("'haustiere/zeilen.png'","'data:,'");
+    // Die Seite „Befund und Quellen“ liegt nicht in der Einzeldatei. Die CDLI-Quelle bleibt verlinkt.
+    code=replaceOnce(code,' · <a href="haustiere/Auswertung.html">Befund und Quellen</a>','','Link Befund und Quellen');
+  }
+  return code;
 }
 
-// ATF-Editor als eigene Datei. Ohne Nachbardatei übergibt „In der Schreib-App üben“ den Text nur über den
-// Browserspeicher, den alle lokal geöffneten Dateien im selben Browser teilen.
-export function buildEditorFile({version}={}){
-  const html=replaceOnce(inline(read('atf-editor.html')),"const appSeite='index.html#atf';","const appSeite='';",'Pfad zur Schreib-App');
-  return embed(html,{version,what:'ATF-Editor'});
-}
-
-// Satzbaukasten Deutsch → ATF als eigene Datei, Übergabe an die Schreib-App wie beim ATF-Editor.
-export function buildPhraseFile({version}={}){
-  const html=replaceOnce(inline(read('satzbaukasten.html')),"const appSeite='index.html#atf';","const appSeite='';",'Pfad zur Schreib-App');
-  return embed(html,{version,what:'Satzbaukasten'});
+// Läuft in der fertigen Datei am Seitenende. Ohne ?teil= öffnet eine Adresse mit Übung (?uebung=, #atf …) die
+// Schreib-App wie in früheren Fassungen, sonst die Startseite.
+function laden(seiten){
+  const suche=new URLSearchParams(location.search),wunsch=suche.get('teil');
+  const s=seiten[wunsch]||(!wunsch&&(suche.has('uebung')||/^#(einstieg|haustiere|n5147|atf)$/.test(location.hash))?seiten.schreiben:seiten.start);
+  const text=datei=>document.querySelector('script[data-datei="'+datei+'"]').textContent;
+  const neu=(tag,datei,ziel)=>{const e=document.createElement(tag);e.textContent=text(datei)+(tag==='script'?'\n//# sourceURL='+datei:'');ziel.append(e);};
+  document.title=s.titel;
+  for(const datei of s.css)neu('style',datei,document.head);
+  document.body.append(document.getElementById('seite-'+s.teil).content);
+  for(const datei of s.js)neu('script',datei,document.body);
 }
 
 export function buildSingleFile({version}={}){
-  let html=inline(read('index.html'));
-  const drawing='data:image/svg+xml;base64,'+Buffer.from(read('umzeichnung.svg')).toString('base64');
-  html=html.replaceAll("'umzeichnung.svg'","'"+drawing+"'");
-  // Fotos: Statt eines Dateipfads ein leeres Datenbild. Es lädt nie, also schaltet die App ohne
-  // Dateizugriff auf die Umzeichnung um und zeigt den Hinweis.
-  html=replaceOnce(html,"'../gruppe/Original.png'","'data:,'",'Foto N5147');
-  html=html.replaceAll("'haustiere/zeilen.png'","'data:,'");
-  html=html.replace(/(<p id="photoHint" hidden>)[\s\S]*?(<\/p>)/,(_,open,close)=>open+photoHint+close);
-  // Die Seite „Befund und Quellen“ liegt nicht in der Einzeldatei. Die CDLI-Quelle bleibt verlinkt.
-  html=replaceOnce(html,' · <a href="haustiere/Auswertung.html">Befund und Quellen</a>','','Link Befund und Quellen');
-  return embed(html,{version,what:'Keilschrift-Simulation'});
+  const seiten=SEITEN.map(seite),alle=key=>[...new Set(seiten.flatMap(s=>s[key]))];
+  // Was jede Seite im Kopf braucht (Grundstil, Hell/Dunkel), steht fest im Kopf, damit nichts aufblitzt.
+  const [grund]=seiten[0].css,kopfJs=alle('kopfJs');
+  if(!seiten.every(s=>s.css[0]===grund&&s.kopfJs.join()===kopfJs.join()))throw Error('Einzeldatei: Die Seiten haben verschiedene Köpfe.');
+  // Keilschrift-Schriften (OFL): unverändert, nur gzip-komprimiert und als Base64 eingebettet.
+  // web/atf/schriften.js entpackt sie erst, wenn eine Seite sie braucht. Kein Skript, das der Browser ausführt.
+  const fonts=fontFiles().map(([id,file])=>'<script type="application/octet-stream" id="schriftdaten-'+id+'">'+
+    zlib.gzipSync(fs.readFileSync(path.join(web,'schriften',file)),{level:9}).toString('base64')+'</script>');
+  const plan=Object.fromEntries(seiten.map(({teil,titel,css,js})=>[teil,{teil,titel,css:css.slice(1),js}]));
+  const kopf=kopfJs.map(file=>{daten(file,read(file));return '<script>/* '+file+' */\n'+read(file)+'\n</script>';});
+  const html=['<!doctype html>','<html lang="de"><head><meta charset="utf-8"><meta name="generator" content="Keilschrift-Simulation'+(version?' '+version:'')+' · Einzeldatei">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Keilschrift</title>',
+    '<style>/* '+grund+' */\n'+read(grund)+'\n</style>',...kopf,'</head>','<body>',
+    ...seiten.map(s=>'<template id="seite-'+s.teil+'">'+verweise(s.rest)+'</template>'),
+    ...fonts,...alle('css').slice(1).map(file=>daten(file,read(file))),...alle('js').map(file=>daten(file,verweise(skript(file)))),
+    '<script>('+laden+')('+JSON.stringify(plan)+');</script>','</body></html>',''].join('\n');
+  // Jede Datei aus dem Projekt muss eingebettet sein: kein relativer Verweis darf übrig bleiben.
+  const pruefen=html.replace(/ data-datei="[^"]*"/g,'').replace(JSON.stringify(plan),'');
+  const left=[...pruefen.matchAll(/\b(?:src|href)\s*[=:]\s*["']([^"']*)["']/g)].map(m=>m[1])
+    .filter(v=>v&&!/^(?:https?:|data:|blob:|#|mailto:|\?teil=)/.test(v)&&!v.startsWith('url(#'));
+  const paths=[...pruefen.matchAll(/["']([\w./-]+\.(?:png|jpe?g|svg|js|css|html|json)(?:[?#][^"']*)?)["']/g)].map(m=>m[1]);
+  if(left.length||paths.length)throw Error('Einzeldatei: Verweise auf Dateien übrig: '+[...left,...paths].join(', '));
+  return html;
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const args=process.argv.slice(2),v=args.indexOf('--version');
   const version=v>=0?args.splice(v,2)[1]:undefined;
-  // --editor baut den ATF-Editor, --satzbaukasten den Satzbaukasten statt der Schreib-App.
-  const option=name=>{const i=args.indexOf(name);if(i>=0)args.splice(i,1);return i>=0;};
-  const [name,build]=option('--editor')?['ATF-Editor',buildEditorFile]:option('--satzbaukasten')?['Satzbaukasten',buildPhraseFile]:['Keilschrift',buildSingleFile];
-  const target=path.resolve(args[0]||path.join(repo,'dist',name+'.html'));
+  const target=path.resolve(args[0]||path.join(repo,'dist','Keilschrift.html'));
   fs.mkdirSync(path.dirname(target),{recursive:true});
-  fs.writeFileSync(target,build({version}));
+  fs.writeFileSync(target,buildSingleFile({version}));
   console.log('Einzeldatei geschrieben: '+target+' ('+(fs.statSync(target).size/1e6).toFixed(2)+' MB)');
 }

@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 // Helles und dunkles Erscheinungsbild im Browser (#23): Schalter auf allen Seiten, Wahl gemerkt und seitenübergreifend,
 // ohne Wahl Systemeinstellung, gesperrter Speicher, Kontraste nach WCAG AA, Tafel und 3D-Szene unverändert.
 // Läuft mit node web/pruefen.mjs --erscheinungsbild.
-const pages=['web/index.html?uebung=haustiere','web/index.html#n5147','web/haustiere/Auswertung.html','web/atf-editor.html','web/satzbaukasten.html'];
+const pages=['web/index.html?uebung=haustiere','web/start.html','web/index.html#n5147','web/haustiere/Auswertung.html','web/atf-editor.html','web/satzbaukasten.html'];
 
 // Sichtbarer Text gegen seinen tatsächlichen Hintergrund. Deaktivierte Bedienelemente sind nach WCAG ausgenommen.
 const contrastScan=`(()=>{
@@ -84,7 +84,7 @@ export async function checkThemes({call,evaluate,root}){
   }
 
   // Die Wahl gilt nach Neuladen und auf allen anderen Seiten, auch gegen die Systemeinstellung.
-  await open(pages[2]);
+  await open(pages[3]);
   if(await theme()!=='dark')await evaluate("document.querySelector('[data-theme-toggle]').click()");
   assert.equal(await evaluate("localStorage.getItem('erscheinungsbild-v1')"),'dunkel');
   for(const page of pages){await open(page);assert.equal(await theme(),'dark',page+' übernimmt die gespeicherte Wahl');}
@@ -97,7 +97,7 @@ export async function checkThemes({call,evaluate,root}){
 
   // Gesperrter Speicher: der Schalter wirkt für die Sitzung der Seite.
   const {identifier}=await call('Page.addScriptToEvaluateOnNewDocument',{source:"Object.defineProperty(window,'localStorage',{get(){throw new DOMException('gesperrt','SecurityError')}})"});
-  await open(pages[2]);
+  await open(pages[3]);
   assert.equal(await theme(),'light');
   await evaluate("document.querySelector('[data-theme-toggle]').click()");
   assert.equal(await theme(),'dark','Schalter wirkt bei gesperrtem Speicher');

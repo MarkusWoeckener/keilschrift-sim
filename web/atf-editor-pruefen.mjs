@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 // ATF-Editor im Browser: Syntaxfarben, Vorschläge mit Tastatur, Tooltip, Kasten an der Schreibmarke, Prüfung,
 // Vorschau samt Zeilenwechsel, Öffnen, Speichern (in die geöffnete Datei, unter neuem Namen, als Download),
 // Text nach Neuladen, Übergabe an die Schreib-App. Aufruf: node web/pruefen.mjs --atf-editor
-// (läuft in --einzeldatei auch auf dem gebauten ATF-Editor, dann mit einzeldatei:true).
-export async function checkAtfEditor({call,evaluate,url,einzeldatei=false}){
+// (läuft in --einzeldatei auch auf der gebauten Einzeldatei).
+export async function checkAtfEditor({call,evaluate,url}){
   const wait=async(expression,what)=>{
     for(let i=0;i<100;i++){if(await evaluate(expression))return;await new Promise(r=>setTimeout(r,100));}
     throw Error('Zeitüberschreitung: '+what);
@@ -166,15 +166,23 @@ export async function checkAtfEditor({call,evaluate,url,einzeldatei=false}){
   assert.match(await evaluate("byId('meldung').textContent"),/Weiter mit crlf\.atf/);
 
   // Übergabe an die Schreib-App über den gemeinsamen Browserspeicher.
-  await evaluate("window.open=(u,n)=>{window.__geoeffnet=u;return null}");
+  const stand=await text();
   await evaluate("byId('ueben').click()");
+  const schreibApp="typeof board!=='undefined'&&!!board&&document.readyState==='complete'";
+  await wait(schreibApp,'Schreib-App nach „Üben“');
+  assert.equal(await evaluate("byId('template').value"),'atf','„Üben“ öffnet den Text direkt');
   const vorlage=JSON.parse(await evaluate("localStorage.getItem('atf-vorlage-v1')"));
-  assert.equal(vorlage.text,await text());
+  assert.equal(vorlage.text,stand);
   assert.equal(vorlage.zeile,0);
-  if(einzeldatei){
-    assert.equal(await evaluate("window.__geoeffnet??null"),null,'Einzeldatei öffnet keine Nachbardatei');
-    assert.match(await evaluate("byId('meldung').textContent"),/im selben Browser öffnen/);
-  }else assert.match(await evaluate("window.__geoeffnet"),/^index\.html\?uebergabe=\d+#atf$/,'Neuer Aufruf je Übergabe');
+  assert.equal(await evaluate("byId('zurueck').textContent"),'◀ ATF-Editor');
+  await evaluate("byId('zurueck').click()");await wait("typeof atfEditor!=='undefined'",'zurück im Editor');await loaded();
+  assert.equal(await text(),stand,'Text nach der Rückkehr unverändert');
+  // Eine kurz vor „Üben“ getippte Änderung geht nicht verloren, obwohl nur verzögert gemerkt wird.
+  await ende();await type('2. udu\n');await evaluate("byId('ueben').click()");await wait(schreibApp,'Schreib-App');
+  assert.match(JSON.parse(await evaluate("localStorage.getItem('atf-editor-v1')")).text,/2\. udu\n$/);
+  await evaluate("byId('zurueck').click()");await wait("typeof atfEditor!=='undefined'",'zurück im Editor');await loaded();
+  assert.match(await evaluate("byId('dateiname').textContent"),/nicht gespeichert/);
+  await evaluate("atfEditor.laden("+JSON.stringify(stand)+")");
 
   // Zwei neue Texte: verschiedene Nummern, also verschiedene Tafeln.
   const nummern=[];

@@ -3,9 +3,20 @@ const byId=id=>document.getElementById(id);
 const template=byId('template');
 const linkedTemplate=new URLSearchParams(location.search).get('uebung');
 const selectedTemplate=['#einstieg','#haustiere','#n5147','#atf'].includes(location.hash)?location.hash.slice(1):linkedTemplate;
-// Ohne ausdrückliche Wahl beginnt, wer neu hier ist, mit den ersten Schritten. ?uebung=start (Keilschrift.html) führt sonst zu den Haustieren.
+// Ohne ausdrückliche Wahl beginnt, wer neu hier ist, mit den ersten Schritten. ?uebung=start führt sonst zu den Haustieren.
 const named=['einstieg','haustiere','n5147','atf'].includes(selectedTemplate);
-template.value=named?selectedTemplate:Einstieg.neuHier()?'einstieg':selectedTemplate==='start'?'haustiere':'n5147';
+// ?uebung=weiter (Startseite) öffnet die zuletzt benutzte Vorlage, sonst die Haustiere.
+const lastTemplateKey='letzte-vorlage-v1';
+function lastTemplate(){
+  try{const v=JSON.parse(localStorage.getItem(lastTemplateKey))?.vorlage;return ['haustiere','n5147','atf'].includes(v)?v:'haustiere';}
+  catch{return 'haustiere';}
+}
+template.value=named?selectedTemplate:selectedTemplate==='weiter'?lastTemplate():Einstieg.neuHier()?'einstieg':selectedTemplate==='start'?'haustiere':'n5147';
+// Aus Satzbaukasten oder ATF-Editor zum Üben gekommen: ein Knopf führt dorthin zurück.
+{
+  const back={satzbaukasten:['satzbaukasten.html','◀ Satzbaukasten'],editor:['atf-editor.html','◀ ATF-Editor']}[new URLSearchParams(location.search).get('von')];
+  if(back){const link=byId('zurueck');link.href=back[0];link.textContent=back[1];link.hidden=false;}
+}
 let animalExercise,atfExercise,beginnerExercise,sheepReference,atfReference,beginnerReference;
 const zoomLevels=[100,125,150,200,300,400,600,800];
 function zoomControl(less,more,label,onChange){
@@ -121,6 +132,7 @@ function showTemplate(){
     sheepReference=openSheepReference(reference,photo);
     bindReferenceZoom(view,byId('referenceImage'));
   }
+  if(!beginnerExercise)try{localStorage.setItem(lastTemplateKey,JSON.stringify({vorlage:template.value}));}catch{}
   byId('showRef').onchange();
   document.title=beginnerExercise?'Keilschrift schreiben · Erste Schritte':animalExercise?'Haustiere · UM 29-16-294':atfExercise?'Keilschrift schreiben · ATF-Vorlage':'Keilschrift schreiben · N5147';
 }

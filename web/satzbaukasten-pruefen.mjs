@@ -110,11 +110,15 @@ export async function checkPhrases({call,evaluate,url,einzeldatei=false}){
   await evaluate("document.querySelector('#muster [data-wert=geben]').click()");
 
   // Übergabe an die Schreib-App.
-  await evaluate("window.open=(u,n)=>{window.__geoeffnet=u;return null};byId('ueben').click()");
+  await evaluate("byId('ueben').click()");
+  for(let i=0;i<100&&!await evaluate("typeof board!=='undefined'&&!!board&&document.readyState==='complete'");i++)await new Promise(r=>setTimeout(r,100));
+  assert.equal(await evaluate("document.getElementById('template').value"),'atf','„Üben“ öffnet den Text direkt');
   const vorlage=JSON.parse(await evaluate("localStorage.getItem('atf-vorlage-v1')"));
   assert.match(vorlage.text,/^&X\d{12} = Satzbaukasten: Übergabe\n#atf: lang akk-x-oldbab\n/);
-  if(einzeldatei)assert.match(await evaluate("byId('meldung').textContent"),/im selben Browser öffnen/);
-  else assert.match(await evaluate("window.__geoeffnet"),/^index\.html\?uebergabe=\d+#atf$/);
+  assert.equal(await evaluate("document.getElementById('zurueck').textContent"),'◀ Satzbaukasten');
+  await evaluate("document.getElementById('zurueck').click()");
+  for(let i=0;i<50&&!await evaluate("typeof satzbaukasten!=='undefined'&&document.readyState==='complete'");i++)await new Promise(r=>setTimeout(r,100));
+  await loaded();
   await evaluate("byId('bigUi').click()");
   assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Große Bedienung ohne waagrechtes Rollen');
   await evaluate("byId('bigUi').click()");

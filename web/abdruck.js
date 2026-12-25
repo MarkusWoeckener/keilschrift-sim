@@ -4,14 +4,15 @@
 // Griffelwinkel in ganzen Grad und Modellkennung, dazu bei natürlichem Ton die Handzahl (siehe web/griffelform.js). Ältere Verläufe haben frühere Griffelkennungen, keinen Winkel
 // oder das Stempelmodell. Griffel.aufloesen() bildet sie auf den heutigen Griffel ab, Stempelabdrücke rechnet das
 // Höhenfeld neu.
-// - hoehenfeld-v1: Höhenfeld mit Verdrängung (web/hoehenfeld.js), synchron und wiederholbar.
-// - mpm-webgpu-v2: Tonsimulation auf der Grafikkarte (web/mpm.js, web/mpm-webgpu.js) mit nachgeschnittener
-//   Griffelkante, asynchron. Abdrücke der Fassung v1 (unscharfe Kanten) rechnet die App als v2 neu.
+// - hoehenfeld-v2: Höhenfeld mit Verdrängung (web/hoehenfeld.js), synchron und wiederholbar. Abdrücke der Fassung v1
+//   (Wulst zu schmal und zu steil) rechnet die App als v2 neu.
+// - mpm-webgpu-v3: Tonsimulation auf der Grafikkarte (web/mpm.js, web/mpm-webgpu.js) mit nachgeschnittener
+//   Griffelkante, asynchron. Abdrücke der Fassung v1 (unscharfe Kanten) und v2 (Gitter zu grob, ohne Reibung) rechnet die App als v3 neu.
 // Benötigt Griffel, Hoehenfeld, für die Simulation Mpm und MpmGpu.
 function abdruckModelle(nx,ny){
-  const models=['hoehenfeld-v1','mpm-webgpu-v2'];
+  const models=['hoehenfeld-v2','mpm-webgpu-v3'];
   // Gespeicherte Verläufe dürfen noch das frühere Stempelmodell nennen.
-  const known=[...models,'mpm-webgpu-v1','stempel-v1'];
+  const known=[...models,'hoehenfeld-v1','mpm-webgpu-v1','mpm-webgpu-v2','stempel-v1'];
   function valid(p){
     if(p===null)return true;
     // Änderungen an gesetzten Keilen, siehe wirksameKeile() in web/tafelrechner.js.
@@ -23,7 +24,7 @@ function abdruckModelle(nx,ny){
     return p.length<5||known.includes(p[4])&&(p.length<6||Number.isInteger(p[5])&&p[5]>0&&p[5]<1000);
   }
   function resolve(a){
-    const model=/^mpm-webgpu-v[12]$/.test(a[4])?'mpm-webgpu-v2':'hoehenfeld-v1';
+    const model=/^mpm-webgpu-v[123]$/.test(a[4])?'mpm-webgpu-v3':'hoehenfeld-v2';
     return [...Griffel.aufloesen(a),model,...a.slice(5)];
   }
   const heightfield={eindruecken:(field,action)=>Hoehenfeld.eindruecken(field,nx,ny,action)};
@@ -36,5 +37,5 @@ function abdruckModelle(nx,ny){
       const t2=performance.now();Mpm.anwenden(field,nx,ny,scene);
       return {vorbereitenMs:t1-t0,rechnenMs:t2-t1,gpuMs:r.gpuMs,anwendenMs:performance.now()-t2};
     }};
-  return {models,simulationsModell:'mpm-webgpu-v2',valid,resolve,heightfield,simulation};
+  return {models,simulationsModell:'mpm-webgpu-v3',valid,resolve,heightfield,simulation};
 }

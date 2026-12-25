@@ -184,12 +184,12 @@ function writingBoard(){
   function newEngine(id){
     const tone=toneFor(id),{nx,ny}=TafelGroessen.alle[id],large=nx*ny>5e5;
     const mine=callback=>(...args)=>engine===own?callback(...args):undefined;
-    const own=tafelRechner({nx,ny,unit,modelle:{'hoehenfeld-v1':tone.heightfield,[tone.simulationsModell]:tone.simulation},
+    const own=tafelRechner({nx,ny,unit,modelle:{'hoehenfeld-v2':tone.heightfield,[tone.simulationsModell]:tone.simulation},
       ersatz:tone.heightfield,aufloesen:tone.resolve,speicher:states,...(large?{merken:14,behalten:6}:{}),
       beiAnzeige:mine(field=>{showField(field);showModel();}),
       beiBild:mine(showField),
       beiFortschritt:mine(info=>{progress=info;showModel();}),
-      beiRueckfall:mine((index,action)=>fresh.has(action)&&tablet.retag(index,action,'hoehenfeld-v1'))});
+      beiRueckfall:mine((index,action)=>fresh.has(action)&&tablet.retag(index,action,'hoehenfeld-v2'))});
     return own;
   }
   // Tafelkörper, Licht und Rechner auf Größe und Oberfläche der gewählten Tafel einstellen.
@@ -219,12 +219,12 @@ function writingBoard(){
   let tablet=boards.open(storageKey,validAction);
   function segmentStart(journal){return journal.cursor?journal.actions.lastIndexOf(null,journal.cursor-1)+1:0;}
   // Modell des nächsten Abdrucks: mit der Grafikkarte die Simulation, sonst das Höhenfeld.
-  function nextModel(){return gpuReady()?toneFor(size).simulationsModell:'hoehenfeld-v1';}
+  function nextModel(){return gpuReady()?toneFor(size).simulationsModell:'hoehenfeld-v2';}
   function showModel(){
     const model=nextModel();
     // Klare Sprache in der Zeile, der technische Grund steht im Tooltip.
-    let text=model==='hoehenfeld-v1'?'Ton: einfache Berechnung':MpmGpu.zustand==='bereit'?'Ton: genaue Simulation auf der Grafikkarte':'Ton: genaue Simulation, die Grafikkarte wird vorbereitet';
-    const reason=model==='hoehenfeld-v1'&&MpmGpu?.grund();
+    let text=model==='hoehenfeld-v2'?'Ton: einfache Berechnung':MpmGpu.zustand==='bereit'?'Ton: genaue Simulation auf der Grafikkarte':'Ton: genaue Simulation, die Grafikkarte wird vorbereitet';
+    const reason=model==='hoehenfeld-v2'&&MpmGpu?.grund();
     if(reason)text+=' · keine Grafikkarte nutzbar';
     byId('ton').title=reason?'Höhenfeld statt Tonsimulation: '+reason:'';
     if(engine.statistik.ersatz)text+=' · einige Abdrücke einfach nachgerechnet, weil die Grafikkarte fehlte';

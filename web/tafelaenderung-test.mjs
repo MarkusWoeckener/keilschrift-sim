@@ -14,7 +14,7 @@ export async function checkTablet({call,evaluate,ready,url}){
   const key=async(k,code,vk,modifiers=0)=>{for(const type of ['keyDown','keyUp'])await call('Input.dispatchKeyEvent',{type,key:k,code,windowsVirtualKeyCode:vk,modifiers});};
   const until=async(condition,label)=>{for(let i=0;i<150;i++){if(await evaluate(condition))return;await delay(100);}throw Error(label+': '+await text('status'));};
   const size=value=>evaluate(`(()=>{const s=byId('size');s.value='${value}';s.dispatchEvent(new Event('change'));return board.idle().then(()=>true)})()`);
-  const m='hoehenfeld-v1',wedges=[['a2',200,260,11,m],['a2',200,200,11,m],['s2',330,250,11,m],['d2',420,200,43,m]];
+  const m='hoehenfeld-v2',wedges=[['a2',200,260,11,m],['a2',200,200,11,m],['s2',330,250,11,m],['d2',420,200,43,m]];
   await call('Page.navigate',{url});await loaded();
   await evaluate(`localStorage.clear();localStorage.setItem('${storageKey}',${JSON.stringify(JSON.stringify({actions:wedges,cursor:4}))})`);
   await call('Page.reload');await loaded();

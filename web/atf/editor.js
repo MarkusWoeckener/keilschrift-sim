@@ -7,8 +7,6 @@ const atfEditor=(()=>{
   const ta=byId('quelltext'),farben=byId('farben'),rand=byId('rand'),flaeche=byId('editor'),liste=byId('vorschlaege');
   const tipp=byId('tipp'),vorschau=byId('vorschau'),inhalt=byId('vorschauInhalt');
   const speicher='atf-editor-v1',ansicht='ansicht-v1',appSpeicher='atf-vorlage-v1';
-  // In der Einzeldatei ersetzt tools/einzeldatei.mjs diesen Pfad durch '' (keine Nachbardatei).
-  const appSeite='index.html#atf';
   // Jeder neue Text bekommt eine eigene Nummer aus Datum und Uhrzeit (X + JJMMTTSSMMSS). An der Nummer hängt in der
   // Schreib-App die Tontafel: Mit gleicher Nummer lägen zwei Texte auf derselben Tafel.
   let letzteZeit=0;
@@ -21,16 +19,37 @@ const atfEditor=(()=>{
   const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   let einstellungen={einfuegen:'auto',textGroesse:18,keilGroesse:1,schrift:'auto',zeig:{keil:true,umschrift:true,namen:false,uebersetzung:true}};
-  let datei={name:'',handle:null,zeilenende:'\n'},geaendert=false,analyse=null,zh=27;
+  let datei={name:'',handle:null,kennung:'',zeilenende:'\n'},geaendert=false,analyse=null,zh=27;
 
   // ---- Speicher im Browser ----
   function lesen(key){try{const v=JSON.parse(localStorage.getItem(key));return v&&typeof v==='object'?v:null;}catch{return null;}}
   function schreiben(key,wert){try{localStorage.setItem(key,JSON.stringify(wert));return true;}catch{return false;}}
   let merkenTimer=0;
-  function merken(){
+  const sofortMerken=()=>{
     clearTimeout(merkenTimer);
-    merkenTimer=setTimeout(()=>schreiben(speicher,{text:ta.value,name:datei.name,zeilenende:datei.zeilenende,geaendert,einstellungen,
-      marke:ta.selectionStart}),300);
+    return schreiben(speicher,{text:ta.value,name:datei.name,zeilenende:datei.zeilenende,kennung:datei.kennung,geaendert,einstellungen,marke:ta.selectionStart});
+  };
+  function merken(){clearTimeout(merkenTimer);merkenTimer=setTimeout(sofortMerken,300);}
+  // Der Zugriff auf die geöffnete Datei übersteht den Wechsel zur Startseite oder Schreib-App: Er liegt in der
+  // Browser-Datenbank, die Kennung im gemerkten Text sagt, ob er zu ihm gehört. Vor dem Schreiben fragt der Browser.
+  function dateiablage(modus,tun){
+    return new Promise((ok,fehler)=>{
+      const r=indexedDB.open('atf-editor-datei',1);
+      r.onupgradeneeded=()=>r.result.createObjectStore('datei');
+      r.onerror=()=>fehler(r.error);
+      r.onsuccess=()=>{
+        const db=r.result;
+        try{
+          const t=db.transaction('datei',modus),a=tun(t.objectStore('datei'));
+          t.oncomplete=()=>{db.close();ok(a.result);};t.onerror=t.onabort=()=>{db.close();fehler(t.error);};
+        }catch(e){db.close();fehler(e);}
+      };
+    });
+  }
+  function handleMerken(){
+    datei.kennung=datei.handle?Date.now()+'-'+Math.random().toString(36).slice(2):'';
+    const {handle,kennung}=datei;
+    if(handle)dateiablage('readwrite',s=>s.put({kennung,handle},'offen')).catch(()=>{});
   }
   function meldung(text){byId('meldung').textContent=text;}
 
@@ -416,7 +435,7 @@ const atfEditor=(()=>{
   const typen=[{description:'ATF-Datei',accept:{'text/plain':['.atf','.txt']}}];
   function laden(text,{name='',handle=null}={}){
     text=String(text).replace(/^\uFEFF/,'');
-    datei={name,handle,zeilenende:/\r\n/.test(text)?'\r\n':'\n'};
+    datei={name,handle,kennung:'',zeilenende:/\r\n/.test(text)?'\r\n':'\n'};handleMerken();
     ta.value=text.replace(/\r\n?/g,'\n');
     geaendert=false;titelSetzen();
     ta.setSelectionRange(0,0);ta.scrollTop=0;ta.scrollLeft=0;
@@ -469,14 +488,14 @@ const atfEditor=(()=>{
     if(window.showSaveFilePicker){
       try{
         const h=await showSaveFilePicker({suggestedName:name,types:typen});
-        const stand=await schreibenIn(h);datei.handle=h;gespeichert(h.name,stand);return;
+        const stand=await schreibenIn(h);datei.handle=h;handleMerken();gespeichert(h.name,stand);return;
       }catch(e){if(e.name==='AbortError')return;}
     }
     // Ohne Dateizugriff: als Download.
     const stand=ta.value;
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ausgabe()],{type:'text/plain;charset=utf-8'}));
     a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-    datei.handle=null;gespeichert(name,stand);meldung('Als Download gespeichert: '+name+'. Der Browser legt sie im Download-Ordner ab.');
+    datei.handle=null;handleMerken();gespeichert(name,stand);meldung('Als Download gespeichert: '+name+'. Der Browser legt sie im Download-Ordner ab.');
   }
   byId('oeffnen').onclick=oeffnen;byId('speichern').onclick=speichern;byId('speichernUnter').onclick=speichernUnter;
   byId('neu').onclick=()=>{if(!verwerfenOk())return;laden(neuerText());ta.focus();ta.setSelectionRange(ta.value.length-1,ta.value.length-1);meldung('Neuer Text. Zeilen beginnen mit Nummer und Punkt.');};
@@ -495,7 +514,11 @@ const atfEditor=(()=>{
     let h=null;try{const item=[...ev.dataTransfer.items].find(i=>i.kind==='file');h=item&&item.getAsFileSystemHandle?await item.getAsFileSystemHandle():null;}catch{}
     await dateiLesen(f,h&&h.kind==='file'?h:null);
   });
-  addEventListener('beforeunload',ev=>{if(geaendert){ev.preventDefault();ev.returnValue='';}});
+  // Beim Wechsel zu einer anderen Seite der App bleibt der Text gemerkt, dann ist keine Rückfrage nötig.
+  let wechsel=false;
+  document.querySelector('.startLink').addEventListener('click',ev=>{if(!ev.ctrlKey&&!ev.shiftKey)wechsel=sofortMerken();});
+  addEventListener('beforeunload',ev=>{if(geaendert&&!wechsel){ev.preventDefault();ev.returnValue='';}});
+  addEventListener('pageshow',()=>{wechsel=false;});
 
   // In der Schreib-App üben: Text und Stelle an die ATF-Vorlage der App übergeben.
   byId('ueben').onclick=()=>{
@@ -510,9 +533,8 @@ const atfEditor=(()=>{
     if(!analyse.tafeln.length){meldung('Zum Üben braucht der Text mindestens eine nummerierte Zeile.');return;}
     const alt=lesen(appSpeicher)||{};
     if(!schreiben(appSpeicher,{text:ta.value,tafel,zeile:nr,schrift:alt.schrift||'auto',groesse:alt.groesse||1})){meldung('Der Browser-Speicher ist gesperrt, die Übergabe ging nicht.');return;}
-    // Eigener Aufruf je Übergabe: ein schon offenes App-Fenster lädt neu und liest den neuen Text.
-    if(appSeite){open(appSeite.replace('#','?uebergabe='+Date.now()+'#'),'keilschrift-app');meldung('Die Schreib-App zeigt den Text als ATF-Vorlage.');}
-    else meldung('Übergeben. Jetzt die Datei der Schreib-App im selben Browser öffnen (oder neu laden) und als Vorlage „Eigene Vorlage · ATF-Datei“ wählen.');
+    wechsel=sofortMerken();
+    location.href='index.html?von=editor#atf';
   };
 
   // ---- Einstellungen ----
@@ -570,6 +592,13 @@ const atfEditor=(()=>{
     datei.zeilenende=gemerkt.zeilenende==='\r\n'?'\r\n':'\n';geaendert=!!gemerkt.geaendert;titelSetzen();
     const p=Math.min(+gemerkt.marke||0,ta.value.length);ta.setSelectionRange(p,p);zurZeile(aktuelleZeile());markeZeigen();
     if(gemerkt.name)meldung('Weiter mit '+gemerkt.name+'. Zum Speichern in die Datei einmal Speichern wählen.');
+    if(gemerkt.kennung){
+      const hier=datei;
+      dateiablage('readonly',s=>s.get('offen')).then(a=>{
+        if(a?.kennung!==gemerkt.kennung||datei!==hier||hier.handle)return;
+        hier.handle=a.handle;hier.kennung=a.kennung;merken();
+      }).catch(()=>{});
+    }
   }else laden(atfBeispiele.haustiere);
   return {get analyse(){return analyse;},laden,vorschlaegeOeffnen,get vorschlag(){return vorschlag;},ersetzen,speichern,speichernUnter,
     get datei(){return datei;},get geaendert(){return geaendert;},teilBei,vorschauZeichnen};

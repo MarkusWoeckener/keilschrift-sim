@@ -112,15 +112,12 @@ try{
       .filter(u=>!u.startsWith('data:')&&!u.startsWith('blob:')&&new URL(u).pathname!==page);
     assert.deepEqual(requests,[],'ATF-Vorlage der Einzeldatei lädt keine weiteren Dateien');
     assert(await evaluate("[...document.fonts].filter(f=>f.family.startsWith('\"Keil')||f.family.startsWith('Keil')).every(f=>f.status==='loaded')"),'Eingebettete Schriften geladen');
-    // Der ATF-Editor als eigene Einzeldatei: ebenfalls ohne weitere Dateien.
-    const {buildEditorFile}=await import('../tools/einzeldatei.mjs');
-    const editorFile=path.join(temp,'Einzeldatei','ATF-Editor.html');
-    await fs.writeFile(editorFile,buildEditorFile());
+    // Der ATF-Editor in derselben Datei: ebenfalls ohne weitere Dateien.
     const {checkAtfEditor}=await import('./atf-editor-pruefen.mjs');
     events.length=0;
-    await checkAtfEditor({call,evaluate,url:pathToFileURL(editorFile).href,einzeldatei:true});
+    await checkAtfEditor({call,evaluate,url:url+'?teil=editor'});
     const editorRequests=events.filter(e=>e.method==='Network.requestWillBeSent').map(e=>e.params.request.url)
-      .filter(u=>!u.startsWith('data:')&&!u.startsWith('blob:')&&new URL(u).pathname!==new URL(pathToFileURL(editorFile).href).pathname);
+      .filter(u=>!u.startsWith('data:')&&!u.startsWith('blob:')&&new URL(u).pathname!==page);
     assert.deepEqual(editorRequests,[],'ATF-Editor als Einzeldatei lädt keine weiteren Dateien');
   }else if(process.argv.includes('--atf-editor')){
     const {checkAtfEditor}=await import('./atf-editor-pruefen.mjs');
@@ -129,16 +126,16 @@ try{
     // Die Seite im Projekt und die gebaute Einzeldatei.
     const {checkPhrases}=await import('./satzbaukasten-pruefen.mjs');
     await checkPhrases({call,evaluate,url:pathToFileURL(path.join(root,'satzbaukasten.html')).href});
-    const {buildPhraseFile}=await import('../tools/einzeldatei.mjs');
-    const file=path.join(temp,'Einzeldatei','Satzbaukasten.html');
-    await fs.mkdir(path.dirname(file),{recursive:true});await fs.writeFile(file,buildPhraseFile());
-    await checkPhrases({call,evaluate,url:pathToFileURL(file).href,einzeldatei:true});
+    const {buildSingleFile}=await import('../tools/einzeldatei.mjs');
+    const file=path.join(temp,'Einzeldatei','Keilschrift.html');
+    await fs.mkdir(path.dirname(file),{recursive:true});await fs.writeFile(file,buildSingleFile());
+    await checkPhrases({call,evaluate,url:pathToFileURL(file).href+'?teil=satzbaukasten',einzeldatei:true});
   }else if(process.argv.includes('--atf')){
     const {checkAtf}=await import('./atf-pruefen.mjs');
     await checkAtf({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href});
   }else if(process.argv.includes('--einstieg')){
     const {checkBeginner}=await import('./einstieg-pruefen.mjs');
-    await checkBeginner({call,evaluate,ready,url:pathToFileURL(path.resolve(root,'../Keilschrift.html')).href});
+    await checkBeginner({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href+'?uebung=start'});
   }else if(process.argv.includes('--vorlagen')){
     const {checkTemplates}=await import('./vorlagen-test.mjs');
     await checkTemplates({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href+'?uebung=haustiere'});

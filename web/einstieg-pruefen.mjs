@@ -18,7 +18,6 @@ export async function checkBeginner({call,evaluate,ready,url}){
     for(const type of ['mouseMoved','mousePressed','mouseReleased'])await call('Input.dispatchMouseEvent',{type,x,y,button:type==='mouseMoved'?'none':'left',clickCount:1});
     await loaded();
   };
-  // Keilschrift.html leitet weiter: warten, bis die Schreib-App steht.
   const start=async()=>{await call('Page.navigate',{url});await loaded();};
   await start();await evaluate('localStorage.clear()');await start();
   assert.equal(await evaluate("byId('template').value"),'einstieg','Wer neu ist, beginnt mit den ersten Schritten');

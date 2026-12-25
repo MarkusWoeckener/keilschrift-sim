@@ -84,6 +84,8 @@ main:fullscreen canvas{height:calc(100vh - 13rem)}main:fullscreen #workspace.sol
 :root[data-theme=dark] :is(.fileButton:focus-within,.atfWahl select:focus-visible,#atfQuelltext:focus-visible,.atf summary:focus-visible){outline-color:#6cc0ff}
 /* Kopfleiste: Titel, Vorlage und Schalter in einer schmalen Zeile. */
 .bar{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1.2rem;margin-bottom:.8rem}
+.startLink{display:inline-flex;align-items:center;min-height:46px;padding:.35em .68em;border:1px solid #878b7f;border-radius:6px;background:#fffdf7;color:inherit;font-weight:600;text-decoration:none;white-space:nowrap}.startLink:hover{box-shadow:inset 0 0 0 2px currentColor}
+:root[data-theme=dark] .startLink{background:#33342f;border-color:#8d9084;color:inherit}
 .bar h1{font-size:1.7rem;letter-spacing:-.02em;margin-right:auto}
 .bar .templateChoice{margin:0;order:0}.barTools{justify-content:flex-end;gap:.45rem}
 .stateToggle::after{content:" · aus";font-weight:400}.stateToggle[aria-pressed=true]::after{content:" · an"}

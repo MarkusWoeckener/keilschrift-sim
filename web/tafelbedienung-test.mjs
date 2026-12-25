@@ -6,7 +6,7 @@ export async function checkControls({call,evaluate,ready,url}){
   // Die Tafel öffnet sich mit einem Ausschnitt. Diese Prüfung rechnet von der ganzen Tafel aus.
   const loaded=async()=>{await ready('typeof board!=="undefined" && !!board');await evaluate("while(!byId('out').disabled)byId('out').click();true");};
   await call('Page.navigate',{url});await loaded();
-  await evaluate("localStorage.removeItem('vorlage-auf-tafel-v1');localStorage.removeItem('n5147-schreiben-v1');localStorage.removeItem('ansicht-v1')");
+  await evaluate("localStorage.removeItem('vorlage-auf-tafel-v1');localStorage.removeItem('vorlage-auf-tafel-v2');localStorage.removeItem('n5147-schreiben-v1');localStorage.removeItem('ansicht-v1')");
   await call('Page.reload');await loaded();
   const click=id=>evaluate('byId('+JSON.stringify(id)+').click()');
   const count=()=>evaluate("parseInt(byId('count').value,10)");
@@ -159,12 +159,12 @@ export async function checkControls({call,evaluate,ready,url}){
   assert(await evaluate("byId('overlay').hidden && byId('overlaySettings').hidden"));
   await click('overlayOn');
   assert(await evaluate("board.render(),!byId('overlay').hidden && !byId('overlaySettings').hidden && !!byId('overlay').querySelector('img[src$=\"umzeichnung.svg\"],img[src^=\"data:image/svg+xml\"]')"),'Umzeichnung auf der Tafel (als Datei oder in der Einzeldatei eingebettet)');
-  await evaluate("const o=byId('overlayOpacity');o.value=70;o.oninput()");
+  await evaluate("const o=byId('overlayOpacity');o.value=65;o.oninput()");
   await evaluate("byId('overlayOpacity').focus()");await arrow('Right');
-  assert.equal(await evaluate("byId('overlayOpacity').value"),'75','Deckkraft per Tastatur');
+  assert.equal(await evaluate("byId('overlayOpacity').value"),'70','Deckkraft per Tastatur');
   await evaluate("const s=byId('overlaySize');s.value=150;s.oninput();const x=byId('overlayX');x.value=10;x.oninput()");
   const box=()=>evaluate("board.render(),(()=>{const r=byId('overlay').getBoundingClientRect();return [r.x,r.y,r.width,r.height,+getComputedStyle(byId('overlay')).opacity]})()");
-  const o1=await box();assert.equal(o1[4],.75);
+  const o1=await box();assert.equal(o1[4],.7);
   const cutsBefore=await evaluate('board.fields.reduce((a,h)=>a+(h<0),0)');
   const [ox,oy]=[o1[0]+o1[2]/2,o1[1]+o1[3]/2];
   assert.equal(await evaluate(`document.elementFromPoint(${ox},${oy}).id`),'clay','Überlagerung fängt keine Klicks ab');
@@ -179,10 +179,16 @@ export async function checkControls({call,evaluate,ready,url}){
   await call('Page.reload');await loaded();
   assert.deepEqual((await box()).map(v=>Math.round(v)),o1.map(v=>Math.round(v)),'Einstellungen nach Neuladen');
   await click('overlayReset');
-  assert.equal(await evaluate("byId('overlayOpacity').value+'/'+byId('overlaySize').value+'/'+byId('overlayX').value+'/'+byId('overlayOn').checked"),'45/100/0/true');
+  assert.equal(await evaluate("byId('overlayOpacity').value+'/'+byId('overlaySize').value+'/'+byId('overlayX').value+'/'+byId('overlayOn').checked"),'70/100/0/true');
   await evaluate("byId('template').value='haustiere';byId('template').onchange()");await loaded();
   assert(await evaluate("board.render(),byId('overlay').hidden && !byId('overlayOn').checked"),'Haustiere mit eigener Einstellung');
   await click('overlayOn');
+  assert(await evaluate("board.render(),!!byId('overlay').querySelector('svg polygon')"));
+  // Die Lageregler reichen auch nach dem Neuladen bis zum Rand der Tafel.
+  const grenzen=()=>evaluate("['overlayX','overlayY'].flatMap(id=>[byId(id).min,byId(id).max]).join()");
+  const vorNeuladen=await grenzen();assert.match(vorNeuladen,/^-\d+,\d+,-\d+,\d+$/);
+  await call('Page.reload');await loaded();
+  assert.equal(await grenzen(),vorNeuladen,'Lageregler nach dem Neuladen');
   assert(await evaluate("board.render(),!!byId('overlay').querySelector('svg polygon')"));
   const wordAspect=await evaluate("(()=>{const r=byId('overlay').getBoundingClientRect();return r.width/r.height})()");
   await evaluate("byId('signs').children[0].click()");

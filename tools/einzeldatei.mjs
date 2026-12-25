@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import zlib from 'node:zlib';
+import {einbettung} from './einbettung.mjs';
 
 const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const web=path.join(repo,'web');
@@ -73,14 +74,16 @@ function skript(file){
 // Läuft in der fertigen Datei am Seitenende. Ohne ?teil= öffnet eine Adresse mit Übung (?uebung=, #atf …) die
 // Schreib-App wie in früheren Fassungen, sonst die Startseite.
 function laden(seiten){
-  const suche=new URLSearchParams(location.search),wunsch=suche.get('teil');
-  const s=seiten[wunsch]||(!wunsch&&(suche.has('uebung')||/^#(einstieg|haustiere|n5147|atf)$/.test(location.hash))?seiten.schreiben:seiten.start);
+  const adresse=window.seitenAdresse||location,suche=new URLSearchParams(adresse.search),wunsch=suche.get('teil');
+  const s=seiten[wunsch]||(!wunsch&&(suche.has('uebung')||/^#(einstieg|haustiere|n5147|atf)$/.test(adresse.hash))?seiten.schreiben:seiten.start);
   const text=datei=>document.querySelector('script[data-datei="'+datei+'"]').textContent;
   const neu=(tag,datei,ziel)=>{const e=document.createElement(tag);e.textContent=text(datei)+(tag==='script'?'\n//# sourceURL='+datei:'');ziel.append(e);};
+  window.teilLaden?.vorher();
   document.title=s.titel;
   for(const datei of s.css)neu('style',datei,document.head);
   document.body.append(document.getElementById('seite-'+s.teil).content);
   for(const datei of s.js)neu('script',datei,document.body);
+  window.teilLaden?.nachher();
 }
 
 export function buildSingleFile({version}={}){
@@ -94,12 +97,14 @@ export function buildSingleFile({version}={}){
     zlib.gzipSync(fs.readFileSync(path.join(web,'schriften',file)),{level:9}).toString('base64')+'</script>');
   const plan=Object.fromEntries(seiten.map(({teil,titel,css,js})=>[teil,{teil,titel,css:css.slice(1),js}]));
   const kopf=kopfJs.map(file=>{daten(file,read(file));return '<script>/* '+file+' */\n'+read(file)+'\n</script>';});
+  // data-fest: gehört zur Datei. Daraus baut tools/einbettung.mjs in einer Vorschau die Kopie für den inneren Rahmen.
+  const fest=element=>element.replace(/^<(\w+)/,'<$1 data-fest');
   const html=['<!doctype html>','<html lang="de"><head><meta charset="utf-8"><meta name="generator" content="Keilschrift-Simulation'+(version?' '+version:'')+' · Einzeldatei">',
     '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Keilschrift</title>',
-    '<style>/* '+grund+' */\n'+read(grund)+'\n</style>',...kopf,'</head>','<body>',
-    ...seiten.map(s=>'<template id="seite-'+s.teil+'">'+verweise(s.rest)+'</template>'),
-    ...fonts,...alle('css').slice(1).map(file=>daten(file,read(file))),...alle('js').map(file=>daten(file,verweise(skript(file)))),
-    '<script>('+laden+')('+JSON.stringify(plan)+');</script>','</body></html>',''].join('\n');
+    ...['<style>/* '+grund+' */\n'+read(grund)+'\n</style>','<script>('+einbettung+')();</script>',...kopf].map(fest),'</head>','<body>',
+    ...[...seiten.map(s=>'<template id="seite-'+s.teil+'">'+verweise(s.rest)+'</template>'),
+      ...fonts,...alle('css').slice(1).map(file=>daten(file,read(file))),...alle('js').map(file=>daten(file,verweise(skript(file)))),
+      '<script>('+laden+')('+JSON.stringify(plan)+');</script>'].map(fest),'</body></html>',''].join('\n');
   // Jede Datei aus dem Projekt muss eingebettet sein: kein relativer Verweis darf übrig bleiben.
   const pruefen=html.replace(/ data-datei="[^"]*"/g,'').replace(JSON.stringify(plan),'');
   const left=[...pruefen.matchAll(/\b(?:src|href)\s*[=:]\s*["']([^"']*)["']/g)].map(m=>m[1])

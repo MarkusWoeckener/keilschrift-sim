@@ -12,6 +12,8 @@ Die ganze App gibt es als **eine einzige HTML-Datei** (etwa 5,5 MB, davon 4 MB K
 
 Die Datei entsteht mit `node tools/einzeldatei.mjs` als `dist/Keilschrift.html` (eigener Zielpfad und `--version 2.0.0` sind möglich). Jede Seite bleibt darin eine eigene Seite, `?teil=schreiben`, `?teil=satzbaukasten` oder `?teil=editor` in der Adresse wählt sie. Das Skript bettet alle Skripte, die Stylesheets und die Umzeichnung ein und bricht ab, wenn noch ein Verweis auf eine Projektdatei übrig bleibt. `node web/pruefen.mjs --einzeldatei` baut sie in einen Testordner und prüft im Browser, dass die Startseite zu allen Teilen und zurück führt, die Datei keine weitere lädt, beide Vorlagen mit Umzeichnung zeigt und eine Tafel nach dem Neuladen behält. Danach laufen auf ihr die ganze Bedienungsprüfung und die ATF-Prüfung mit den eingebetteten Schriften, zuletzt die Editorprüfung.
 
+In einer **Dateivorschau** (etwa im Chat) steht die Datei in einem abgeschotteten Rahmen, in dem Neuladen und Browser-Speicher nicht gehen. Dort öffnet `tools/einbettung.mjs` jeden Teil in einem inneren Rahmen und merkt sich Tafeln und Texte nur bis zum Schließen. Die Startseite sagt das und rät, die Datei herunterzuladen. Als lokale Datei geöffnet ändert sich nichts. `node web/pruefen.mjs --einbettung` prüft das.
+
 ## Auf Windows einrichten und offline starten
 
 1. Dieses Repository klonen oder über **Code → Download ZIP** herunterladen und in einen dauerhaften Ordner entpacken.

@@ -119,6 +119,14 @@ try{
     const editorRequests=events.filter(e=>e.method==='Network.requestWillBeSent').map(e=>e.params.request.url)
       .filter(u=>!u.startsWith('data:')&&!u.startsWith('blob:')&&new URL(u).pathname!==page);
     assert.deepEqual(editorRequests,[],'ATF-Editor als Einzeldatei lädt keine weiteren Dateien');
+  }else if(process.argv.includes('--einbettung')){
+    // Die gebaute Einzeldatei in einem abgeschotteten Rahmen, wie in der Dateivorschau eines Chats.
+    const {buildSingleFile}=await import('../tools/einzeldatei.mjs');
+    const file=path.join(temp,'Vorschau.html');
+    await fs.writeFile(file,'<!doctype html><meta charset="utf-8"><body><script>const f=document.createElement("iframe");f.setAttribute("sandbox","allow-scripts");'+
+      'f.style="width:1400px;height:900px";f.srcdoc='+JSON.stringify(buildSingleFile()).replace(/</g,'\\u003c')+';document.body.append(f)</script>');
+    const {checkEmbedded}=await import('./einbettung-pruefen.mjs');
+    await checkEmbedded({call,events,url:pathToFileURL(file).href});
   }else if(process.argv.includes('--atf-editor')){
     const {checkAtfEditor}=await import('./atf-editor-pruefen.mjs');
     await checkAtfEditor({call,evaluate,url:pathToFileURL(path.join(root,'atf-editor.html')).href});
@@ -184,7 +192,7 @@ try{
     await evaluate("byId('redo').click()");assert.equal(await evaluate("byId('count').value"),'4 Keile');
     console.log('Nach vollständigem Edge-Neustart drei Keile geladen und den vierten mit Wiederholen wiederhergestellt.');
   }else{
-    throw Error('Prüfung angeben: --release, --haustiere, --schreiben, --einzeldatei, --atf, --atf-editor, --satzbaukasten, --vorlagen, --einstieg, --bedienung, --tafel, --speicherfehler, --erscheinungsbild, --zwei-tabs oder --ton');
+    throw Error('Prüfung angeben: --release, --haustiere, --schreiben, --einzeldatei, --einbettung, --atf, --atf-editor, --satzbaukasten, --vorlagen, --einstieg, --bedienung, --tafel, --speicherfehler, --erscheinungsbild, --zwei-tabs oder --ton');
   }
 }finally{
   await closeBrowser();

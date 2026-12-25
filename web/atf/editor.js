@@ -534,7 +534,9 @@ const atfEditor=(()=>{
     const alt=lesen(appSpeicher)||{};
     if(!schreiben(appSpeicher,{text:ta.value,tafel,zeile:nr,schrift:alt.schrift||'auto',groesse:alt.groesse||1})){meldung('Der Browser-Speicher ist gesperrt, die Übergabe ging nicht.');return;}
     wechsel=sofortMerken();
-    location.href='index.html?von=editor#atf';
+    const ziel='index.html?von=editor#atf';
+    // seiteOeffnen gibt es nur, wenn die Einzeldatei in einer Vorschau steht (tools/einbettung.mjs).
+    if(window.seiteOeffnen)seiteOeffnen(ziel);else location.href=ziel;
   };
 
   // ---- Einstellungen ----

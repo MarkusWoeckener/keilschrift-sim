@@ -116,4 +116,12 @@ assert.deepEqual(klein, { z: [['AŠ', '𒀸']], v: 'asz 0' }, '@form+ überschre
 // Der Lizenztext in der App entspricht web/schriften/OFL.txt.
 assert.equal(vm.runInContext('OflText', context), readFileSync(new URL('schriften/OFL.txt', import.meta.url), 'utf8'));
 
-console.log('ATF: Zeilen, Zeichen, Schriftwahl, Tafelschlüssel und Lizenztext geprüft.');
+// Keildaten zu den Schriften: jedes Zeichen hat Breite und vollständige Keile, häufige Zeichen die richtige Zahl.
+vm.runInContext(readFileSync(new URL('atf/keildaten.js', import.meta.url), 'utf8'), context);
+const Keildaten = plain(vm.runInContext('Keildaten', context));
+assert.deepEqual(Object.values(Keildaten).map(d => Object.keys(d.z).length), [466, 982]);
+for (const { z } of Object.values(Keildaten)) for (const [c, d] of Object.entries(z))
+  assert(d[1] >= 0 && d.length >= 7 && (d.length - 2) % 5 === 0 && d.every(Number.isFinite), c);
+for (const [c, n] of Object.entries({ '𒁹': 1, '𒀀': 3, '𒀭': 4, '𒇻': 6, '𒋻': 3, '𒂵': 13 })) assert.equal((Keildaten.ob.z[c].length - 2) / 5, n, c);
+
+console.log('ATF: Zeilen, Zeichen, Schriftwahl, Tafelschlüssel, Lizenztext und Keildaten geprüft.');

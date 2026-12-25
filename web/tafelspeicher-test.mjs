@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { createRequire } from 'node:module';
 
 // Schreibverlauf, Schreibrecht und Speicherzustand je Tafel ohne Browser.
 const context = vm.createContext({});
@@ -269,10 +270,10 @@ assert(states.data.size > 0 && states.data.size <= 16, 'Gespeicherte Stände je 
   let available = true;
   const slow = { async: true, verfuegbar: async () => available,
     async eindruecken(field, action, { beiBild }) { order.push(action.slice(0, 3).join()); await tick(); beiBild(copy => copy[0] = 0); models.heightfield.eindruecken(field, action); } };
-  const sim = live.slice(0, 4).map(a => [...a.slice(0, 4), 'mpm-webgpu-v1']);
-  const slowly = engine({ extra: { 'mpm-webgpu-v1': slow } });
+  const sim = live.slice(0, 4).map(a => [...a.slice(0, 4), 'mpm-webgpu-v2']);
+  const slowly = engine({ extra: { 'mpm-webgpu-v2': slow } });
   for (let c = 1; c <= 4; c++) await slowly.ziel(key, sim, c);
-  const quickly = engine({ extra: { 'mpm-webgpu-v1': slow } });
+  const quickly = engine({ extra: { 'mpm-webgpu-v2': slow } });
   order.length = 0;
   for (let c = 1; c <= 4; c++) quickly.ziel(key, sim, c);
   assert.equal(quickly.rechnet, true);
@@ -287,7 +288,7 @@ assert(states.data.size > 0 && states.data.size <= 16, 'Gespeicherte Stände je 
   // Ohne Grafikkarte: Ein neuer Abdruck wird als Höhenfeld gekennzeichnet und so gerechnet.
   available = false;
   const journal = sim.map(a => a.slice()), retagged = [];
-  const fallback = engine({ extra: { 'mpm-webgpu-v1': slow }, onFallback: (index, action) => {
+  const fallback = engine({ extra: { 'mpm-webgpu-v2': slow }, onFallback: (index, action) => {
     if (action !== journal[index]) return false; action[4] = 'hoehenfeld-v1'; retagged.push(index); return true; } });
   await fallback.ziel(key, journal, 4);
   assert.deepEqual(retagged, [0, 1, 2, 3]);
@@ -296,10 +297,61 @@ assert(states.data.size > 0 && states.data.size <= 16, 'Gespeicherte Stände je 
   plain.ziel(key, journal, 4);
   assert.deepEqual(fallback.fields, plain.fields);
   // Ältere Simulationsabdrücke ohne Grafikkarte: Höhenfeld als Ersatz, die Kennung bleibt.
-  const substitute = engine({ extra: { 'mpm-webgpu-v1': slow } });
+  const substitute = engine({ extra: { 'mpm-webgpu-v2': slow } });
   await substitute.ziel(key, sim, 4);
   assert.equal(substitute.statistik.ersatz, 4);
-  assert(sim.every(a => a[4] === 'mpm-webgpu-v1'));
+  assert(sim.every(a => a[4] === 'mpm-webgpu-v2'));
 }
 
-console.log('Tafelspeicher: Speicherfehler mit Vorlagenwechsel, Neuladen, Schutz vor fremdem Stand, unlesbarer Speicher und fehlende Sperre bestanden. Tafelstand: frühere Stempeltafeln mit dem heutigen Griffel, Rückgängig über Zwischenstände, gespeicherte Stände beim Laden, gesperrtes IndexedDB, asynchrones Modell mit Rückfall.');
+// Einzelne Keile ändern: löschen und verschieben ergeben dieselbe Tafel wie ein Verlauf, der gleich so geschrieben wurde.
+{
+  const e = engine({ speicher: memoryStates() }), changed = [...live.slice(0, 30), ['weg', 12], ['verschoben', 20, 300, 222], ['verschoben', 20, 310, 200], live[31]];
+  const direct = live.slice(0, 30).map((a, i) => i === 20 ? [a[0], 310, 200, ...a.slice(3)] : a).filter((_, i) => i !== 12);
+  await e.ziel(key, live, 30);
+  const before = e.fields.slice();
+  for (const [cursor, plainActions] of [[34, [...direct, live[31]]], [33, direct], [30, live.slice(0, 30)]]) {
+    const f = engine();
+    await e.ziel(key, changed, cursor, { speichern: true });
+    await f.ziel(key, plainActions, plainActions.length);
+    assert.deepEqual(e.fields, f.fields, 'Geänderte Tafel bei Cursor ' + cursor);
+  }
+  assert.deepEqual(e.fields, before, 'Rückgängig stellt die Keile wieder her');
+  await e.idle();
+  e.statistik.abdruecke = 0;
+  await e.ziel(key, changed, 34);
+  assert.equal(e.statistik.abdruecke, 0, 'Wiederholen nutzt den gemerkten Stand');
+  // Nach „Tafel leeren“ zählen die Stellen neu. Änderungen an fehlenden Keilen bleiben ohne Wirkung.
+  const wirksam = run('wirksameKeile');
+  assert.deepEqual(plain(wirksam([live[0], live[1], ['weg', 0], ['weg', 0], ['verschoben', 0, 1, 1]])), [{ index: 1, aktion: live[1] }]);
+  const cleared = engine();
+  cleared.ziel(key, [live[0], null, live[1], live[2], ['weg', 0]], 5);
+  const only = engine();
+  only.ziel(key, [live[2]], 1);
+  assert.deepEqual(cleared.fields, only.fields);
+  assert(models.valid(['weg', 3]) && models.valid(['verschoben', 3, 5, 5]));
+  for (const bad of [['weg'], ['weg', -1], ['weg', 1, 2], ['verschoben', 1, 2], ['verschoben', 1, nx, 2]]) assert(!models.valid(bad), JSON.stringify(bad));
+}
+
+// Tafelgröße: Keile behalten ihren Abstand zur Mitte, hin und zurück. Was nicht passt, wird nicht abgeschnitten.
+{
+  const { TafelGroessen } = createRequire(import.meta.url)('./tafelkoerper.js'), wirksam = run('wirksameKeile');
+  const start = { actions: [live[0], ['verschoben', 0, 100, 100], null, live[1]], cursor: 4 };
+  const larger = TafelGroessen.umrechnen(start, 'klein', 'gross', wirksam);
+  assert.equal(larger.gekuerzt, false);
+  assert.deepEqual(larger.actions[3].slice(1, 3), [live[1][1] + 360, live[1][2] + 520]);
+  assert.deepEqual(larger.actions[1], ['verschoben', 0, 460, 620]);
+  assert.deepEqual(plain(TafelGroessen.umrechnen(larger, 'gross', 'klein', wirksam).actions), plain(start.actions));
+  const edge = ['a1', 5, 5, 11, 'hoehenfeld-v1'];
+  assert.equal(TafelGroessen.umrechnen({ actions: [edge], cursor: 1 }, 'gross', 'klein', wirksam), null, 'Keil am Rand passt nicht');
+  const old = TafelGroessen.umrechnen({ actions: [edge, null], cursor: 2 }, 'gross', 'klein', wirksam);
+  assert.deepEqual(plain(old), { actions: [], cursor: 0, gekuerzt: true }, 'Nicht mehr sichtbare Keile verhindern die kleine Tafel nicht');
+  // Ein Verlauf wird mit den Maßen seiner Größe geprüft.
+  const storage = profile({ [key]: JSON.stringify({ actions: [['a1', 1200, 1400]], cursor: 1, groesse: 'gross' }) });
+  const board = context.boardStorage(storage).open(key, (a, journal) => journal.groesse === 'gross' && a[1] < 1281);
+  board.claim();
+  assert.equal(board.state, 'saved');
+  assert(board.replace({ actions: [], cursor: 0 }));
+  assert.deepEqual(stored(storage), { actions: [], cursor: 0 });
+}
+
+console.log('Tafelspeicher: Speicherfehler mit Vorlagenwechsel, Neuladen, Schutz vor fremdem Stand, unlesbarer Speicher und fehlende Sperre bestanden. Tafelstand: frühere Stempeltafeln mit dem heutigen Griffel, Rückgängig über Zwischenstände, gespeicherte Stände beim Laden, gesperrtes IndexedDB, asynchrones Modell mit Rückfall, geänderte Keile, Tafelgrößen.');

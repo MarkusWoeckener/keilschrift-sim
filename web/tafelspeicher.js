@@ -11,7 +11,7 @@ function boardStorage(storage){
       const text=storage.getItem(key);
       if(text===null)return [text,{actions:[],cursor:0}];
       const data=JSON.parse(text);
-      if(!data||!Array.isArray(data.actions)||!data.actions.every(validAction)||!Number.isInteger(data.cursor)||data.cursor<0||data.cursor>data.actions.length)throw Error('Ungültiger Schreibverlauf');
+      if(!data||!Array.isArray(data.actions)||!data.actions.every(action=>validAction(action,data))||!Number.isInteger(data.cursor)||data.cursor<0||data.cursor>data.actions.length)throw Error('Ungültiger Schreibverlauf');
       return [text,data];
     }
     function write(){
@@ -63,6 +63,8 @@ function boardStorage(storage){
       retag(index,action,model){
         return journal.actions[index]===action&&change(()=>{action[4]=model;});
       },
+      // Ganzen Verlauf ersetzen: andere Tafelgröße oder Tafel aus einer Datei.
+      replace(next){return change(()=>{journal=next;});},
       describe(){
         const own=dirty?' Eigene Änderungen liegen nur in dieser Sitzung vor.':'';
         if(!editing)return 'Warte auf Schreibzugriff. Ist diese Tafel in einem anderen Tab geöffnet, schließe ihn, um hier weiterzuschreiben.'+own;

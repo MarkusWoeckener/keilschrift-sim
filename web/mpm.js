@@ -45,6 +45,7 @@ function mpmFabrik(){
     const press=Math.ceil(5/o.tempo/dt),hold=Math.ceil(1/dt),pull=Math.ceil(4/o.tempo/dt),rest=Math.ceil(3.5*o.ruhe/dt);
     return {h,dt,gx,gy,gz,origin,x:Float64Array.from(pos),n:pos.length/3,
       skin,skinStart:Float64Array.from(skin),sx,sy,bx0,by0,ncx,ncy,
+      griffel:g,
       tool:{cos:g.cos,sin:g.sin,rise:g.rise,side:g.side,start:top+h,depth:g.tiefe},
       press,hold,pull,rest,steps:press+hold+pull+rest,aktion,cx,cy,
       // Masse 1 und Volumen 1 je Teilchen wie in ton.cpp: die Dichte bleibt bei jedem Gitter gleich.
@@ -55,9 +56,17 @@ function mpmFabrik(){
     const t=sz.tool;
     return t.start-(t.start+t.depth)*ramp(n/sz.press)+(t.depth+1.5)*ramp((n-sz.press-sz.hold)/sz.pull);
   }
+  // Tiefste Stellung der Spitze bis zum Schritt n: beim Herausziehen bleibt der Abdruck.
+  const tiefsteSpitze=(sz,n)=>tipAt(sz,Math.min(n,sz.press));
   // Änderung der Oberfläche zurück auf die feine Tafel, am Kastenrand weich ausgeblendet (wie das frühere export_stempel.py).
-  function anwenden(feld,nx,ny,sz,skin=sz.skin){
-    const s=Griffel.schritt,half=sz.h/2,{cx,cy}=sz;
+  // Das Rechengitter (0,2 mm) ist gröber als die Kanten heutiger Keile (0,2–0,55 mm tief). Deshalb schneidet die genaue
+  // Griffelform auf dem feinen Feld nach: Unter dem Griffel (tiefste Stellung zTief) steht seine Unterseite samt
+  // Rückfederung. Neben der Kante verwischt das Gitter die Flanke und senkt den Ton zu stark ab (im Mittel 0,012 mm bei
+  // 0,2 mm Gitter, 0,003 mm bei 0,14 mm, bei 0,1 mm steht dort schon der Wulst). Senkungen zählen deshalb direkt an der
+  // Kante nicht und bis saum mm Abstand zunehmend. Der Wulst kommt aus der Simulation, höchstens bis an den Griffel.
+  const kante={rueck:.08,saum:.3};
+  function anwenden(feld,nx,ny,sz,skin=sz.skin,zTief=-sz.tool.depth){
+    const s=Griffel.schritt,half=sz.h/2,{cx,cy}=sz,g=sz.griffel;
     const breite=(sz.sx-1)*half,hoehe=(sz.sy-1)*half,rand=Math.min(.6,breite/4,hoehe/4);
     const i0=Math.max(0,Math.ceil(cx+sz.bx0/s)),i1=Math.min(nx-1,Math.floor(cx+(sz.bx0+breite)/s));
     const j0=Math.max(0,Math.ceil(cy+sz.by0/s)),j1=Math.min(ny-1,Math.floor(cy+(sz.by0+hoehe)/s));
@@ -67,12 +76,18 @@ function mpmFabrik(){
       const ii=Math.max(0,Math.min(sz.sx-2,Math.floor(fx))),jj=Math.max(0,Math.min(sz.sy-2,Math.floor(fy)));
       const u=fx-ii,w=fy-jj,k=jj*sz.sx+ii;
       const d=q=>skin[q]-sz.skinStart[q];
-      const delta=(1-w)*((1-u)*d(k)+u*d(k+1))+w*((1-u)*d(k+sz.sx)+u*d(k+sz.sx+1));
+      let delta=(1-w)*((1-u)*d(k)+u*d(k+1))+w*((1-u)*d(k+sz.sx)+u*d(k+sz.sx+1));
       const e=Math.min(lx,ly,breite-lx,hoehe-ly),t=Math.max(0,Math.min(1,e/rand));
-      feld[j*nx+i]+=delta*t*t*(3-2*t);
+      const c=j*nx+i,alt=feld[c],dx=(i-cx)*s,dy=(j-cy)*s,unter=g.unterseite(dx,dy,zTief),ueber=unter-alt;
+      if(ueber<0){feld[c]=unter-kante.rueck*ueber;continue;}
+      // Waagerechter Abstand zum Griffel aus der Neigung der nächsten Griffelfläche (steile Endfläche oder Seite).
+      const lang=dx*g.cos+dy*g.sin,quer=Math.abs(-dx*g.sin+dy*g.cos);
+      const neigung=-lang/g.rise>g.rise*lang+quer*g.side?1/g.rise:Math.hypot(g.rise,g.side);
+      if(delta<0)delta*=Math.min(1,ueber/neigung/kante.saum);
+      feld[c]=Math.min(alt+delta*t*t*(3-2*t),Math.max(alt,unter));
     }
   }
-  return {standard,vorbereiten,anwenden,tipAt};
+  return {standard,vorbereiten,anwenden,tipAt,tiefsteSpitze};
 }
 var Mpm=mpmFabrik();
 if(typeof module!=='undefined')module.exports=Mpm;

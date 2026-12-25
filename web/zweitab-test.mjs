@@ -48,7 +48,7 @@ export async function checkTwoTabs(call, evaluate, url) {
   const two = await saved(editor);
   assert.equal(two.cursor, 2);
   assert.equal(two.actions.length, 2);
-  assert.deepEqual(two.actions[0], oldBoard.actions[0]);
+  assert.deepEqual(two.actions[0], ['aL', 620, 720], 'Früherer Keil bleibt an seiner Stelle zur Tafelmitte');
   assert.equal(two.actions[1][0], 'a1', 'Frühere Größe aM zeigt auf die flachste Tiefe');
   await reader.read(`document.querySelector('[data-tool="s"]').click();byId('undo').click();byId('clear').click()`);
   assert.deepEqual(await saved(reader), two);

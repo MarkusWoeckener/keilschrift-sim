@@ -33,12 +33,12 @@
 <div id="changeTools" class="row" hidden><button id="nextWedge" type="button">Nächster Keil</button><button id="deleteWedge" type="button" class="danger" disabled>Keil löschen <kbd>Entf</kbd></button><span id="chosen" role="status"></span></div>
 <p class="toolHint">Noch einmal drücken: nächste Tiefe. Mausrad: Winkel.</p><p id="variant" role="status"></p>
 <div class="row settings"><label class="toggle"><input id="outline" type="checkbox" checked>Umrissvorschau</label><label class="toggle"><input id="natural" type="checkbox" checked>Natürlicher Ton</label>
-<label class="sizeChoice">Tafelgröße <select id="size"><option value="klein">Klein · 14 × 10 mm</option><option value="mittel">Mittel · 28 × 20 mm</option><option value="gross">Groß · 32 × 36 mm</option></select></label>
+<label class="sizeChoice">Tafelgröße <select id="size"><option value="quittung">Quittung · 36 × 38 mm</option><option value="liste">Liste · 40 × 64 mm</option><option value="schule">Schultafel · 46 × 78 mm</option><option value="brief">Brief · 52 × 92 mm</option></select></label>
 <div class="zoom"><span>Tafelzoom</span><button id="out" aria-label="Tafel verkleinern">−</button><output id="zoom">100 %</output><button id="in" aria-label="Tafel vergrößern">+</button></div></div>
 <div class="overlayControls"><div class="row compareRow"><label class="toggle"><input id="overlayOn" type="checkbox">Vorlage auf Tafel</label><button id="compare" type="button">Keile prüfen</button><button id="align" type="button">Automatisch ausrichten</button></div><p id="compareResult" role="status"></p>
 <fieldset id="overlaySettings" hidden><legend>Umzeichnung auf der Tafel</legend>
 <label>Deckkraft <input id="overlayOpacity" type="range" min="10" max="90" step="5"><output></output></label>
-<label>Größe <input id="overlaySize" type="range" min="10" max="250" step="1"><output></output></label>
+<label>Größe <input id="overlaySize" type="range" min="10" max="400" step="1"><output></output></label>
 <label>Waagerecht <input id="overlayX" type="range" min="-50" max="50" step="1"><output></output></label>
 <label>Senkrecht <input id="overlayY" type="range" min="-50" max="50" step="1"><output></output></label>
 <button id="overlayReset" type="button">Ausgangslage</button></fieldset></div>

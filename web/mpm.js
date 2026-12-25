@@ -91,11 +91,16 @@ function mpmFabrik(){
   // Rückfederung. Neben der Kante verwischt das Gitter die Flanke und senkt den Ton zu stark ab. Senkungen zählen deshalb direkt an der
   // Kante nicht und bis saum (mal Maßstab) Abstand zunehmend. Der Wulst kommt aus der Simulation, höchstens bis an den Griffel.
   const kante={rueck:.08,saum:.3};
+  // Feldzellen [i0,i1,j0,j1], die anwenden() ändern kann.
+  function rahmen(nx,ny,sz){
+    const s=Griffel.schritt,half=sz.h/2,{cx,cy}=sz;
+    return [Math.max(0,Math.ceil(cx+sz.bx0/s)),Math.min(nx-1,Math.floor(cx+(sz.bx0+(sz.sx-1)*half)/s)),
+      Math.max(0,Math.ceil(cy+sz.by0/s)),Math.min(ny-1,Math.floor(cy+(sz.by0+(sz.sy-1)*half)/s))];
+  }
   function anwenden(feld,nx,ny,sz,skin=sz.skin,zTief=-sz.tool.depth){
     const s=Griffel.schritt,half=sz.h/2,{cx,cy}=sz,g=sz.griffel;
     const breite=(sz.sx-1)*half,hoehe=(sz.sy-1)*half,rand=Math.min(.6*sz.massstab,breite/4,hoehe/4);
-    const i0=Math.max(0,Math.ceil(cx+sz.bx0/s)),i1=Math.min(nx-1,Math.floor(cx+(sz.bx0+breite)/s));
-    const j0=Math.max(0,Math.ceil(cy+sz.by0/s)),j1=Math.min(ny-1,Math.floor(cy+(sz.by0+hoehe)/s));
+    const [i0,i1,j0,j1]=rahmen(nx,ny,sz);
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
       const lx=(i-cx)*s-sz.bx0,ly=(j-cy)*s-sz.by0;
       const fx=lx/half,fy=ly/half;
@@ -113,7 +118,7 @@ function mpmFabrik(){
       feld[c]=Math.min(alt+delta*t*t*(3-2*t),Math.max(alt,unter));
     }
   }
-  return {standard,vorbereiten,anwenden,tipAt,tiefsteSpitze};
+  return {standard,vorbereiten,anwenden,rahmen,tipAt,tiefsteSpitze};
 }
 var Mpm=mpmFabrik();
 if(typeof module!=='undefined')module.exports=Mpm;

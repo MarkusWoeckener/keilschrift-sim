@@ -98,24 +98,31 @@ function tafelRechner({nx,ny,unit,modelle,ersatz,aufloesen,speicher=null,abstand
   async function asynchron(z,a,index,nach,fortschritt){
     const m=modelle[a[4]];
     beiFortschritt({...fortschritt,modell:a[4]});
-    let ok=false;
+    let ok=false,rahmen;
     try{
       if(await m.verfuegbar()){
         const t0=performance.now(),bilder=statistik.bilder;
-        const zeit=await m.eindruecken(feld,a,{beiBild:anwenden=>{
+        // Zwischenbilder: nur der Rahmen um den Keil ändert sich, der Rest bleibt der letzte Stand.
+        const zwischen=Int16Array.from(fields);
+        const zeit=await m.eindruecken(feld,a,{beiBild:(anwenden,[i0,i1,j0,j1]=[0,nx-1,0,ny-1])=>{
           // Einsinken nur zeigen, solange der Abdruck zum angezeigten Ziel gehört (auch nach weiteren Klicks).
           const t=ziel;if(t.tafel!==z.tafel||t.cursor<=index||t.actions[index]!==z.actions[index])return;
           statistik.bilder++;
-          const f=Float32Array.from(feld),zwischen=new Int16Array(n);anwenden(f);
-          for(let i=0;i<n;i++)zwischen[i]=Math.max(-32767,Math.min(32767,Math.round(f[i]/unit)));
+          const alt=[];for(let j=j0;j<=j1;j++)alt.push(feld.slice(j*nx+i0,j*nx+i1+1));
+          anwenden(feld);
+          for(let j=j0;j<=j1;j++){
+            for(let i=j*nx+i0,e=j*nx+i1;i<=e;i++)zwischen[i]=Math.max(-32767,Math.min(32767,Math.round(feld[i]/unit)));
+            feld.set(alt[j-j0],j*nx+i0);
+          }
           beiBild(zwischen);
         }});
         // Für pruefen.mjs --ton: Zeiten des letzten Abdrucks (gesamt, Teile, Zahl der Zwischenbilder).
+        rahmen=zeit?.rahmen;
         statistik.letzter={...zeit,gesamtMs:performance.now()-t0,bilder:statistik.bilder-bilder};
         ok=true;
       }
     }catch(e){statistik.fehler++;}
-    if(ok)runden();
+    if(ok)runden(rahmen);
     else{
       // Rückfall: Ein neuer Abdruck wird als Höhenfeld gekennzeichnet, dann gelten neue Kennungen.
       if(beiRueckfall(index,z.actions[index]))return;

@@ -3,16 +3,17 @@
 // Jede Tafel merkt sich den zuletzt gelesenen oder geschriebenen Stand im Speicher (base).
 // Liegen eigene Änderungen nur in der Sitzung vor, werden sie bei der nächsten Übernahme
 // gespeichert, solange kein anderer Tab den gespeicherten Stand inzwischen geändert hat.
-function boardStorage(storage){
+// neu() liefert den Verlauf einer unbenutzten Tafel, erneuern(journal) hebt Verläufe früherer Fassungen auf den heutigen Stand.
+function boardStorage(storage,{neu=()=>({actions:[],cursor:0}),erneuern=journal=>journal}={}){
   const boards=new Map();
   function open(key,validAction){
-    let journal={actions:[],cursor:0},base,dirty=false,failed=false,blocked=null,editing=false;
+    let journal=neu(),base,dirty=false,failed=false,blocked=null,editing=false;
     function read(){
       const text=storage.getItem(key);
-      if(text===null)return [text,{actions:[],cursor:0}];
+      if(text===null)return [text,neu()];
       const data=JSON.parse(text);
       if(!data||!Array.isArray(data.actions)||!data.actions.every(action=>validAction(action,data))||!Number.isInteger(data.cursor)||data.cursor<0||data.cursor>data.actions.length)throw Error('Ungültiger Schreibverlauf');
-      return [text,data];
+      return [text,erneuern(data)];
     }
     function write(){
       const text=JSON.stringify(journal);

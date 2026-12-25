@@ -3,18 +3,24 @@
 // Die Tonmodelle rechnen auf einem ebenen Feld in mm. Wölbung und Rauheit des natürlichen Tons kommen nur in der
 // Anzeige dazu. So bleiben Schreiben, Umrissvorschau und Tonrechnung auf jeder Tafel gleich.
 const TafelGroessen=(()=>{
-  // Maße in mm, Eckradius, Stärke. maschen: jede wievielte Feldzelle einen Netzpunkt bekommt.
+  // Maße in mm nach echten Tafeln (Belege in .scratch/ton-scans/README.md), Eckradius, Stärke. maschen: jede wievielte Feldzelle einen
+  // Netzpunkt bekommt.
   const alle={
-    klein:{name:'Klein',breite:14,hoehe:10,ecke:.72,staerke:.95,maschen:1},
-    mittel:{name:'Mittel',breite:28,hoehe:20,ecke:1.5,staerke:1.8,maschen:1},
-    gross:{name:'Groß',breite:32,hoehe:36,ecke:2.2,staerke:2.6,maschen:2}
+    quittung:{name:'Quittung',breite:36,hoehe:38,ecke:2.4,staerke:18,maschen:2},
+    liste:{name:'Liste',breite:40,hoehe:64,ecke:3,staerke:22,maschen:2},
+    schule:{name:'Schultafel',breite:46,hoehe:78,ecke:3.4,staerke:22,maschen:2},
+    brief:{name:'Brief',breite:52,hoehe:92,ecke:4,staerke:26,maschen:2}
   };
-  for(const g of Object.values(alle)){g.nx=Math.round(g.breite/.025)+1;g.ny=Math.round(g.hoehe/.025)+1;}
+  const standard='quittung';
+  // Größen früherer Fassungen, kleiner als echte Tafeln. Ihre Keile kommen in die Mitte der kleinsten Tafel (erneuern).
+  const frueher={klein:{breite:14,hoehe:10},mittel:{breite:28,hoehe:20},gross:{breite:32,hoehe:36}};
+  const masse={...alle,...frueher};
+  for(const g of Object.values(masse)){g.nx=Math.round(g.breite/.025)+1;g.ny=Math.round(g.hoehe/.025)+1;}
   // Verlauf auf eine andere Größe übertragen: Alle Keile behalten ihren Abstand zur Tafelmitte. Passt ein früherer,
   // nicht mehr sichtbarer Eintrag nicht auf die neue Tafel, bleibt nur die sichtbare Tafel (gekuerzt).
   // null, wenn sichtbare Keile nicht passen.
   function umrechnen(journal,von,nach,wirksam){
-    const dx=(alle[nach].nx-alle[von].nx)/2,dy=(alle[nach].ny-alle[von].ny)/2;
+    const dx=(alle[nach].nx-masse[von].nx)/2,dy=(alle[nach].ny-masse[von].ny)/2;
     const versetzt=a=>{
       if(a===null||a[0]==='weg')return a;
       const b=a.slice(),i=a[0]==='verschoben'?2:1;b[i]+=dx;b[i+1]+=dy;return b;
@@ -27,7 +33,15 @@ const TafelGroessen=(()=>{
     const sichtbar=wirksam(actions.slice(start,journal.cursor)).map(e=>e.aktion);
     return sichtbar.every(passt)?{actions:sichtbar,cursor:sichtbar.length,gekuerzt:true}:null;
   }
-  return {alle,umrechnen,von:id=>Object.hasOwn(alle,id??'klein')?id??'klein':null};
+  // Verlauf einer früheren Größe auf die kleinste Tafel übertragen. Dort passt jeder Keil, nichts geht verloren.
+  function erneuern(journal){
+    const id=journal.groesse??'klein';
+    if(!Object.hasOwn(frueher,id))return journal;
+    const {gekuerzt,...neu}=umrechnen(journal,id,standard,()=>[]);
+    return {...journal,...neu,groesse:standard};
+  }
+  // Größe eines Verlaufs, null bei unbekannter. Verläufe ohne Angabe stammen von der früheren kleinen Tafel.
+  return {alle,masse,standard,umrechnen,erneuern,von:id=>Object.hasOwn(masse,id??'klein')?id??'klein':null};
 })();
 
 function tafelKoerper(id,{einheit,natuerlich}){
@@ -62,7 +76,7 @@ function tafelKoerper(id,{einheit,natuerlich}){
     for(const [welle,hub] of [[4,.03],[1.3,.014],[.4,.006],[.12,.0022]])rauschen(welle,hub);
     for(let q=0;q<n;q++){
       const x=pos[3*q],y=pos[3*q+1],u=x/hw,v=y/hh,d=abstand(x,y),t=Math.max(0,1-d/saum);
-      form[q]=-kuppe*(u*u+v*v)/2-.42*staerke*(1-Math.sqrt(1-Math.min(1,t*t)*.96));
+      form[q]=-kuppe*(u*u+v*v)/2-.75*ecke*(1-Math.sqrt(1-Math.min(1,t*t)*.96));
     }
   }
   // Glattes Rauschen: Zufallswerte auf einem Gitter der Weite welle, dazwischen weich überblendet.
@@ -92,7 +106,7 @@ function tafelKoerper(id,{einheit,natuerlich}){
       for(let k=0;k<=ringe;k++){
         const t=k/ringe,o=3*(k*B+i);
         // Bauchig: erst etwas nach außen, unten nach innen.
-        const zug=natuerlich?(.35*Math.sin(Math.PI*Math.min(1,t*1.15))-1.1*t*t*t)*staerke*.35:0;
+        const zug=natuerlich?(.35*Math.sin(Math.PI*Math.min(1,t*1.15))-1.1*t*t*t)*Math.min(6,staerke)*.35:0;
         const l=Math.hypot(x,y)||1,f=natuerlich?1+zug/l:1-.025*t;
         seite[o]=x*f;seite[o+1]=y*f;seite[o+2]=z+(-staerke-z)*(natuerlich?Math.sin(Math.PI/2*t):t);
       }

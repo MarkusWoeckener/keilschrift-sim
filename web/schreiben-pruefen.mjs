@@ -3,7 +3,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 export async function checkWriting({url,proof,call,evaluate,ready}){
-  const loaded=()=>ready('typeof board!=="undefined" && !!board');
+  // Die Tafel öffnet sich mit einem Ausschnitt. Diese Prüfung rechnet von der ganzen Tafel aus.
+  const loaded=async()=>{await ready('typeof board!=="undefined" && !!board');await evaluate("while(!byId('out').disabled)byId('out').click();true");};
   const click=id=>evaluate('byId('+JSON.stringify(id)+').click()');
   const count=()=>evaluate("byId('count').value");
   const state=()=>evaluate("JSON.parse(localStorage.getItem('n5147-schreiben-v1'))");
@@ -29,12 +30,12 @@ export async function checkWriting({url,proof,call,evaluate,ready}){
     assert(await evaluate("!!document.querySelector('#preview path').getAttribute('d') && document.querySelector('#preview g').style.display!=='none'"));
     await draw(...p);
     const last=(await state()).actions.at(-1);assert.equal(last[0],tool+'2','Anfangstiefe „mittel“ der Stellung');
-    assert(Math.abs((last[1]-280)*.025-(x-198.5)/31.5)<.06);
-    assert(Math.abs((last[2]-200)*.025-(196.5-y)/31.5)<.06);
+    assert(Math.abs((last[1]-720)*.025-(x-198.5)/31.5)<.06);
+    assert(Math.abs((last[2]-760)*.025-(196.5-y)/31.5)<.06);
     const depth=await evaluate(`(()=>{
       let lowest=0;
       for(let y=-8;y<=8;y++)for(let x=-8;x<=8;x++)
-        lowest=Math.min(lowest,board.fields[(${last[2]}+y)*561+${last[1]}+x]);
+        lowest=Math.min(lowest,board.fields[(${last[2]}+y)*1441+${last[1]}+x]);
       return -lowest*1e-4;
     })()`);
     // Der Grund federt im Höhenfeld um 8 % der Eindrucktiefe zurück (Hoehenfeld.standard.rueck).

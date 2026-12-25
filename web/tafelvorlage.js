@@ -1,10 +1,12 @@
 'use strict';
 // Einstellungen der Umzeichnung, die halbtransparent über der Tontafel liegt (#26).
-// Je Vorlage gemerkt: ein/aus, Deckkraft, Größe und Verschiebung der Mitte in Prozent der Tafelmaße.
+// Je Vorlage gemerkt: ein/aus, Deckkraft, Größe und Verschiebung der Mitte in Prozent eines Blatts von 14 × 10 mm.
+// Das Blatt ist auf jeder Tafel gleich groß, so bleibt die Umzeichnung beim Wechsel der Tafelgröße über den Keilen.
 // Ist der lokale Speicher gesperrt, gelten die Einstellungen nur für die Sitzung.
 const overlayStorageKey='vorlage-auf-tafel-v1';
 const overlayDefaults=Object.freeze({on:false,opacity:45,size:100,x:0,y:0});
-const overlayLimits=Object.freeze({opacity:[10,90],size:[10,250],x:[-50,50],y:[-50,50]});
+const overlayLimits=Object.freeze({opacity:[10,90],size:[10,400],x:[-190,190],y:[-460,460]});
+const overlaySheet=Object.freeze({breite:14,hoehe:10});
 function overlaySettings(storage){
   let all={};
   try{

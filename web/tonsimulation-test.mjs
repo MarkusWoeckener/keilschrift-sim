@@ -32,8 +32,8 @@ export async function checkTone({call,evaluate,ready,events,url}){
   const mark=()=>evaluate('window.tonStart=performance.now();true');
   // Abweichung vom Höhenfeld-Abdruck derselben Aktion auf leerer Tafel, RMS über alle berührten Zellen in mm.
   const deviation=action=>evaluate(`(()=>{
-    const n=561*401,ref=new Float32Array(n);
-    Hoehenfeld.eindruecken(ref,561,401,Griffel.aufloesen(${JSON.stringify(action)}));
+    const n=1441*1521,ref=new Float32Array(n);
+    Hoehenfeld.eindruecken(ref,1441,1521,Griffel.aufloesen(${JSON.stringify(action)}));
     let q=0,c=0;for(let i=0;i<n;i++){const z=Math.round(ref[i]/1e-4);if(!z&&!board.fields[i])continue;q+=((z-board.fields[i])*1e-4)**2;c++;}
     return Math.sqrt(q/c);
   })()`);

@@ -17,7 +17,8 @@ function zoomControl(less,more,label,onChange){
     onChange(zoomLevels[index]/100,old/100);
   }
   byId(less).onclick=()=>set(index-1);byId(more).onclick=()=>set(index+1);set(0);
-  return {step:delta=>set(index+delta),reset:()=>set(0)};
+  // upTo: größte Stufe bis zu diesem Faktor.
+  return {step:delta=>set(index+delta),reset:()=>set(0),upTo:factor=>set(zoomLevels.filter(v=>v<=factor*100).length-1)};
 }
 function bindReferenceZoom(refView,image){
   zoomControl('refOut','refIn','refZoom',(zoom,old)=>{
@@ -130,7 +131,7 @@ function writingBoard(){
   const step=Griffel.schritt,unit=.0001;
   let size=null,nx,ny,hw,hh,edge,shape,engine,natural=false;
   const tones={};
-  const toneFor=id=>{const g=TafelGroessen.alle[id];return tones[id]??=abdruckModelle(g.nx,g.ny);};
+  const toneFor=id=>{const g=TafelGroessen.masse[id];return tones[id]??=abdruckModelle(g.nx,g.ny);};
   const sizeOf=journal=>TafelGroessen.von(journal.groesse);
   const validAction=(action,journal)=>!!sizeOf(journal)&&toneFor(sizeOf(journal)).valid(action);
   // Alle Vorlagen schreiben mit demselben Griffel (#43). Jede merkt sich ihre eigene Auswahl.
@@ -141,7 +142,8 @@ function writingBoard(){
   const beginnerStylus=stylusSelection(Griffel,{anfang:1});
   const current=()=>beginnerExercise?{stylus:beginnerStylus,storageKey:beginnerReference.storageKey}:atfExercise?{stylus:atfStylus,storageKey:atfReference.schluessel+'-schreiben-v1'}:animalExercise?animals:group;
   // Schon der Zugriff auf localStorage kann bei gesperrtem Speicher werfen. Erst im geschützten Lesen oder Schreiben zugreifen.
-  const boards=boardStorage({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
+  const boards=boardStorage({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)},
+    {neu:()=>({actions:[],cursor:0,groesse:TafelGroessen.standard}),erneuern:TafelGroessen.erneuern});
   let {stylus,storageKey}=current();
   const canvas=byId('clay'), stage=byId('stage'), status=byId('status');
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
@@ -190,19 +192,29 @@ function writingBoard(){
   const states=tafelstaende(()=>indexedDB);
   // Rechner einer Tafelgröße. Meldungen eines abgelösten Rechners zählen nicht mehr.
   function newEngine(id){
-    const tone=toneFor(id),{nx,ny}=TafelGroessen.alle[id],large=nx*ny>5e5;
+    const tone=toneFor(id),{nx,ny}=TafelGroessen.alle[id],large=nx*ny>5e6;
     const mine=callback=>(...args)=>engine===own?callback(...args):undefined;
     const own=tafelRechner({nx,ny,unit,modelle:{'hoehenfeld-v2':tone.heightfield,[tone.simulationsModell]:tone.simulation},
-      ersatz:tone.heightfield,aufloesen:tone.resolve,speicher:states,...(large?{merken:14,behalten:6}:{}),
+      ersatz:tone.heightfield,aufloesen:tone.resolve,speicher:states,...(large?{merken:8,behalten:4}:{merken:14,behalten:6}),
       beiAnzeige:mine(field=>{showField(field);showModel();}),
       beiBild:mine(showField),
       beiFortschritt:mine(info=>{progress=info;showModel();}),
       beiRueckfall:mine((index,action)=>fresh.has(action)&&tablet.retag(index,action,'hoehenfeld-v2'))});
     return own;
   }
+  // Ausgangsansicht zum Schreiben: Die Tafel hat echte Größe, ein Keil ist auf ihr klein. Deshalb zeigt sie zuerst
+  // einen Ausschnitt um die vorhandenen Keile, sonst um die Mitte. Er ist mindestens 12 mm hoch.
+  function startView(){
+    const list=wedges().map(({aktion})=>aktion),span=k=>{const v=list.map(a=>a[k]);return v.length?[Math.min(...v),Math.max(...v)]:[0,0];};
+    const [x0,x1]=span(1),[y0,y1]=span(2),width=(x1-x0)*step+5,height=(y1-y0)*step+5;
+    const w=canvas.clientWidth||4,h=canvas.clientHeight||3,whole=Math.max(2*hw+1.6,(2*hh+1.6)*w/h);
+    tabletZoom.upTo(whole/Math.max(12*w/h,width,height*w/h));
+    if(zoom>1&&list.length){panX=(x0+x1)/2*step-hw;panY=(y0+y1)/2*step-hh;}
+    cameraForSize();schedule();
+  }
   // Tafelkörper, Licht und Rechner auf Größe und Oberfläche der gewählten Tafel einstellen.
   function fitTablet(){
-    const id=sizeOf(tablet.journal)??'klein',wanted=byId('natural').checked;
+    const id=sizeOf(tablet.journal)??TafelGroessen.standard,wanted=byId('natural').checked;
     if(id===size&&wanted===natural)return;
     const resized=id!==size;
     shape?.dispose();
@@ -217,8 +229,8 @@ function writingBoard(){
       sun.shadow.map?.dispose();sun.shadow.map=null;
       const map=radius>12?4096:2048;sun.shadow.mapSize.set(map,map);
       texture.repeat.set(9*hw/7,6*hh/5);
-      viewDistance=50*Math.max(1,hw/7);
-      keyAim=null;selected=null;panX=0;panY=0;tabletZoom.reset();
+      viewDistance=50*Math.max(1,hw/7,hh/5);depthCamera.near=viewDistance/50;depthCamera.far=viewDistance*10;
+      keyAim=null;selected=null;
     }
     byId('size').value=size;
     shape.zeigen(engine.fields);pose();schedule();
@@ -279,7 +291,7 @@ function writingBoard(){
     if(!next){byId('size').value=from;status.textContent='Auf die kleinere Tafel passen nicht alle Keile. Lösche oder verschiebe zuerst die Keile am Rand.';return;}
     const {gekuerzt,...journal}=next;
     if(!tablet.replace({...tablet.journal,...journal,groesse:to})){byId('size').value=from;return;}
-    rebuild();
+    rebuild();startView();showOverlaySettings();
     if(gekuerzt)status.textContent='Tafelgröße geändert. Rückgängig reicht nur bis zu diesem Schritt.';
   };
   byId('natural').onchange=()=>{saveLayout();fitTablet();showModel();};
@@ -293,7 +305,7 @@ function writingBoard(){
   function cameraForSize(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
-    const worldWidth=Math.max(2*hw+.8,(2*hh+.8)*w/h)/zoom;
+    const worldWidth=Math.max(2*hw+1.6,(2*hh+1.6)*w/h)/zoom;
     camera.left=-worldWidth/2;camera.right=worldWidth/2;camera.top=worldWidth*h/w/2;camera.bottom=-camera.top;
     camera.position.set(panX,panY,24);camera.up.set(0,1,0);
     camera.lookAt(panX,panY,0);camera.updateProjectionMatrix();camera.updateMatrixWorld();
@@ -321,13 +333,17 @@ function writingBoard(){
     if(!tablet.editing||inspecting||changing||drag)return null;
     return lastPointer?hit(...lastPointer):keyAim;
   }
-  const tabletCentre=()=>[(nx-1)/2,(ny-1)/2];
+  const viewCentre=()=>[Math.round((panX+hw)/step),Math.round((panY+hh)/step)];
   // Pfeiltasten verschieben die Vorschau um 0,1 mm, mit Umschalt um 1 mm, und halten sie auf der Tafel.
   function moveAim(dx,dy){
-    let [gx,gy]=aim()??tabletCentre();
+    let [gx,gy]=aim()??viewCentre();
     gx=THREE.MathUtils.clamp(gx+dx,0,nx-1);gy=THREE.MathUtils.clamp(gy+dy,0,ny-1);
     const limit=Math.floor((edge(gy*step-hh)+hw)/step+1e-9),lowest=nx-1-limit;
-    keyAim=[THREE.MathUtils.clamp(gx,lowest,limit),gy];lastPointer=null;schedule();
+    keyAim=[THREE.MathUtils.clamp(gx,lowest,limit),gy];lastPointer=null;
+    // Der Ausschnitt folgt der Vorschau, wenn sie an seinen Rand kommt.
+    const x=keyAim[0]*step-hw,y=gy*step-hh,wide=camera.right*.8,high=camera.top*.8;
+    if(zoom>1){panX=THREE.MathUtils.clamp(panX,x-wide,x+wide);panY=THREE.MathUtils.clamp(panY,y-high,y+high);}
+    schedule();
   }
   // Keil ändern: Umriss des gewählten Keils an seiner Stelle oder dort, wohin er gerade geschoben wird.
   function chosen(){return changing&&selected!==null?wedges().find(e=>e.index===selected):null;}
@@ -522,7 +538,7 @@ function writingBoard(){
   canvas.onpointercancel=canvas.onlostpointercapture=()=>{if(drag?.change)shifted=null;drag=null;schedule();};
   canvas.onpointerleave=()=>{lastPointer=null;schedule();};
   // Per Tab auf die Tafel: Vorschau erscheint in der Mitte. Beim Klick mit der Maus folgt sie der Maus.
-  canvas.addEventListener('focus',()=>{if(!lastPointer&&!keyAim&&!changing&&canvas.matches(':focus-visible')){keyAim=tabletCentre();schedule();}});
+  canvas.addEventListener('focus',()=>{if(!lastPointer&&!keyAim&&!changing&&canvas.matches(':focus-visible')){keyAim=viewCentre();schedule();}});
   canvas.addEventListener('blur',()=>{keyAim=null;schedule();});
   window.addEventListener('keydown',e=>{
     const k=e.key.toLowerCase();
@@ -627,10 +643,10 @@ function writingBoard(){
     if(!tablet.editing)return giveUp('Diese Tafel ist in einem anderen Tab geöffnet. Schließe ihn und öffne die Datei noch einmal.');
     const target=tablet,n=wedges().length;
     if(n&&!await ask('Auf dieser Tafel '+(n===1?'steht schon 1 Keil':'stehen schon '+n+' Keile')+'. Die Tafel aus der Datei ersetzt sie. Sichere sie vorher, wenn du sie behalten willst.'))return giveUp('Nichts geändert.');
-    if(tablet!==target||!tablet.replace(file.journal))return giveUp('Die Tafel wurde inzwischen gewechselt. Öffne die Datei noch einmal.');
+    if(tablet!==target||!tablet.replace(TafelGroessen.erneuern(file.journal)))return giveUp('Die Tafel wurde inzwischen gewechselt. Öffne die Datei noch einmal.');
     fitTablet();
     if(file.stand)engine.aufnehmen(file.stand.kennung,file.stand.feld);
-    showBoard();
+    showBoard();startView();
     if(tablet.state==='saved')status.textContent='Tafel aus der Datei geöffnet.';
     return true;
   }
@@ -641,10 +657,14 @@ function writingBoard(){
   const overlay=byId('overlay'),overlayStore=overlaySettings({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
   const overlayInputs={opacity:byId('overlayOpacity'),size:byId('overlaySize'),x:byId('overlayX'),y:byId('overlayY')};
   let overlayAspect=333/227;
+  // Breite der Umzeichnung in mm bei 100 %.
+  const sheetWidth=()=>.9*Math.min(overlaySheet.breite,overlaySheet.hoehe*overlayAspect);
   function overlayState(){return beginnerExercise?{...overlayDefaults,on:true}:overlayStore.get(template.value);}
   function showOverlaySettings(){
     const state=overlayState();
     byId('overlayOn').checked=state.on;byId('overlaySettings').hidden=!state.on;
+    // Verschieben höchstens bis zum Rand der gewählten Tafel.
+    for(const [input,most] of [[overlayInputs.x,hw/overlaySheet.breite],[overlayInputs.y,hh/overlaySheet.hoehe]]){input.max=Math.round(100*most);input.min=-input.max;}
     for(const [name,input] of Object.entries(overlayInputs)){input.value=state[name];input.nextElementSibling.value=state[name]+' %';}
     schedule();
   }
@@ -673,12 +693,12 @@ function writingBoard(){
   // Umzeichnung selbst über die eigenen Keile legen: Größe und Lage, bei denen die meisten Keile zusammenpassen.
   function alignOverlay(){
     const template_=templateWedges();if(!template_)return false;
-    const [bx,by,bw,bh]=template_.box,full=Math.min(.9*2*hw,.9*2*hh*overlayAspect),mm=full/bw;
+    const [bx,by,bw,bh]=template_.box,full=sheetWidth(),mm=full/bw;
     // Vorlage bei 100 % in der Tafelmitte.
     const base=template_.keile.map(k=>({stellung:k.stellung,punkte:k.punkte.map(([px,py])=>[(px-bx-bw/2)*mm,(by+bh/2-py)*mm])}));
     const fit=keilAusrichtung(base,writtenWedges(),{faktor:overlayLimits.size.map(v=>v/100)});
     if(!fit)return false;
-    overlayStore.set(template.value,{on:true,size:Math.round(fit.faktor*1000)/10,x:Math.round(fit.x/(2*hw)*1000)/10,y:Math.round(fit.y/(2*hh)*1000)/10});
+    overlayStore.set(template.value,{on:true,size:Math.round(fit.faktor*1000)/10,x:Math.round(fit.x/overlaySheet.breite*1000)/10,y:Math.round(fit.y/overlaySheet.hoehe*1000)/10});
     showOverlaySettings();return true;
   }
   byId('align').onclick=()=>{
@@ -693,8 +713,8 @@ function writingBoard(){
       if(!alignOverlay()){byId('compareResult').textContent='Die Umzeichnung liegt jetzt auf der Tafel. Mit Größe und Lage über deine Keile legen, dann noch einmal Keile prüfen drücken.';return;}
     }
     const state=overlayState(),[bx,by,bw,bh]=wedges.box;
-    const width=Math.min(.9*2*hw,.9*2*hh*overlayAspect)*state.size/100,height=width/overlayAspect;
-    const cx=state.x/100*2*hw,cy=state.y/100*2*hh;
+    const width=sheetWidth()*state.size/100,height=width/overlayAspect;
+    const cx=state.x/100*overlaySheet.breite,cy=state.y/100*overlaySheet.hoehe;
     const toTablet=([px,py])=>[cx+((px-bx)/bw-.5)*width,cy-((py-by)/bh-.5)*height];
     const templateTriangles=wedges.keile.map(k=>({stellung:k.stellung,punkte:k.punkte.map(toTablet)}));
     const written=writtenWedges();
@@ -749,8 +769,8 @@ function writingBoard(){
     overlay.hidden=!state.on||inspecting;marks.style.display=overlay.hidden?'none':'';
     if(overlay.hidden)return;
     const scale=w/(camera.right-camera.left);
-    const width=Math.min(.9*2*hw,.9*2*hh*overlayAspect)*state.size/100,height=width/overlayAspect;
-    const x=state.x/100*2*hw,y=state.y/100*2*hh;
+    const width=sheetWidth()*state.size/100,height=width/overlayAspect;
+    const x=state.x/100*overlaySheet.breite,y=state.y/100*overlaySheet.hoehe;
     Object.assign(overlay.style,{opacity:state.opacity/100,width:width*scale+'px',height:height*scale+'px',
       left:(w/2+(x-panX)*scale-width*scale/2)+'px',top:(h/2-(y-panY)*scale-height*scale/2)+'px'});
     Object.assign(marks.style,{width:overlay.style.width,height:overlay.style.height,left:overlay.style.left,top:overlay.style.top});
@@ -799,9 +819,9 @@ function writingBoard(){
     ({stylus,storageKey}=current());
     tablet=boards.open(storageKey,validAction);
     stylus.restore(undefined,'a');drag=null;lastPointer=null;shifted=null;
-    fitTablet();mode(inspecting);fillOverlay();showOverlaySettings();claimBoard();
+    fitTablet();mode(inspecting);fillOverlay();showOverlaySettings();claimBoard();startView();
   }
-  fitTablet();mode(false);claimBoard();
+  fitTablet();mode(false);claimBoard();startView();
   // Grafikkarte im Hintergrund vorbereiten. Bis dahin zählen neue Abdrücke als Simulation, schlägt der Start fehl,
   // werden sie als Höhenfeld gerechnet und umgezeichnet.
   MpmGpu?.verfuegbar().then(()=>{showStylus();showModel();});

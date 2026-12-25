@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 // Tafelbedienung im Browser: Tastatur (#24), Mausrad (#27, ab #34 Griffelwinkel und Umschalt-Zoom),
 // Ansicht zurücksetzen (#28), Bildexport (#25), Umzeichnung auf der Tafel (#26), Anordnung von Tafel und Vorlage. Läuft mit node web/pruefen.mjs --bedienung.
 export async function checkControls({call,evaluate,ready,url}){
-  const loaded=()=>ready('typeof board!=="undefined" && !!board');
+  // Die Tafel öffnet sich mit einem Ausschnitt. Diese Prüfung rechnet von der ganzen Tafel aus.
+  const loaded=async()=>{await ready('typeof board!=="undefined" && !!board');await evaluate("while(!byId('out').disabled)byId('out').click();true");};
   await call('Page.navigate',{url});await loaded();
   await evaluate("localStorage.removeItem('vorlage-auf-tafel-v1');localStorage.removeItem('n5147-schreiben-v1');localStorage.removeItem('ansicht-v1')");
   await call('Page.reload');await loaded();
@@ -28,7 +29,7 @@ export async function checkControls({call,evaluate,ready,url}){
   const y0=await scroll();
   await space();
   assert.equal(await count(),1);
-  assert.deepEqual((await journal()).actions.at(-1).slice(1,3),[280,200],'Keil in der Mitte');
+  assert.deepEqual((await journal()).actions.at(-1).slice(1,3),[720,760],'Keil in der Mitte');
   // Gehaltene Leertaste: nur ein Keil.
   await keyDown(' ','Space',{vk:32});await keyDown(' ','Space',{vk:32,repeat:true});await keyDown(' ','Space',{vk:32,repeat:true});
   await call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
@@ -38,13 +39,13 @@ export async function checkControls({call,evaluate,ready,url}){
   // Pfeiltasten: kleine und große Schritte, Seite scrollt nicht.
   await arrow('Right');await arrow('Up');await arrow('Left',true);await arrow('Down',true);await arrow('Down',true);
   await space();
-  assert.deepEqual((await journal()).actions.at(-1).slice(1,3),[280+4-40,200+4-80]);
+  assert.deepEqual((await journal()).actions.at(-1).slice(1,3),[720+4-40,760+4-80]);
   assert.equal(await scroll(),y0,'Pfeiltasten und Leertaste scrollen die Seite nicht');
   // Am Rand bleibt die Vorschau auf der Tafel.
   for(let i=0;i<30;i++){await arrow('Left',true);await arrow('Down',true);}
   await space();
   const [,cx,cy]=(await journal()).actions.at(-1);
-  assert(cx>=0&&cy>=0&&cx<30&&cy<30,'Vorschau bleibt in der Ecke auf der Tafel: '+cx+','+cy);
+  assert(cx>=0&&cy>=0&&cx<150&&cy<30,'Vorschau bleibt in der Ecke auf der Tafel: '+cx+','+cy);
   assert.equal(await count(),3);
   // Bedienelemente behalten die Leertaste.
   await evaluate("byId('outline').focus()");await space();
@@ -195,7 +196,7 @@ export async function checkControls({call,evaluate,ready,url}){
   const first=await exported();
   assert(first.startsWith('data:image/png'));
   const size=await evaluate(`new Promise(done=>{const i=new Image();i.onload=()=>done([i.naturalWidth,i.naturalHeight]);i.src=${JSON.stringify(first)}})`);
-  assert.deepEqual(size,[3200,2335]);
+  assert.deepEqual(size,[3200,Math.round(3200*38.8/36.8)]);
   await click('inspect');await arrow('Left');await click('in');
   const camBefore=await evaluate('board.render(),board.ansicht()');
   assert.equal(await exported(),first,'Ansicht und Überlagerung beeinflussen den Export nicht');

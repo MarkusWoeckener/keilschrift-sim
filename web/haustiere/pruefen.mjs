@@ -5,7 +5,8 @@ import {pathToFileURL} from 'node:url';
 
 export async function checkSheep({call,evaluate,ready,proof,root,restartAtDoubleZoom}){
   const release=Boolean(restartAtDoubleZoom);
-  const readyBoard=()=>ready('typeof board!=="undefined" && !!board && animalExercise');
+  // Die Tafel öffnet sich mit einem Ausschnitt. Diese Prüfung rechnet von der ganzen Tafel aus.
+  const readyBoard=async()=>{await ready('typeof board!=="undefined" && !!board && animalExercise');await evaluate("while(!byId('out').disabled)byId('out').click();true");};
   const button=id=>evaluate('byId('+JSON.stringify(id)+').click()');
   const key=async k=>{
     for(const type of ['keyDown','keyUp'])await call('Input.dispatchKeyEvent',{type,key:k,code:'Key'+k.toUpperCase()});
@@ -19,7 +20,7 @@ export async function checkSheep({call,evaluate,ready,proof,root,restartAtDouble
     await move('mousePressed',x,y);
     await move('mouseReleased',x,y);
     const action=await evaluate("JSON.parse(localStorage.getItem('um-29-16-294-schreiben-v1')).actions.at(-1)");
-    assert(action && Math.abs((action[1]-280)*.025-wx)<.055 && Math.abs((action[2]-200)*.025-wy)<.055,
+    assert(action && Math.abs((action[1]-720)*.025-wx)<.055 && Math.abs((action[2]-760)*.025-wy)<.055,
       'Keil an angezeigter Stelle: '+JSON.stringify({action,wx,wy}));
     return action[0];
   };

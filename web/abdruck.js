@@ -32,10 +32,10 @@ function abdruckModelle(nx,ny){
   const simulation={async:true,
     verfuegbar:()=>typeof MpmGpu!=='undefined'&&MpmGpu?MpmGpu.verfuegbar():Promise.resolve(false),
     async eindruecken(field,action,{beiBild}={}){
-      const t0=performance.now(),scene=Mpm.vorbereiten(field,nx,ny,action),t1=performance.now();
-      const r=await MpmGpu.rechnen(scene,beiBild&&((step,steps,skin)=>beiBild(copy=>Mpm.anwenden(copy,nx,ny,scene,skin,Mpm.tiefsteSpitze(scene,step)))));
+      const t0=performance.now(),scene=Mpm.vorbereiten(field,nx,ny,action),frame=Mpm.rahmen(nx,ny,scene),t1=performance.now();
+      const r=await MpmGpu.rechnen(scene,beiBild&&((step,steps,skin)=>beiBild(copy=>Mpm.anwenden(copy,nx,ny,scene,skin,Mpm.tiefsteSpitze(scene,step)),frame)));
       const t2=performance.now();Mpm.anwenden(field,nx,ny,scene);
-      return {vorbereitenMs:t1-t0,rechnenMs:t2-t1,gpuMs:r.gpuMs,anwendenMs:performance.now()-t2};
+      return {rahmen:frame,vorbereitenMs:t1-t0,rechnenMs:t2-t1,gpuMs:r.gpuMs,anwendenMs:performance.now()-t2};
     }};
   return {models,simulationsModell:'mpm-webgpu-v3',valid,resolve,heightfield,simulation};
 }

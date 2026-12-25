@@ -17,6 +17,9 @@ const satzbaukasten=(()=>{
   const W=()=>SatzWoerter[tafel.sprache];
   const ALLEIN='Briefe und Bauinschriften stehen allein auf ihrer Tafel. Dafür bitte erst die anderen Sätze entfernen.';
   function setzeSatz(z){satz=tafel.saetze[aktiv]=z;}
+  // Text im Satzfeld, der schon auf der Tafel steht. Weicht das Feld davon ab, ist noch etwas zu übertragen.
+  let uebertragen='';
+  const offen=()=>byId('satz').value!==uebertragen;
 
   // ---- Auswahl ----
   function knopfReihe(ziel,eintraege,gewaehlt,klick){
@@ -58,7 +61,12 @@ const satzbaukasten=(()=>{
   }
   function zahlFeld(name,wert,max,aendern){
     const l=knoten('label',name+' '),z=document.createElement('input');z.type='number';z.min=1;z.max=max;z.value=wert;
-    z.onchange=()=>{const n=Math.floor(+z.value);aendern(n>=1&&n<=max?n:1);neu();};
+    z.onchange=()=>{
+      const n=+z.value;
+      if(Number.isInteger(n)&&n>=1&&n<=max){aendern(n);neu();return;}
+      z.setAttribute('aria-invalid','true');
+      byId('fehler').textContent=name+(z.value?' „'+z.value+'“ geht hier nicht.':': Hier fehlt eine Zahl.')+' Möglich ist eine ganze Zahl von 1 bis '+max+'. Bis dahin gilt weiter '+wert+'.';
+    };
     l.append(z);return l;
   }
   function postenFeld(p,i,s){
@@ -80,9 +88,9 @@ const satzbaukasten=(()=>{
     byId('saetze').replaceChildren(...alle.length<2?[]:alle.map((z,i)=>{
       const li=knoten('li'),b=knoten('button',Satzbau.deutsch(z),'satzWahl'),weg=knoten('button','Entfernen');
       b.type=weg.type='button';b.setAttribute('aria-pressed',i===aktiv);
-      b.onclick=()=>{aktiv=i;satz=alle[i];neu();byId('saetze').children[i].firstChild.focus();};
+      b.onclick=()=>{if(!uebernehmen())return;aktiv=i;satz=alle[i];neu();byId('saetze').children[i].firstChild.focus();};
       weg.setAttribute('aria-label','Satz '+(i+1)+' entfernen');
-      weg.onclick=()=>{alle.splice(i,1);if(aktiv>i||aktiv>=alle.length)aktiv--;satz=alle[aktiv];neu();byId('weitererSatz').focus();meldung('Satz entfernt.');};
+      weg.onclick=()=>{if(i!==aktiv&&!uebernehmen())return;alle.splice(i,1);if(aktiv>i||aktiv>=alle.length)aktiv--;satz=alle[aktiv];neu();byId('weitererSatz').focus();meldung('Satz entfernt.');};
       li.append(b,weg);return li;
     }));
     const urkunde=Satzbau.urkunde(tafel);
@@ -106,13 +114,14 @@ const satzbaukasten=(()=>{
     }
     s.value=String(tafel[id]);
   }
-  byId('tag').onchange=()=>{tafel.tag=+byId('tag').value;neu();};
-  for(const id of ['monat','jahr'])byId(id).onchange=()=>{tafel[id]=byId(id).value;neu();};
+  byId('tag').onchange=()=>{tafel.tag=+byId('tag').value;neu({satzfeld:!offen()});};
+  for(const id of ['monat','jahr'])byId(id).onchange=()=>{tafel[id]=byId(id).value;neu({satzfeld:!offen()});};
   byId('summe').onchange=()=>{
     tafel.summe=byId('summe').checked;
-    neu();if(tafel.summe&&!tafel.saetze.some(z=>z.posten))meldung('Hier gibt es keine Posten zum Zusammenzählen.');
+    neu({satzfeld:!offen()});if(tafel.summe&&!tafel.saetze.some(z=>z.posten))meldung('Hier gibt es keine Posten zum Zusammenzählen.');
   };
   byId('weitererSatz').onclick=()=>{
+    if(!uebernehmen())return;
     tafel.saetze.push(Satzbau.deute(Satzbau.beispiel('liste',tafel.sprache),tafel.sprache));
     aktiv=tafel.saetze.length-1;satz=tafel.saetze[aktiv];neu();
     byId('satz').focus();byId('satz').select();meldung('Satz '+(aktiv+1)+' ist neu auf der Tafel und lässt sich jetzt oben ändern.');
@@ -163,7 +172,7 @@ const satzbaukasten=(()=>{
     knopfReihe(byId('sprachen'),Object.entries(SatzWoerter).map(([k,e])=>[k,e.name]),satz.sprache,spracheWaehlen);
     knopfReihe(byId('muster'),Satzbau.musterFuer(satz.sprache).filter(m=>tafel.saetze.length<2||Satzbau.MUSTER[m].urkunde).map(m=>[m,Satzbau.MUSTER[m].name]),satz.muster,m=>beispielLaden(satz.sprache,m));
     byId('fehler').textContent='';meldung(zuGross);
-    if(satzfeld)byId('satz').value=Satzbau.deutsch(satz);
+    if(satzfeld)byId('satz').value=uebertragen=Satzbau.deutsch(satz);
     byId('satzTitel').textContent=tafel.saetze.length>1?'Deutscher Satz '+(aktiv+1)+' von '+tafel.saetze.length:'Deutscher Satz';
     felderZeigen();tafelZeigen();ergebnisZeigen();
     schreiben(speicher,Object.assign({},tafel,{saetze:tafel.saetze.map(Satzbau.deutsch),aktiv,keilGroesse}));
@@ -185,30 +194,44 @@ const satzbaukasten=(()=>{
     tafel=Object.assign(tafel,{sprache,saetze,monat:'',jahr:''});satz=saetze[aktiv];neu();
     if(datum)meldung('Monat und Jahr bitte neu wählen, die Kalender sind verschieden.');
   }
-  byId('eingabe').addEventListener('submit',ev=>{
-    ev.preventDefault();
+  // Getippten Satz auf die Tafel übertragen. Geht das nicht, steht der Grund da und der Text bleibt im Feld.
+  function uebertrage(){
     try{
       const z=Satzbau.deute(byId('satz').value,satz.sprache);
-      if(tafel.saetze.length>1&&!Satzbau.MUSTER[z.muster].urkunde){byId('fehler').textContent=ALLEIN;return;}
-      setzeSatz(z);neu({satzfeld:false});if(!byId('meldung').textContent)meldung('Übertragen.');
+      if(tafel.saetze.length>1&&!Satzbau.MUSTER[z.muster].urkunde){byId('fehler').textContent=ALLEIN;return false;}
+      setzeSatz(z);uebertragen=byId('satz').value;neu({satzfeld:false});return true;
     }
-    catch(e){if(!e.satz)throw e;byId('fehler').textContent=e.message;meldung('Unten steht noch der vorige Satz.');}
+    catch(e){if(!e.satz)throw e;byId('fehler').textContent=e.message;meldung('Unten steht noch der vorige Satz.');return false;}
+  }
+  // Vor jedem Schritt, der weitergeht: noch nicht Übertragenes nachholen, bei einer ungültigen Zahl oder einem Fehler anhalten.
+  function uebernehmen(){
+    const falsch=byId('felder').querySelector('[aria-invalid=true]');
+    if(falsch){falsch.focus();return false;}
+    if(!offen()||uebertrage())return true;
+    byId('satz').focus();return false;
+  }
+  byId('eingabe').addEventListener('submit',ev=>{
+    ev.preventDefault();
+    if(uebertrage()&&!byId('meldung').textContent)meldung('Übertragen.');
   });
 
   // ---- Weitergeben ----
   byId('ueben').onclick=()=>{
+    if(!uebernehmen())return;
     const alt=lesen(appSpeicher)||{};
     if(!schreiben(appSpeicher,{text:byId('atf').value,tafel:0,zeile:0,schrift:alt.schrift||'auto',groesse:alt.groesse||1})){meldung('Der Browser-Speicher ist gesperrt, die Übergabe ging nicht.');return;}
     if(appSeite){open(appSeite.replace('#','?uebergabe='+Date.now()+'#'),'keilschrift-app');meldung('Die Schreib-App zeigt den Text als ATF-Vorlage.');}
     else meldung('Übergeben. Jetzt die Datei der Schreib-App im selben Browser öffnen (oder neu laden) und als Vorlage „Eigene Vorlage · ATF-Datei“ wählen.');
   };
   byId('speichern').onclick=()=>{
+    if(!uebernehmen())return;
     const text=byId('atf').value,name=text.match(/^&(\S+)/)[1]+'.atf';
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
     a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     meldung('Als Download gespeichert: '+name+'. ATF-Editor und Schreib-App können die Datei öffnen.');
   };
   byId('kopieren').onclick=async()=>{
+    if(!uebernehmen())return;
     const t=byId('atf');
     try{await navigator.clipboard.writeText(t.value);}
     catch{byId('atfText').open=true;t.focus();t.select();if(!document.execCommand('copy')){meldung('Kopieren ging nicht. Der Text ist markiert, Strg+C kopiert ihn.');return;}}

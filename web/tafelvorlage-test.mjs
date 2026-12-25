@@ -34,6 +34,14 @@ assert.deepEqual(plain(reloaded.set('n5147', { opacity: 400, size: -3, y: -900, 
 // Zurücksetzen stellt die Ausgangslage her, lässt die Überlagerung aber eingeschaltet.
 assert.deepEqual(plain(reloaded.reset('n5147')), { ...plain(overlayDefaults), on: true });
 
+// Stand aus v1: Lage bleibt, die alte Ausgangsdeckkraft wird zur neuen, eine eigene Wahl bleibt. In v2 zählt auch 45.
+const v1 = storage({ 'vorlage-auf-tafel-v1': JSON.stringify({ n5147: { on: true, opacity: 45, x: 12 }, haustiere: { opacity: 30 } }) });
+const moved = overlaySettings(v1);
+assert.deepEqual(plain(moved.get('n5147')), { ...plain(overlayDefaults), on: true, x: 12 });
+assert.equal(moved.get('haustiere').opacity, 30);
+moved.set('n5147', { opacity: 45 });
+assert.equal(overlaySettings(v1).get('n5147').opacity, 45);
+
 // Kaputter Speicherinhalt und gesperrter Speicher: Einstellungen gelten für die Sitzung.
 const broken = storage({ [overlayStorageKey]: '{kaputt' });
 assert.deepEqual(plain(overlaySettings(broken).get('haustiere')), plain(overlayDefaults));

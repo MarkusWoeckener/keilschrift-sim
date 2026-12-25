@@ -82,6 +82,7 @@ export async function checkPhrases({call,evaluate,url,einzeldatei=false}){
   await tippen('Sag zu Lukalla: Er soll Ur-mes 2 Sila Bier geben');
   assert.match(await evaluate("byId('fehler').textContent"),/stehen allein auf ihrer Tafel/);
   assert.equal((await umschrift()).length,10);
+  await evaluate("byId('satz').value='Dada hat von Akalla 2 Schafe übernommen'");
   // Ersten Satz auswählen und den zweiten entfernen.
   await evaluate("document.querySelector('#saetze .satzWahl').click()");
   assert.equal(await evaluate("byId('satz').value"),'Lukalla hat von Akalla 5 Schafe übernommen.');
@@ -94,6 +95,30 @@ export async function checkPhrases({call,evaluate,url,einzeldatei=false}){
   assert.match(await evaluate("byId('fehler').textContent"),/stehen allein auf ihrer Tafel/);
   assert.deepEqual(await umschrift(),liste);
   await evaluate("document.querySelector('[aria-label=\"Satz 2 entfernen\"]').click()");
+  // Getippt, aber nicht übertragen: „Weiterer Satz“ und die Übergabe nehmen den Satz mit, bei einem Fehler bleibt alles stehen.
+  await evaluate("document.querySelector('#sprachen [data-wert=sux]').click()");
+  const saetze=()=>evaluate("[...document.querySelectorAll('#saetze .satzWahl')].map(b=>b.textContent)");
+  await tippen('5 Schafe');
+  await evaluate("byId('satz').value='4 Rinder';byId('weitererSatz').click()");
+  assert.deepEqual(await saetze(),['4 Rinder','5 Schafe, 2 Ziegen']);
+  await evaluate("byId('satz').value='4 Schaffe';byId('weitererSatz').click()");
+  assert.equal((await saetze()).length,2);
+  assert.equal(await evaluate("byId('satz').value"),'4 Schaffe');
+  assert.match(await evaluate("byId('fehler').textContent"),/Meinst du „Schafe“/);
+  await evaluate("byId('satz').value='3 Esel'");await setze('tag','12');
+  assert.equal(await evaluate("byId('satz').value"),'3 Esel','Das Datum lässt den getippten Satz stehen');
+  await evaluate("document.querySelector('#saetze .satzWahl').click()");
+  assert.deepEqual(await saetze(),['4 Rinder','3 Esel']);
+  await setze('tag','0');await evaluate("document.querySelector('[aria-label=\"Satz 2 entfernen\"]').click()");
+  // Ungültige Anzahl: Meldung statt stiller Änderung, die alte Zahl gilt weiter.
+  for(const falsch of ['0','','2.5']){
+    await waehle('Anzahl',falsch);
+    assert.match(await evaluate("byId('fehler').textContent"),/^Anzahl.*Möglich ist eine ganze Zahl von 1 bis 359999\. Bis dahin gilt weiter 4\.$/);
+    assert.equal((await umschrift())[0],'1. 4(diš) gu₄');
+  }
+  await evaluate("byId('weitererSatz').click()");assert.equal((await saetze()).length,0,'Erst die Zahl berichtigen');
+  await waehle('Anzahl','6');
+  assert.equal(await evaluate("byId('fehler').textContent"),'');assert.equal((await umschrift())[0],'1. 6(diš) gu₄');
   // Neue Muster mit eigenen Feldern.
   await evaluate("document.querySelector('#muster [data-wert=kauf]').click()");
   await waehle('Preis in Sekel Silber','75');

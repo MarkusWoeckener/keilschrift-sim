@@ -144,6 +144,11 @@ export async function checkPhrases({call,evaluate,url,einzeldatei=false}){
   await evaluate("document.getElementById('zurueck').click()");
   for(let i=0;i<50&&!await evaluate("typeof satzbaukasten!=='undefined'&&document.readyState==='complete'");i++)await new Promise(r=>setTimeout(r,100));
   await loaded();
+  // Nicht lesbarer Satz: Der Weg zur Startseite hält einmal an, der Satz bleibt stehen.
+  await evaluate("byId('satz').value='4 Schaffe';document.querySelector('.startLink').click()");
+  await new Promise(r=>setTimeout(r,300));
+  assert.equal(await evaluate("byId('satz').value"),'4 Schaffe');
+  assert.match(await evaluate("byId('fehler').textContent"),/verlässt die Seite ohne sie/);
   // Getippt, nicht übertragen und zur Startseite: Sie nennt den neuen Satz.
   await evaluate("document.querySelector('#sprachen [data-wert=sux]').click();document.querySelector('#muster [data-wert=liste]').click();byId('satz').value='9 Schafe';document.querySelector('.startLink').click()");
   for(let i=0;i<50&&!await evaluate("!!document.getElementById('wahlSatz')&&document.readyState==='complete'");i++)await new Promise(r=>setTimeout(r,100));

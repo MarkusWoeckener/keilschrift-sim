@@ -221,7 +221,15 @@ const satzbaukasten=(()=>{
     location.href='index.html?von=satzbaukasten#atf';
   };
   // Auch auf dem Weg zur Startseite geht ein getippter Satz nicht verloren.
-  document.querySelector('.startLink').addEventListener('click',()=>{uebernehmen();});
+  // Lässt er sich nicht übertragen, hält der erste Klick an. Der zweite mit demselben Stand verlässt die Seite ohne ihn.
+  let gewarnt=null;
+  document.querySelector('.startLink').addEventListener('click',ev=>{
+    if(uebernehmen())return;
+    const stand=[byId('satz').value,...[...byId('felder').querySelectorAll('input')].map(e=>e.value)].join('\n');
+    if(gewarnt===stand)return;
+    gewarnt=stand;ev.preventDefault();
+    byId('fehler').textContent=(byId('fehler').textContent+' Diese Eingabe ist noch nicht übertragen. Noch einmal „Startseite“ drücken verlässt die Seite ohne sie.').trim();
+  });
   byId('speichern').onclick=()=>{
     if(!uebernehmen())return;
     const text=byId('atf').value,name=text.match(/^&(\S+)/)[1]+'.atf';

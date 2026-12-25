@@ -148,6 +148,9 @@ try{
   }else if(process.argv.includes('--bedienung')){
     const {checkControls}=await import('./tafelbedienung-test.mjs');
     await checkControls({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href});
+  }else if(process.argv.includes('--tafel')){
+    const {checkTablet}=await import('./tafelaenderung-test.mjs');
+    await checkTablet({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href});
   }else if(process.argv.includes('--zwei-tabs')){
     const {checkTwoTabs}=await import('./zweitab-test.mjs');
     await checkTwoTabs(call,evaluate,pathToFileURL(path.join(root,'index.html')).href+'?uebung=haustiere');
@@ -181,7 +184,7 @@ try{
     await evaluate("byId('redo').click()");assert.equal(await evaluate("byId('count').value"),'4 Keile');
     console.log('Nach vollständigem Edge-Neustart drei Keile geladen und den vierten mit Wiederholen wiederhergestellt.');
   }else{
-    throw Error('Prüfung angeben: --release, --haustiere, --schreiben, --einzeldatei, --atf, --atf-editor, --satzbaukasten, --vorlagen, --bedienung, --speicherfehler, --erscheinungsbild, --zwei-tabs oder --ton');
+    throw Error('Prüfung angeben: --release, --haustiere, --schreiben, --einzeldatei, --atf, --atf-editor, --satzbaukasten, --vorlagen, --bedienung, --tafel, --speicherfehler, --erscheinungsbild, --zwei-tabs oder --ton');
   }
 }finally{
   await closeBrowser();

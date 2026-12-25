@@ -39,7 +39,8 @@ export async function checkTone({call,evaluate,ready,events,url}){
   })()`);
   await call('Page.enable');await call('Runtime.enable');await call('Log.enable');
   await call('Page.navigate',{url});await loaded();
-  await evaluate(`localStorage.removeItem('${storageKey}')`);
+  // Ohne natürlichen Ton: genaue Abdrücke, die sich mit dem Höhenfeld vergleichen lassen.
+  await evaluate(`localStorage.removeItem('${storageKey}');localStorage.setItem('ansicht-v1','{"natuerlich":false}')`);
   await call('Page.reload');await loaded();
   for(let i=0;i<200&&await evaluate("MpmGpu.zustand==='pruefen'");i++)await delay(100);
   assert.equal(await evaluate('MpmGpu.zustand'),'bereit','WebGPU bereit: '+await evaluate('MpmGpu.grund()'));
@@ -48,14 +49,14 @@ export async function checkTone({call,evaluate,ready,events,url}){
   const times={};
   // Keil (A, 11°, tief) und Winkelhaken (D, 43°, tief) auf leerer Tafel, mit Einsinken, gegen das Höhenfeld.
   await aimCentre();
-  for(const [tool,code,limit,deepest] of [['a','KeyA',.03,'a3'],['d','KeyD',.02,'d3']]){
+  for(const [tool,code,limit,deepest] of [['a','KeyA',.022,'a3'],['d','KeyD',.02,'d3']]){
     await click('clear');await evaluate("byId('clay').focus()");
     for(let i=0;i<6&&await evaluate('board.stylusKey()')!==deepest;i++)await key(tool,code);
     assert.equal(await evaluate('board.stylusKey()'),deepest);
     const frames=await evaluate('board.engine.statistik.bilder');
     await mark();await space();
     const action=(await journal()).actions.at(-1);
-    assert.deepEqual(action.slice(3),[tool==='d'?43:11,'mpm-webgpu-v1'],'Neuer Abdruck als Simulation');
+    assert.deepEqual(action.slice(3),[tool==='d'?43:11,'mpm-webgpu-v2'],'Neuer Abdruck als Simulation');
     assert(await evaluate('board.engine.rechnet'),'Abdruck rechnet asynchron');
     assert.match(await tone(),/rechnet/);
     times[tool+'Warten']=Math.round(await idle(tool));
@@ -70,7 +71,7 @@ export async function checkTone({call,evaluate,ready,events,url}){
     assert.match(await tone(),/^Ton: genaue Simulation auf der Grafikkarte$/);
   }
   // Schnelle Klicks: alle in Reihenfolge im Verlauf, alle gerechnet.
-  const computed=await evaluate("board.engine.statistik.modelle['mpm-webgpu-v1']");
+  const computed=await evaluate("board.engine.statistik.modelle['mpm-webgpu-v2']");
   // Neben der Mitte: ein Keil in der Mitte nach „Tafel leeren“ läge schon als Stand vor.
   await click('clear');await evaluate("byId('clay').focus()");await key('a','KeyA');
   await right();await space();await right();await space();await right();await space();
@@ -78,7 +79,7 @@ export async function checkTone({call,evaluate,ready,events,url}){
   assert.deepEqual(quick.map(a=>a[1]-quick[0][1]),[0,40,80],'Reihenfolge der schnellen Klicks');
   assert.equal(await evaluate("byId('count').value"),'3 Keile','Zähler sofort');
   await idle('schnelle Klicks');
-  assert.equal(await evaluate("board.engine.statistik.modelle['mpm-webgpu-v1']")-computed,3);
+  assert.equal(await evaluate("board.engine.statistik.modelle['mpm-webgpu-v2']")-computed,3);
   const three=await fingerprint();
   // Rückgängig während der Rechnung: danach entspricht die Tafel dem Verlauf.
   await right();await space();await click('undo');

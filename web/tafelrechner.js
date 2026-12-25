@@ -15,6 +15,21 @@
 // Gespeicherte Stände: Der Stand am Cursor und die Zwischenstände des Verlaufs gehen zusätzlich an speicher
 // (IndexedDB, siehe tafelstaende in tafelspeicher.js). Beim ersten Öffnen einer Tafel werden sie geladen;
 // passt eine Kennung, wird nicht gerechnet. Der Verlauf im localStorage bleibt die Wahrheit.
+//
+// Einzelne Keile ändern: ['weg', n] löscht den n-ten Eintrag seines Abschnitts, ['verschoben', n, cx, cy] setzt ihn an
+// eine andere Stelle. n zählt ab 0 ab dem Anfang des Abschnitts. Die Änderung ist selbst ein Eintrag im Verlauf, also
+// gilt Rückgängig auch für sie. wirksameKeile() macht aus einem Abschnitt die Liste der sichtbaren Keile in ihrer
+// Reihenfolge: [{aktion, index}], index = Stelle im Abschnitt.
+function wirksameKeile(abschnitt){
+  const nach=new Map();
+  abschnitt.forEach((a,i)=>{
+    if(a[0]==='weg')nach.delete(a[1]);
+    else if(a[0]==='verschoben'){const alt=nach.get(a[1]);if(alt)nach.set(a[1],[alt[0],a[2],a[3],...alt.slice(3)]);}
+    else nach.set(i,a);
+  });
+  return [...nach].map(([index,aktion])=>({index,aktion}));
+}
+const istAenderung=a=>a!==null&&(a[0]==='weg'||a[0]==='verschoben');
 function tafelRechner({nx,ny,unit,modelle,ersatz,aufloesen,speicher=null,abstand=10,merken=40,behalten=16,
   beiAnzeige=()=>{},beiBild=()=>{},beiFortschritt=()=>{},beiRueckfall=()=>false}){
   const n=nx*ny,fields=new Int16Array(n),feld=new Float32Array(n);
@@ -51,7 +66,10 @@ function tafelRechner({nx,ny,unit,modelle,ersatz,aufloesen,speicher=null,abstand
       e={fertig:!speicher};geladen.set(tafel,e);
       if(speicher)e.promise=Promise.resolve().then(()=>speicher.lesen(tafel)).catch(()=>[]).then(liste=>{
         const bekannt=new Set();
-        for(const {kennung:k,daten} of liste||[])if(daten?.length===n){bekannt.add(k);if(!cache.has(k))cache.set(k,Int16Array.from(daten));}
+        for(const {kennung:k,daten} of liste||[]){
+          // Stände einer früheren Tafelgröße passen nicht mehr und werden beim nächsten Speichern entfernt.
+          bekannt.add(k);if(daten?.length===n&&!cache.has(k))cache.set(k,Int16Array.from(daten));
+        }
         gespeichert.set(tafel,bekannt);e.fertig=true;
       });
     }
@@ -60,8 +78,7 @@ function tafelRechner({nx,ny,unit,modelle,ersatz,aufloesen,speicher=null,abstand
   // Rechnet synchron so weit wie möglich. Gibt null zurück, wenn das Ziel angezeigt wird,
   // sonst ein Promise für den nächsten asynchronen Abdruck.
   function voran(z){
-    const seg=abschnitt(z.actions,z.cursor),liste=[];
-    for(let i=seg;i<z.cursor;i++)liste.push(aufloesen(z.actions[i]));
+    const seg=abschnitt(z.actions,z.cursor),keile=wirksameKeile(z.actions.slice(seg,z.cursor)),liste=keile.map(e=>aufloesen(e.aktion));
     const h=kennungen(liste),ende=h[liste.length];
     if(aktuell!==ende||angezeigt!==ende){
       let k=liste.length;
@@ -70,7 +87,7 @@ function tafelRechner({nx,ny,unit,modelle,ersatz,aufloesen,speicher=null,abstand
       const von=k;
       for(let i=k;i<liste.length;i++){
         const a=liste[i],m=modelle[a[4]]??ersatz;
-        if(m.async)return asynchron(z,a,seg+i,h[i+1],{nummer:i-von+1,gesamt:liste.length-von});
+        if(m.async)return asynchron(z,a,seg+keile[i].index,h[i+1],{nummer:i-von+1,gesamt:liste.length-von});
         runden(m.eindruecken(feld,a)?.rahmen);aktuell=h[i+1];zaehlen(a[4]);
         if((i+1)%abstand===0||i+1===liste.length)merke(h[i+1]);
       }
@@ -120,11 +137,21 @@ function tafelRechner({nx,ny,unit,modelle,ersatz,aufloesen,speicher=null,abstand
   // Am Cursor, Zwischenstände und Nachbarn des Cursors (für Rückgängig und Wiederholen nach Neuladen).
   function auswahl(z){
     const liste=[],seg=[];let start=0;
-    const fertig=()=>kennungen(seg.map(aufloesen)).forEach((k,j)=>{if(j)liste.push({k,pos:start+j,punkt:j%abstand===0});});
+    const reihe=(keile,bis)=>kennungen(keile.map(aufloesen)).forEach((k,j,alle)=>{if(j)liste.push({k,pos:bis??start+j,punkt:j%abstand===0,mitte:bis!==undefined&&j<alle.length-1});});
+    // Ab der ersten Änderung an einem Keil ist jeder Stand eine eigene Liste. Davon zählen nur die nahe am Cursor.
+    const fertig=()=>{
+      const erste=seg.findIndex(istAenderung);
+      if(erste<0)return reihe(seg);
+      reihe(seg.slice(0,erste));
+      for(let n=Math.max(erste+1,z.cursor-start-behalten);n<=Math.min(seg.length,z.cursor-start+behalten);n++)
+        reihe(wirksameKeile(seg.slice(0,n)).map(e=>e.aktion),start+n);
+    };
     z.actions.forEach((a,i)=>{if(a===null){fertig();seg.length=0;start=i+1;}else seg.push(a);});
     fertig();
-    const rang=e=>e.pos===z.cursor?-1:e.punkt?0:1+Math.abs(e.pos-z.cursor);
-    return liste.filter(e=>cache.has(e.k)).sort((p,q)=>rang(p)-rang(q)).slice(0,behalten).map(e=>e.k);
+    // Bei geänderten Tafeln stehen in der Liste auch Zwischenstände der Neurechnung, nur jeder abstand-te zählt.
+    const rang=e=>e.mitte?(e.punkt?.5:1e6):e.pos===z.cursor?-1:e.punkt?0:1+Math.abs(e.pos-z.cursor);
+    const gesehen=new Set();
+    return liste.filter(e=>cache.has(e.k)&&rang(e)<1e6).sort((p,q)=>rang(p)-rang(q)).filter(e=>!gesehen.has(e.k)&&gesehen.add(e.k)).slice(0,behalten).map(e=>e.k);
   }
   function speichern(z){
     const wahl=auswahl(z);geschuetzt=new Set(wahl);
@@ -147,8 +174,11 @@ function tafelRechner({nx,ny,unit,modelle,ersatz,aufloesen,speicher=null,abstand
     get rechnet(){return aktiv;},
     async idle(){while(aktiv)await lauf;await speicherKette;},
     kennung,
+    // Für Tafeldateien: Kennung des angezeigten Stands und ein von außen gelieferter Stand (gilt nur, wenn die Kennung passt).
+    get stand(){return aktuell;},
+    aufnehmen(k,daten){if(typeof k==='string'&&daten?.length===n)cache.set(k,Int16Array.from(daten));},
     // Für Tests: Zwischenstände im Speicher vergessen, gespeicherte Stände neu laden.
     vergessen(){cache.clear();geladen.clear();gespeichert.clear();aktuell=null;angezeigt=null;}
   };
 }
-if(typeof module!=='undefined')module.exports=tafelRechner;
+if(typeof module!=='undefined'){module.exports=tafelRechner;module.exports.wirksameKeile=wirksameKeile;}

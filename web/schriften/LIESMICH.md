@@ -11,6 +11,10 @@ Diese Schriften zeigen ATF-Vorlagen als Keilschriftzeichen. Alle stehen unter de
 
 Copyright und Lizenzhinweis stehen zusätzlich in den Namenstabellen der Schriftdateien. Die App zeigt Herkunft und Lizenztext unter **Quellen und Lizenzen** in der ATF-Vorlage.
 
+## Abgeleitete Keildaten
+
+`web/atf/keildaten.js` nennt zu 466 Zeichen aus CuneiformNA und 982 Zeichen aus CuneiformOB Lage, Länge und Kopfbreite jedes Keils, für **Keile prüfen** bei ATF-Vorlagen. `node tools/keildaten.mjs` erzeugt die Datei aus den Umrissen der Schriften. Sie ist ein abgeleitetes Werk und steht wie die Schriften unter der SIL Open Font License 1.1. Bei 32 seltenen Zeichen aus CuneiformOB erklären die Keile weniger als 95 % der Zeichenfläche, dort weist die App darauf hin.
+
 ## Nicht enthalten
 
 Die Schriften **Santakku**, **Santakku M**, **Assurbanipal**, **Esagil** und **Ullikummi** von Sylvie Vanséveren sind frei für wissenschaftliche Nutzung, ihre Weitergabe in einer App ist aber nicht ausdrücklich erlaubt. Sie liegen deshalb nicht im Repository und nicht in der Einzeldatei. Die App nutzt sie, wenn sie auf dem Computer installiert sind oder über **Eigene Schrift laden** gewählt wurden. Selbst geladene Schriften bleiben nur im Browser dieses Computers.

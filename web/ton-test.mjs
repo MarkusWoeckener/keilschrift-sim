@@ -6,7 +6,7 @@ import vm from 'node:vm';
 // Fassungen, Tiefen-Presets je Stellung, Umrissvorschau gegen gesetzten Abdruck.
 export function loadTone() {
   const context = vm.createContext({ atob, console, performance });
-  for (const file of ['griffelform.js', 'hoehenfeld.js', 'tafelrechner.js', 'abdruck.js', 'tafelspeicher.js']) {
+  for (const file of ['griffelform.js', 'hoehenfeld.js', 'mpm.js', 'tafelrechner.js', 'abdruck.js', 'tafelspeicher.js']) {
     vm.runInContext(readFileSync(new URL(file, import.meta.url), 'utf8'), context, { filename: file });
   }
   return context;
@@ -55,7 +55,7 @@ for (const [old, [key, angle]] of Object.entries(Griffel.frueher)) {
 }
 assert.deepEqual([...tone.resolve(['aK', 1, 2])], ['a1', 1, 2, 6, 'hoehenfeld-v1']);
 assert.deepEqual([...tone.resolve(['s', 1, 2, 20, 'stempel-v1'])], ['s3', 1, 2, 20, 'hoehenfeld-v1']);
-assert.deepEqual([...tone.resolve(['d2', 1, 2, 30, 'mpm-webgpu-v1'])], ['d2', 1, 2, 30, 'mpm-webgpu-v1']);
+assert.deepEqual([...tone.resolve(['d2', 1, 2, 30, 'mpm-webgpu-v1'])], ['d2', 1, 2, 30, 'mpm-webgpu-v2']);
 assert.equal(tone.valid(['x1', 280, 200]), false, 'Unbekannte Kennung');
 assert.equal(tone.valid(['a1', 280, 200, 2]), false, 'Winkel unter dem Bereich');
 
@@ -106,6 +106,46 @@ for (const id of keys) {
         `${id} ${angle}°: Vorschau ${preview.map(v => v.toFixed(3))} gegen Abdruck ${imprint.map(v => v.toFixed(3))}`);
     compared++;
   }
+}
+
+// Natürlicher Ton: Die Handzahl verändert Drehung und Tiefe ein wenig, aber immer gleich.
+{
+  const plainWedge = ['a2', 280, 200, 11, 'hoehenfeld-v1'], base = Griffel.form(plainWedge), seen = new Set();
+  for (let n = 1; n < 1000; n++) {
+    const hand = Griffel.hand(n);
+    assert(Math.abs(hand.drehung) <= 2.5 && Math.abs(hand.tiefe - 1) <= .07);
+    seen.add(hand.drehung.toFixed(2));
+  }
+  assert(seen.size > 300, 'Handzahlen streuen: ' + seen.size);
+  assert(tone.valid([...plainWedge, 5]) && !tone.valid([...plainWedge, 0]) && !tone.valid([...plainWedge, 1.5]));
+  assert.deepEqual([...tone.resolve([...plainWedge, 5])], [...plainWedge, 5]);
+  assert.notDeepEqual(board([[...plainWedge, 5]]), board([plainWedge]));
+  assert.deepEqual(board([[...plainWedge, 5]]), board([[...plainWedge, 5]]));
+  assert.notEqual(Griffel.form([...plainWedge, 5]).tiefe, base.tiefe);
+}
+
+// Scharfe Kanten der Tonsimulation: Unter dem Griffel steht die genaue Griffelform, auch wenn das grobe Gitter sie
+// verwischt. Direkt neben der Kante senkt sich nichts, der Wulst bleibt.
+{
+  const Mpm = run('Mpm'), field = new Float32Array(nx * ny), a = ['a2', 280, 200, 11], scene = Mpm.vorbereiten(field, nx, ny, a);
+  for (let q = 0; q < scene.skin.length; q++) {
+    const x = scene.bx0 + (q % scene.sx) * scene.h / 2, y = scene.by0 + Math.floor(q / scene.sx) * scene.h / 2;
+    // Verwischter Abdruck: 0,15 mm breiter und flacher als der Griffel, dahinter ein Wulst.
+    const under = scene.griffel.unterseite(x, y, -scene.tool.depth);
+    scene.skin[q] = under < .15 ? .7 * (under - .15) : under < .6 ? .02 : 0;
+  }
+  Mpm.anwenden(field, nx, ny, scene);
+  let bulge = 0, cells = 0;
+  for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+    const under = scene.griffel.unterseite((x - 280) * step, (y - 200) * step, -scene.tool.depth), z = field[y * nx + x];
+    if (under < 0) { cells++; assert(Math.abs(z - .92 * under) < 1e-6, 'Griffelform in der Mulde'); }
+    else if (under < .01) assert(z > -.01, 'Keine Senkung direkt an der Kante');
+    bulge = Math.max(bulge, z);
+  }
+  assert(cells > 500 && bulge > .015);
+  // Beim Herausziehen bleibt der Abdruck in voller Tiefe.
+  assert.equal(Mpm.tiefsteSpitze(scene, scene.steps), Mpm.tiefsteSpitze(scene, scene.press));
+  assert(Math.abs(Mpm.tiefsteSpitze(scene, scene.steps) + scene.tool.depth) < 1e-9);
 }
 
 console.log('Tonmodell: Nachbarkeil ' + liveChange.toFixed(3) + ' mm, bitgleich wiederholbar, ' +

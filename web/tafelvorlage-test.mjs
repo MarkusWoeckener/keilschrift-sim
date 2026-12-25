@@ -29,7 +29,7 @@ assert.deepEqual(plain(reloaded.get('haustiere')), { ...plain(overlayDefaults), 
 
 // Werte bleiben in ihren Grenzen, Fremdes wird verworfen.
 assert.deepEqual(plain(reloaded.set('n5147', { opacity: 400, size: -3, y: -90, x: 'links', extra: 1 })),
-  { ...plain(overlayDefaults), on: true, opacity: 90, size: 30, y: -50, x: 12 });
+  { ...plain(overlayDefaults), on: true, opacity: 90, size: 10, y: -50, x: 12 });
 
 // Zurücksetzen stellt die Ausgangslage her, lässt die Überlagerung aber eingeschaltet.
 assert.deepEqual(plain(reloaded.reset('n5147')), { ...plain(overlayDefaults), on: true });

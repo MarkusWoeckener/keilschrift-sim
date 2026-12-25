@@ -58,7 +58,7 @@ function storedLayout(){
 }
 function saveLayout(){
   try{localStorage.setItem(layoutKey,JSON.stringify({vorlage:byId('showRef').checked,links:byId('refLeft').checked,
-    gross:byId('bigUi').getAttribute('aria-pressed')==='true'}));}catch{}
+    gross:byId('bigUi').getAttribute('aria-pressed')==='true',natuerlich:byId('natural').checked}));}catch{}
 }
 // Große Bedienung: alle Schriften und Bedienelemente der Oberfläche größer. Die Tafel bleibt, wie sie ist.
 function setBigUi(on){
@@ -80,6 +80,7 @@ window.addEventListener('keydown',e=>{
   setBigUi(layout.gross===true);
   if(typeof layout.vorlage==='boolean')byId('showRef').checked=layout.vorlage;
   if(typeof layout.links==='boolean')byId('refLeft').checked=layout.links;
+  if(typeof layout.natuerlich==='boolean')byId('natural').checked=layout.natuerlich;
 }
 byId('showRef').onchange=event=>{
   byId('reference').hidden=!byId('showRef').checked;
@@ -118,10 +119,13 @@ function showTemplate(){
 showTemplate();
 
 function writingBoard(){
-  // Feld der Tafel: Schritt 0,025 mm, Höhen als Int16 in 0,0001 mm.
-  const step=Griffel.schritt,nx=561,ny=401,hw=(nx-1)*step/2,hh=(ny-1)*step/2;
-  const unit=.0001;
-  const tone=abdruckModelle(nx,ny);
+  // Feld der Tafel: Schritt 0,025 mm, Höhen als Int16 in 0,0001 mm. Die Größe wählt jede Tafel selbst (journal.groesse).
+  const step=Griffel.schritt,unit=.0001;
+  let size=null,nx,ny,hw,hh,edge,shape,engine,natural=false;
+  const tones={};
+  const toneFor=id=>{const g=TafelGroessen.alle[id];return tones[id]??=abdruckModelle(g.nx,g.ny);};
+  const sizeOf=journal=>TafelGroessen.von(journal.groesse);
+  const validAction=(action,journal)=>!!sizeOf(journal)&&toneFor(sizeOf(journal)).valid(action);
   // Alle Vorlagen schreiben mit demselben Griffel (#43). Jede merkt sich ihre eigene Auswahl.
   const group={stylus:stylusSelection(Griffel),storageKey:'n5147-schreiben-v1'};
   const animals={stylus:stylusSelection(Griffel),storageKey:'um-29-16-294-schreiben-v1'};
@@ -139,12 +143,11 @@ function writingBoard(){
   const scene=new THREE.Scene(), camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);
   // Im Streiflicht zeigt eine Kamera mit echter Perspektive die gekippte Tafel. Die Parallelprojektion lässt
   // die entferntere Kante länger wirken. Abstand etwa wie ein Betrachter, der die Tafel in der Hand hält.
-  const viewDistance=50,depthCamera=new THREE.PerspectiveCamera(20,1,1,200);
+  let viewDistance=50;const depthCamera=new THREE.PerspectiveCamera(20,1,1,500);
   const view=()=>inspecting?depthCamera:camera;
   scene.background=new THREE.Color(0x494137);
   const sun=new THREE.DirectionalLight(0xffecd1,3.1);
-  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-  Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:.1,far:55});
+  sun.castShadow=true;
   sun.shadow.normalBias=.015;sun.shadow.bias=-.00006;
   scene.add(sun,sun.target,new THREE.HemisphereLight(0xffeed7,0xa88d74,1.1));
   const pixels=new Uint8Array(128*128*4);let seed=47;
@@ -157,29 +160,7 @@ function writingBoard(){
   texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(9,6);
   texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.needsUpdate=true;
   const mat=new THREE.MeshStandardMaterial({map:texture,roughness:.91,side:THREE.DoubleSide});
-  const geometry=new THREE.PlaneGeometry(2*hw,2*hh,nx-1,ny-1),pos=geometry.attributes.position;
-  function edge(y){
-    const radius=.72,dy=Math.max(0,Math.abs(y)-hh+radius);
-    return hw-radius+Math.sqrt(Math.max(0,radius*radius-dy*dy));
-  }
-  // Clamp each row to the rounded rim. Field coordinates stay in millimetres.
-  const fieldAt=new Uint32Array(pos.count), border=[];
-  for(let row=0;row<ny;row++)for(let col=0;col<nx;col++){
-    const i=row*nx+col,y=pos.getY(i),ex=edge(y),x=THREE.MathUtils.clamp(pos.getX(i),-ex,ex);
-    pos.setX(i,x);fieldAt[i]=(ny-1-row)*nx+Math.round((x+hw)/step);
-  }
-  for(let col=0;col<nx;col++)border.push(col);
-  for(let row=1;row<ny;row++)border.push(row*nx+nx-1);
-  for(let col=nx-2;col>=0;col--)border.push((ny-1)*nx+col);
-  for(let row=ny-2;row>0;row--)border.push(row*nx);
-  const sides=new THREE.BufferGeometry(), sidePos=[],indices=[];
-  for(let i=0;i<border.length;i++){
-    const j=border[i],x=pos.getX(j),y=pos.getY(j),a=i*2,b=(a+2)%(2*border.length);
-    sidePos.push(x,y,0,x*.975,y*.975,-.95);indices.push(a,b,a+1,b,b+1,a+1);
-    if(i>0&&i<border.length-1)indices.push(1,a+1,b+1);
-  }
-  sides.setAttribute('position',new THREE.Float32BufferAttribute(sidePos,3));sides.setIndex(indices);
-  const surface=new THREE.Mesh(geometry,mat),side=new THREE.Mesh(sides,new THREE.MeshStandardMaterial({color:0xb18462,roughness:.94,side:THREE.DoubleSide}));
+  const surface=new THREE.Mesh(new THREE.BufferGeometry(),mat),side=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({color:0xb18462,roughness:.94,side:THREE.DoubleSide}));
   // Im Streiflicht dreht sich die Tafel selbst, Kamera und Licht bleiben fest. So ändern sich Licht und Schatten beim Drehen.
   const body=new THREE.Group();scene.add(body);
   for(const obj of [surface,side]){obj.receiveShadow=true;obj.castShadow=true;body.add(obj);}
@@ -194,23 +175,51 @@ function writingBoard(){
   reed.visible=false;scene.add(reed);
 
   // Abdruckmodelle (#34), siehe web/abdruck.js.
-  const validAction=tone.valid,{resolve,heightfield,simulation}=tone;
   const gpuReady=()=>MpmGpu&&MpmGpu.zustand!=='fehlt';
   // Neue Abdrücke dieser Sitzung. Nur sie werden bei einem Rückfall auf das Höhenfeld umgezeichnet.
   const fresh=new WeakSet();
-  let progress=null;
-  const engine=tafelRechner({nx,ny,unit,modelle:{'hoehenfeld-v1':heightfield,'mpm-webgpu-v1':simulation},
-    ersatz:heightfield,aufloesen:resolve,speicher:tafelstaende(()=>indexedDB),
-    beiAnzeige:field=>{showField(field);showModel();},
-    beiBild:showField,
-    beiFortschritt:info=>{progress=info;showModel();},
-    beiRueckfall:(index,action)=>fresh.has(action)&&tablet.retag(index,action,'hoehenfeld-v1')});
-  const fields=engine.fields;
+  let progress=null,lightScale=1,inspecting=false,changing=false,selected=null,shifted=null,shiftTimer=0,keyAim=null,zoom=1,panX=0,panY=0;
+  const states=tafelstaende(()=>indexedDB);
+  // Rechner einer Tafelgröße. Meldungen eines abgelösten Rechners zählen nicht mehr.
+  function newEngine(id){
+    const tone=toneFor(id),{nx,ny}=TafelGroessen.alle[id],large=nx*ny>5e5;
+    const mine=callback=>(...args)=>engine===own?callback(...args):undefined;
+    const own=tafelRechner({nx,ny,unit,modelle:{'hoehenfeld-v1':tone.heightfield,[tone.simulationsModell]:tone.simulation},
+      ersatz:tone.heightfield,aufloesen:tone.resolve,speicher:states,...(large?{merken:14,behalten:6}:{}),
+      beiAnzeige:mine(field=>{showField(field);showModel();}),
+      beiBild:mine(showField),
+      beiFortschritt:mine(info=>{progress=info;showModel();}),
+      beiRueckfall:mine((index,action)=>fresh.has(action)&&tablet.retag(index,action,'hoehenfeld-v1'))});
+    return own;
+  }
+  // Tafelkörper, Licht und Rechner auf Größe und Oberfläche der gewählten Tafel einstellen.
+  function fitTablet(){
+    const id=sizeOf(tablet.journal)??'klein',wanted=byId('natural').checked;
+    if(id===size&&wanted===natural)return;
+    const resized=id!==size;
+    shape?.dispose();
+    shape=tafelKoerper(id,{einheit:unit,natuerlich:wanted});natural=wanted;
+    surface.geometry=shape.geometry;side.geometry=shape.sides;
+    ({nx,ny,hw,hh,edge}=shape);
+    if(resized){
+      size=id;engine=newEngine(id);progress=null;
+      const radius=Math.hypot(hw,hh)+1.4,camera=sun.shadow.camera;
+      lightScale=radius/10;
+      Object.assign(camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:.1,far:55*lightScale});camera.updateProjectionMatrix();
+      sun.shadow.map?.dispose();sun.shadow.map=null;
+      const map=radius>12?4096:2048;sun.shadow.mapSize.set(map,map);
+      texture.repeat.set(9*hw/7,6*hh/5);
+      viewDistance=50*Math.max(1,hw/7);
+      keyAim=null;selected=null;panX=0;panY=0;tabletZoom.reset();
+    }
+    byId('size').value=size;
+    shape.zeigen(engine.fields);pose();schedule();
+  }
   // Verlauf, Schreibrecht und Speicherzustand der gewählten Tafel.
   let tablet=boards.open(storageKey,validAction);
   function segmentStart(journal){return journal.cursor?journal.actions.lastIndexOf(null,journal.cursor-1)+1:0;}
   // Modell des nächsten Abdrucks: mit der Grafikkarte die Simulation, sonst das Höhenfeld.
-  function nextModel(){return gpuReady()?'mpm-webgpu-v1':'hoehenfeld-v1';}
+  function nextModel(){return gpuReady()?toneFor(size).simulationsModell:'hoehenfeld-v1';}
   function showModel(){
     const model=nextModel();
     // Klare Sprache in der Zeile, der technische Grund steht im Tooltip.
@@ -223,19 +232,19 @@ function writingBoard(){
     byId('ton').textContent=text;
   }
   function showField(field){
-    for(let i=0;i<pos.count;i++)pos.setZ(i,field[fieldAt[i]]*unit);
-    const sp=sides.attributes.position;
-    border.forEach((v,i)=>sp.setZ(2*i,pos.getZ(v)));
-    sp.needsUpdate=true;pos.needsUpdate=true;
-    sides.computeVertexNormals();geometry.computeVertexNormals();geometry.computeBoundingSphere();
+    if(!shape.zeigen(field))return;
     renderer.shadowMap.needsUpdate=true;schedule();
   }
+  // Sichtbare Keile des aktuellen Abschnitts: [{aktion, index}], index zählt ab dem Anfang des Abschnitts.
+  function wedges(){const j=tablet.journal;return wirksameKeile(j.actions.slice(segmentStart(j),j.cursor));}
   function rebuild(){
-    const journal=tablet.journal,canEdit=tablet.editing,start=segmentStart(journal);
-    const count=Math.max(0,journal.cursor-start);
+    const journal=tablet.journal,canEdit=tablet.editing;
+    fitTablet();
+    const visible=wedges(),count=visible.length;
+    if(!visible.some(e=>e.index===selected))selected=null;
     byId('count').value=count+(count===1?' Keil':' Keile');
     byId('write').textContent=canEdit?'Schreiben':'Nur lesen';
-    byId('clear').disabled=!canEdit||count===0;byId('undo').disabled=!canEdit||!journal.cursor;byId('redo').disabled=!canEdit||journal.cursor===journal.actions.length;
+    byId('clear').disabled=!canEdit||count===0;byId('size').disabled=!canEdit;byId('openTablet').disabled=!canEdit;byId('change').disabled=!canEdit;byId('undo').disabled=!canEdit||!journal.cursor;byId('redo').disabled=!canEdit||journal.cursor===journal.actions.length;
     status.textContent=tablet.describe();
     clearComparison();
     showStylus();
@@ -244,18 +253,30 @@ function writingBoard(){
   const redraw=changed=>{if(changed)rebuild();};
   function place(p){
     const action=[stylus.key,...p,stylus.angle,nextModel()];
+    // Natürlicher Ton: jeder Keil fällt ein wenig anders aus. Die Handzahl steht im Verlauf.
+    if(natural)action.push(1+Math.floor(Math.random()*999));
     fresh.add(action);add(action);
   }
   const add=action=>redraw(tablet.add(action));
   byId('clear').onclick=()=>add(null);
-  byId('undo').onclick=()=>redraw(tablet.undo());
-  byId('redo').onclick=()=>redraw(tablet.redo());
+  byId('undo').onclick=()=>{commitShift();redraw(tablet.undo());showChosen();};
+  byId('redo').onclick=()=>{commitShift();redraw(tablet.redo());showChosen();};
 
-  let inspecting=false,zoom=1,panX=0,panY=0;
+  // Größe wählen: Die Keile behalten ihren Abstand zur Mitte und werden auf der neuen Tafel neu gerechnet.
+  byId('size').onchange=()=>{
+    const from=size,to=byId('size').value,next=TafelGroessen.umrechnen(tablet.journal,from,to,wirksameKeile);
+    if(!next){byId('size').value=from;status.textContent='Auf die kleinere Tafel passen nicht alle Keile. Lösche oder verschiebe zuerst die Keile am Rand.';return;}
+    const {gekuerzt,...journal}=next;
+    if(!tablet.replace({...tablet.journal,...journal,groesse:to})){byId('size').value=from;return;}
+    rebuild();
+    if(gekuerzt)status.textContent='Tafelgröße geändert. Rückgängig reicht nur bis zu diesem Schritt.';
+  };
+  byId('natural').onchange=()=>{saveLayout();fitTablet();showModel();};
+
   // Ausgangslage im Streiflicht: oberer Rand um 0,62 rad nach hinten gekippt.
   const startTurn=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-.62),turn=startTurn.clone();
   const startInverse=startTurn.clone().invert(),follow=new THREE.Quaternion(),unfollow=new THREE.Matrix4();
-  let hover=null,lastPointer=null,keyAim=null,drag=null,frame=0;
+  let hover=null,lastPointer=null,drag=null,frame=0;
   const marker=byId('preview').querySelector('g'),paths=marker.querySelectorAll('path');
   const plane=new THREE.Plane(new THREE.Vector3(0,0,1),0),ray=new THREE.Raycaster();
   function cameraForSize(){
@@ -286,7 +307,7 @@ function writingBoard(){
   }
   // Zielpunkt der Umrissvorschau: unter der Maus oder, ohne Maus über der Tafel, per Pfeiltasten gesetzt.
   function aim(){
-    if(!tablet.editing||inspecting||drag)return null;
+    if(!tablet.editing||inspecting||changing||drag)return null;
     return lastPointer?hit(...lastPointer):keyAim;
   }
   const tabletCentre=()=>[(nx-1)/2,(ny-1)/2];
@@ -297,6 +318,8 @@ function writingBoard(){
     const limit=Math.floor((edge(gy*step-hh)+hw)/step+1e-9),lowest=nx-1-limit;
     keyAim=[THREE.MathUtils.clamp(gx,lowest,limit),gy];lastPointer=null;schedule();
   }
+  // Keil ändern: Umriss des gewählten Keils an seiner Stelle oder dort, wohin er gerade geschoben wird.
+  function chosen(){return changing&&selected!==null?wedges().find(e=>e.index===selected):null;}
   function render(){
     frame=0;const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
     const ratio=renderer.getPixelRatio();
@@ -311,6 +334,13 @@ function writingBoard(){
       reed.rotation.set(0,-THREE.MathUtils.degToRad(stylus.angle),THREE.MathUtils.degToRad(Griffel.posen[stylus.key].drehung),'ZYX');
       const scale=w/(camera.right-camera.left);
       marker.setAttribute('transform','translate('+(w/2+(x-panX)*scale)+' '+(h/2-(y-panY)*scale)+') scale('+scale+')');
+    }
+    const wedge=!inspecting&&chosen();
+    if(wedge){
+      const [key,gx,gy,angle]=Griffel.aufloesen(wedge.aktion),[sx,sy]=shifted??[gx,gy],scale=w/(camera.right-camera.left);
+      const outline=Griffel.pfad(key,angle);paths.forEach(path=>path.setAttribute('d',outline));
+      marker.style.display='';
+      marker.setAttribute('transform','translate('+(w/2+(sx*step-hw-panX)*scale)+' '+(h/2-(sy*step-hh-panY)*scale)+') scale('+scale+')');
     }
     placeOverlay(w,h);
     renderer.render(scene,view());
@@ -332,12 +362,15 @@ function writingBoard(){
     stylus.choose(value);showStylus();
     if(tablet.setVariants({[stylus.direction]:stylus.key}))status.textContent=tablet.describe();
   }
-  function mode(check){
-    inspecting=check;byId('write').setAttribute('aria-pressed',!check);byId('inspect').setAttribute('aria-pressed',check);
-    stage.classList.toggle('inspect',check);byId('outline').disabled=check;
-    for(const b of document.querySelectorAll('[data-tool]'))b.disabled=check;
+  function mode(check,change=false){
+    commitShift();
+    inspecting=check;changing=change;selected=null;
+    byId('write').setAttribute('aria-pressed',!check&&!change);byId('inspect').setAttribute('aria-pressed',check);byId('change').setAttribute('aria-pressed',change);
+    stage.classList.toggle('inspect',check);stage.classList.toggle('change',change);byId('outline').disabled=check||change;
+    for(const b of document.querySelectorAll('[data-tool]'))b.disabled=check||change;
+    byId('changeTools').hidden=!change;showChosen();showStylus();
     pose();
-    byId('hint').textContent=check?'Ziehen dreht die Tafel, das Mausrad zoomt, 0 setzt die Ansicht zurück. Alle Tastenkürzel: F1':'Klick oder Leertaste setzt einen Keil. Alle Tastenkürzel: F1';
+    byId('hint').textContent=change?'Keil anklicken oder mit der Leertaste durchgehen. Ziehen oder Pfeiltasten verschieben ihn, Entf löscht ihn. Alle Tastenkürzel: F1':check?'Ziehen dreht die Tafel, das Mausrad zoomt, 0 setzt die Ansicht zurück. Alle Tastenkürzel: F1':'Klick oder Leertaste setzt einen Keil. Alle Tastenkürzel: F1';
     byId('resetView').hidden=!check;
     lastPointer=null;keyAim=null;cameraForSize();schedule();
   }
@@ -351,10 +384,59 @@ function writingBoard(){
   // Lage der Tafel und Sonne für den aktuellen Modus. Schatten werden bei jeder Änderung neu berechnet.
   function pose(){
     body.quaternion.copy(inspecting?turn:body.quaternion.identity());
-    sun.position.copy(inspecting?inspectSunWorld:writeSun);
+    sun.position.copy(inspecting?inspectSunWorld:writeSun).multiplyScalar(lightScale);
     renderer.shadowMap.needsUpdate=true;
   }
-  byId('write').onclick=()=>mode(false);byId('inspect').onclick=()=>mode(true);
+  byId('write').onclick=()=>mode(false);byId('inspect').onclick=()=>mode(true);byId('change').onclick=()=>mode(false,true);
+  // Einzelne Keile ändern. Jede Änderung ist ein Eintrag im Verlauf und lässt sich zurücknehmen.
+  function showChosen(){
+    const list=changing?wedges():[],at=list.findIndex(e=>e.index===selected),wedge=list[at];
+    byId('deleteWedge').disabled=!wedge;
+    byId('chosen').textContent=wedge?'Keil '+(at+1)+' von '+list.length+' · '+Griffel.posen[Griffel.aufloesen(wedge.aktion)[0]].name.replace(/^./,c=>c.toUpperCase())+' · '+
+      Griffel.stellungen[Griffel.posen[Griffel.aufloesen(wedge.aktion)[0]].stellung].name:list.length?'Noch kein Keil gewählt.':'Auf der Tafel steht noch kein Keil.';
+    schedule();
+  }
+  function choose(index){commitShift();selected=index;showChosen();}
+  // Nächster Keil am Punkt: im Umriss oder höchstens 0,4 mm daneben. Bei mehreren gewinnt die nächste Mitte.
+  function wedgeAt(clientX,clientY){
+    const p=planePoint(clientX,clientY);if(!p)return null;
+    let best=null,distance=Infinity;
+    for(const {index,aktion} of wedges()){
+      const [key,gx,gy,angle]=Griffel.aufloesen(aktion),t=Griffel.umriss(key,angle).map(([x,y])=>[x+gx*step-hw,y+gy*step-hh]);
+      let outside=0;const turnSign=Math.sign((t[1][0]-t[0][0])*(t[2][1]-t[0][1])-(t[1][1]-t[0][1])*(t[2][0]-t[0][0]));
+      for(let i=0;i<3;i++){const [a,b]=[t[i],t[(i+1)%3]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        outside=Math.max(outside,-turnSign*((b[0]-a[0])*(p.y-a[1])-(b[1]-a[1])*(p.x-a[0]))/l);}
+      if(outside>.4)continue;
+      const d=10*outside+Math.hypot(p.x-(t[0][0]+t[1][0]+t[2][0])/3,p.y-(t[0][1]+t[1][1]+t[2][1])/3);
+      if(d<distance){distance=d;best=index;}
+    }
+    return best;
+  }
+  function onTablet(gx,gy){
+    gy=THREE.MathUtils.clamp(gy,0,ny-1);
+    const limit=Math.floor((edge(gy*step-hh)+hw)/step+1e-9);
+    return [THREE.MathUtils.clamp(gx,nx-1-limit,limit),gy];
+  }
+  function shift(dx,dy){
+    const wedge=chosen();if(!wedge||!tablet.editing)return;
+    const [x,y]=shifted??wedge.aktion.slice(1,3);shifted=onTablet(x+dx,y+dy);schedule();
+  }
+  // Verschieben erst beim Loslassen der Maus oder kurz nach der letzten Pfeiltaste eintragen, damit nicht jeder Schritt rechnet.
+  function commitShift(){
+    clearTimeout(shiftTimer);
+    const wedge=chosen(),target=shifted;shifted=null;
+    if(wedge&&target&&(target[0]!==wedge.aktion[1]||target[1]!==wedge.aktion[2])){add(['verschoben',wedge.index,...target]);showChosen();}
+  }
+  function deleteWedge(){
+    commitShift();const wedge=chosen();if(!wedge||!tablet.editing)return;
+    selected=null;add(['weg',wedge.index]);showChosen();
+  }
+  function nextWedge(step){
+    const list=wedges();if(!list.length)return;
+    const at=list.findIndex(e=>e.index===selected);
+    choose(list[at<0?(step>0?0:list.length-1):(at+step+list.length)%list.length].index);
+  }
+  byId('deleteWedge').onclick=deleteWedge;byId('nextWedge').onclick=()=>nextWedge(1);
   byId('outline').onchange=schedule;
   document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>chooseStylus(b.dataset.tool));
   const tabletZoom=zoomControl('out','in','zoom',value=>{zoom=value;if(value===1){panX=0;panY=0;}cameraForSize();schedule();});
@@ -373,6 +455,7 @@ function writingBoard(){
     if(Math.abs(wheelSum)<60)return;
     const direction=wheelSum<0?1:-1;wheelSum=0;
     lastPointer=[e.clientX,e.clientY];
+    if(changing&&!e.shiftKey)return;
     if(!inspecting&&!e.shiftKey){turnStylus(direction);schedule();return;}
     const before=planePoint(e.clientX,e.clientY);
     tabletZoom.step(direction);
@@ -393,6 +476,11 @@ function writingBoard(){
     if(drag||e.button!==0||(!tablet.editing&&!inspecting&&!e.shiftKey))return;
     canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,pan:e.shiftKey,check:inspecting};
+    if(changing&&!drag.pan){
+      choose(wedgeAt(e.clientX,e.clientY));
+      const p=planePoint(e.clientX,e.clientY),wedge=chosen();
+      drag.change=wedge?{x:p.x,y:p.y,from:wedge.aktion.slice(1,3)}:true;
+    }
     lastPointer=[e.clientX,e.clientY];schedule();
   };
   canvas.onpointermove=e=>{
@@ -405,21 +493,25 @@ function writingBoard(){
         const scale=(camera.right-camera.left)/canvas.clientWidth;
         panX=THREE.MathUtils.clamp(panX-dx*scale,-hw,hw);
         panY=THREE.MathUtils.clamp(panY+dy*scale,-hh,hh);
+      }else if(drag.change){
+        const p=planePoint(e.clientX,e.clientY),{from,x,y}=drag.change;
+        if(from&&p)shifted=onTablet(from[0]+Math.round((p.x-x)/step),from[1]+Math.round((p.y-y)/step));
       }else if(drag.check)orbit(dx*.012,dy*.012);
     }
     schedule();
   };
   canvas.onpointerup=e=>{
     if(!drag||drag.id!==e.pointerId)return;
-    if(!inspecting&&!drag.check&&!drag.pan&&!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<3){
+    if(drag.change)commitShift();
+    else if(!inspecting&&!drag.check&&!drag.pan&&!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<3){
       const p=hit(e.clientX,e.clientY);if(p)place(p);
     }
     drag=null;canvas.releasePointerCapture(e.pointerId);lastPointer=e.pointerType==='touch'?null:[e.clientX,e.clientY];schedule();
   };
-  canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null;schedule();};
+  canvas.onpointercancel=canvas.onlostpointercapture=()=>{if(drag?.change)shifted=null;drag=null;schedule();};
   canvas.onpointerleave=()=>{lastPointer=null;schedule();};
   // Per Tab auf die Tafel: Vorschau erscheint in der Mitte. Beim Klick mit der Maus folgt sie der Maus.
-  canvas.addEventListener('focus',()=>{if(!lastPointer&&!keyAim&&canvas.matches(':focus-visible')){keyAim=tabletCentre();schedule();}});
+  canvas.addEventListener('focus',()=>{if(!lastPointer&&!keyAim&&!changing&&canvas.matches(':focus-visible')){keyAim=tabletCentre();schedule();}});
   canvas.addEventListener('blur',()=>{keyAim=null;schedule();});
   window.addEventListener('keydown',e=>{
     const k=e.key.toLowerCase();
@@ -430,7 +522,16 @@ function writingBoard(){
     // Leertaste, 0 und Pos1 nur, wenn kein Bedienelement den Fokus hat. Diese behalten ihre normale Funktion.
     const free=e.target===canvas||e.target===document.body||e.target===document.documentElement;
     const arrow=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key);
-    if(!inspecting&&stylus.has(k)){e.preventDefault();if(!e.repeat)chooseStylus(k);}
+    if(changing){
+      if(free&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();if(!e.repeat)deleteWedge();}
+      else if(free&&e.key===' '){e.preventDefault();if(!e.repeat)nextWedge(e.shiftKey?-1:1);}
+      else if(e.target===canvas&&arrow){
+        e.preventDefault();const d=e.shiftKey?40:4;
+        shift(e.key==='ArrowLeft'?-d:e.key==='ArrowRight'?d:0,e.key==='ArrowUp'?d:e.key==='ArrowDown'?-d:0);
+        clearTimeout(shiftTimer);shiftTimer=setTimeout(commitShift,500);
+      }
+    }
+    else if(!inspecting&&stylus.has(k)){e.preventDefault();if(!e.repeat)chooseStylus(k);}
     else if(e.key===' '&&free){
       e.preventDefault();
       const p=!inspecting&&!e.repeat&&aim();
@@ -455,7 +556,7 @@ function writingBoard(){
     const view=new THREE.OrthographicCamera(-worldWidth/2,worldWidth/2,worldHeight/2,-worldHeight/2,.1,100);
     view.position.set(0,0,24);view.up.set(0,1,0);view.lookAt(0,0,0);view.updateProjectionMatrix();view.updateMatrixWorld();
     const ratio=renderer.getPixelRatio(),size=renderer.getSize(new THREE.Vector2()),reedShown=reed.visible;
-    sun.position.copy(inspectSun);body.quaternion.identity();reed.visible=false;renderer.shadowMap.needsUpdate=true;
+    sun.position.copy(inspectSun).multiplyScalar(lightScale);body.quaternion.identity();reed.visible=false;renderer.shadowMap.needsUpdate=true;
     renderer.setPixelRatio(1);renderer.setSize(exportWidth,height,false);
     let url;
     try{renderer.render(scene,view);url=canvas.toDataURL('image/png');}
@@ -480,6 +581,43 @@ function writingBoard(){
     setTimeout(()=>URL.revokeObjectURL(link.href),60000);
   };
 
+  // Tafel als Datei sichern und wieder öffnen (web/tafeldatei.js).
+  byId('saveTablet').onclick=async()=>{
+    commitShift();await engine.idle();
+    const text=await TafelDatei.schreiben({vorlage:template.value,atf:atfExercise?atfReference.sichern():null,journal:tablet.journal,
+      stand:wedges().length?{kennung:engine.stand,feld:engine.fields}:null});
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));link.download=exportFileName().replace(/^Keilschrift-(.*)\.png$/,'Tontafel-$1.json');
+    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    status.textContent='Tafel gesichert: '+link.download;
+  };
+  const validJournal=j=>!!j&&Array.isArray(j.actions)&&!!sizeOf(j)&&j.actions.every(a=>validAction(a,j))&&Number.isInteger(j.cursor)&&j.cursor>=0&&j.cursor<=j.actions.length;
+  // Eigene Rückfrage statt confirm(): große Schrift, Tastatur und Vorleseprogramm wie in der übrigen App.
+  function ask(text){
+    const box=byId('ask');byId('askText').textContent=text;box.returnValue='';box.showModal();
+    return new Promise(ok=>box.addEventListener('close',()=>ok(box.returnValue==='ja'),{once:true}));
+  }
+  async function openTablet(text){
+    let file;
+    try{file=await TafelDatei.lesen(text,validJournal);}catch(error){status.textContent=error.message;return false;}
+    // Erst zur Vorlage der Datei wechseln, dann deren Tafel ersetzen.
+    template.value=file.vorlage;showTemplate();
+    if(file.vorlage==='atf'&&!atfReference.laden(file.atf.text,{tafelIndex:file.atf.tafel,zeile:file.atf.zeile})){status.textContent='Der ATF-Text der Tafeldatei ist nicht lesbar.';switchTemplate();return false;}
+    history.replaceState(null,'','#'+template.value);switchTemplate();
+    for(let i=0;i<60&&!tablet.editing;i++)await new Promise(ok=>setTimeout(ok,50));
+    if(!tablet.editing){status.textContent='Diese Tafel ist in einem anderen Tab geöffnet. Schließe ihn und öffne die Datei noch einmal.';return false;}
+    const target=tablet,n=wedges().length;
+    if(n&&!await ask('Auf dieser Tafel '+(n===1?'steht schon 1 Keil':'stehen schon '+n+' Keile')+'. Die Tafel aus der Datei ersetzt sie. Sichere sie vorher, wenn du sie behalten willst.')){status.textContent='Nichts geändert.';return false;}
+    if(tablet!==target||!tablet.replace(file.journal))return false;
+    fitTablet();
+    if(file.stand)engine.aufnehmen(file.stand.kennung,file.stand.feld);
+    showBoard();
+    if(tablet.state==='saved')status.textContent='Tafel aus der Datei geöffnet.';
+    return true;
+  }
+  byId('openTablet').onclick=()=>byId('tabletFile').click();
+  byId('tabletFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)await openTablet(await f.text());};
+
   // Umzeichnung halbtransparent über der Tafel. Sie liegt in Tafelkoordinaten und folgt Zoom und Verschiebung.
   const overlay=byId('overlay'),overlayStore=overlaySettings({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
   const overlayInputs={opacity:byId('overlayOpacity'),size:byId('overlaySize'),x:byId('overlayX'),y:byId('overlayY')};
@@ -496,34 +634,50 @@ function writingBoard(){
   const marks=document.createElementNS('http://www.w3.org/2000/svg','svg');marks.id='overlayMarks';marks.setAttribute('preserveAspectRatio','none');marks.setAttribute('aria-hidden','true');
   overlay.after(marks);
   function templateWedges(){
-    if(atfExercise)return null;
+    if(atfExercise)return atfReference.wedges();
     return animalExercise?sheepReference?.wedges():groupWedges;
   }
   function clearComparison(){marks.replaceChildren();byId('compareResult').textContent='';showCompareButton();}
   function showCompareButton(){
     const wedges=templateWedges();
-    byId('compare').disabled=!wedges;
-    if(!wedges)byId('compareResult').textContent='Für ATF-Vorlagen gibt es keine Keildaten, nur Schriftzeichen. Keile prüfen geht bei den Haustieren und bei N5147.';
+    byId('compare').disabled=byId('align').disabled=!wedges;
+    if(!wedges)byId('compareResult').textContent=atfReference.ohneKeile();
   }
+  // Eigene Keile als Dreiecke in mm auf der Tafel.
+  function writtenWedges(){
+    return wedges().map(({aktion})=>{
+      const [key,gx,gy,angle]=Griffel.aufloesen(aktion),x=gx*step-hw,y=gy*step-hh;
+      return {stellung:Griffel.posen[key].stellung,punkte:Griffel.umriss(key,angle).map(([dx,dy])=>[x+dx,y+dy])};
+    });
+  }
+  // Umzeichnung selbst über die eigenen Keile legen: Größe und Lage, bei denen die meisten Keile zusammenpassen.
+  function alignOverlay(){
+    const template_=templateWedges();if(!template_)return false;
+    const [bx,by,bw,bh]=template_.box,full=Math.min(.9*2*hw,.9*2*hh*overlayAspect),mm=full/bw;
+    // Vorlage bei 100 % in der Tafelmitte.
+    const base=template_.keile.map(k=>({stellung:k.stellung,punkte:k.punkte.map(([px,py])=>[(px-bx-bw/2)*mm,(by+bh/2-py)*mm])}));
+    const fit=keilAusrichtung(base,writtenWedges(),{faktor:overlayLimits.size.map(v=>v/100)});
+    if(!fit)return false;
+    overlayStore.set(template.value,{on:true,size:Math.round(fit.faktor*1000)/10,x:Math.round(fit.x/(2*hw)*1000)/10,y:Math.round(fit.y/(2*hh)*1000)/10});
+    showOverlaySettings();return true;
+  }
+  byId('align').onclick=()=>{
+    clearComparison();
+    byId('compareResult').textContent=alignOverlay()?'Die Umzeichnung liegt jetzt über deinen Keilen.':'Automatisch ausrichten braucht mindestens zwei Keile, die zur Vorlage passen. Lege sie sonst mit Größe und Lage von Hand darüber.';
+  };
   function compareWedges(){
     const wedges=templateWedges();if(!wedges)return;
-    // Ohne aufgelegte Umzeichnung gibt es nichts zum Vergleichen: einschalten und erklären.
+    // Ohne aufgelegte Umzeichnung: einschalten und gleich passend über die eigenen Keile legen.
     if(!overlayState().on){
       overlayStore.set(template.value,{on:true});showOverlaySettings();
-      byId('compareResult').textContent='Die Umzeichnung liegt jetzt auf der Tafel. Mit Größe und Lage über deine Keile legen, dann noch einmal Keile prüfen drücken.';
-      return;
+      if(!alignOverlay()){byId('compareResult').textContent='Die Umzeichnung liegt jetzt auf der Tafel. Mit Größe und Lage über deine Keile legen, dann noch einmal Keile prüfen drücken.';return;}
     }
     const state=overlayState(),[bx,by,bw,bh]=wedges.box;
     const width=Math.min(.9*2*hw,.9*2*hh*overlayAspect)*state.size/100,height=width/overlayAspect;
     const cx=state.x/100*2*hw,cy=state.y/100*2*hh;
     const toTablet=([px,py])=>[cx+((px-bx)/bw-.5)*width,cy-((py-by)/bh-.5)*height];
     const templateTriangles=wedges.keile.map(k=>({stellung:k.stellung,punkte:k.punkte.map(toTablet)}));
-    const journal=tablet.journal,start=segmentStart(journal);
-    const written=journal.actions.slice(start,journal.cursor).map(action=>{
-      const [key,gx,gy,angle]=Griffel.aufloesen(action);
-      const x=gx*step-hw,y=gy*step-hh;
-      return {stellung:Griffel.posen[key].stellung,punkte:Griffel.umriss(key,angle).map(([dx,dy])=>[x+dx,y+dy])};
-    });
+    const written=writtenWedges();
     const result=keilVergleich(templateTriangles,written);
     // Markierungen in den Koordinaten der Umzeichnung.
     marks.setAttribute('viewBox',wedges.box.join(' '));marks.replaceChildren();
@@ -539,7 +693,15 @@ function writingBoard(){
     for(const {vorlage} of result.passend)mark(vorlage,'#1f7a3a');
     for(const {vorlage} of result.andereStellung)mark(vorlage,'#d9822b',true);
     for(const i of result.fehlend)mark(i,'#c0392b',true);
-    byId('compareResult').textContent=vergleichText(result,templateTriangles.length);
+    // Eigene Keile ohne Gegenstück: violett gepunktet, in die Koordinaten der Umzeichnung zurückgerechnet.
+    for(const i of result.ueberzaehlig){
+      const poly=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+      poly.setAttribute('points',written[i].punkte.map(([x,y])=>[bx+((x-cx)/width+.5)*bw,by+(.5-(y-cy)/height)*bh].join(',')).join(' '));
+      poly.setAttribute('fill','none');poly.setAttribute('stroke','#7b2fa8');poly.setAttribute('vector-effect','non-scaling-stroke');
+      poly.style.strokeWidth='4px';poly.setAttribute('stroke-dasharray','2 5');poly.dataset.vergleich='zuviel';marks.append(poly);
+    }
+    byId('compareResult').textContent=vergleichText(result,templateTriangles.length)+
+      (wedges.unsicher?.length?' Die Keildaten zu '+[...new Set(wedges.unsicher)].join(' ')+' sind unvollständig, dort zählt die Prüfung nicht sicher.':'');
     schedule();
     return result;
   }
@@ -614,10 +776,10 @@ function writingBoard(){
     tablet.release();
     ({stylus,storageKey}=current());
     tablet=boards.open(storageKey,validAction);
-    stylus.restore(undefined,'a');drag=null;lastPointer=null;
-    mode(inspecting);fillOverlay();showOverlaySettings();claimBoard();
+    stylus.restore(undefined,'a');drag=null;lastPointer=null;shifted=null;
+    fitTablet();mode(inspecting);fillOverlay();showOverlaySettings();claimBoard();
   }
-  mode(false);claimBoard();
+  fitTablet();mode(false);claimBoard();
   // Grafikkarte im Hintergrund vorbereiten. Bis dahin zählen neue Abdrücke als Simulation, schlägt der Start fehl,
   // werden sie als Höhenfeld gerechnet und umgezeichnet.
   MpmGpu?.verfuegbar().then(()=>{showStylus();showModel();});
@@ -625,7 +787,7 @@ function writingBoard(){
   showModel();
   // Ansicht für die Prüfungen: Kamera, Lage der Tafel und Sonne.
   const ansicht=()=>[...camera.position.toArray(),...depthCamera.position.toArray(),...body.quaternion.toArray()];
-  return {fields,camera,renderer,render,ansicht,sonne:()=>sun.position.toArray(),stylusKey:()=>stylus.key,switchTemplate,exportImage,exportFileName,resetView,engine,idle:()=>engine.idle()};
+  return {get fields(){return engine.fields;},get groesse(){return size;},openTablet,waehlen:choose,gewaehlt:()=>selected,camera,renderer,render,ansicht,sonne:()=>sun.position.toArray(),stylusKey:()=>stylus.key,switchTemplate,exportImage,exportFileName,resetView,get engine(){return engine;},idle:()=>engine.idle()};
 }
 let board;
 template.onchange=()=>{

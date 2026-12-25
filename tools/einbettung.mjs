@@ -41,6 +41,8 @@ export function einbettung(){
     schliessen();
     // Die äußere Seite ist die Startseite: Zurück heißt, den Rahmen zu schließen und „Zuletzt“ neu zu lesen.
     if(ziel==='?teil=start'&&document.getElementById('wahl')){dispatchEvent(new StorageEvent('storage'));return;}
+    // Die verdeckte Seite lebt weiter. Wie beim Verlassen gibt sie ihre Tafel frei, sonst wartet der Rahmen auf die Schreibsperre.
+    dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
     for(const e of document.body.children)e.inert=true;
     document.documentElement.style.overflow='hidden';
     tafel=document.createElement('div');tafel.setAttribute('role','status');tafel.textContent='Wird geöffnet …';
@@ -53,7 +55,7 @@ export function einbettung(){
     frist=setTimeout(()=>{
       rahmen.remove();
       tafel.textContent='Diese Vorschau kann den Teil nicht öffnen. Bitte die Datei herunterladen und mit Doppelklick in Edge oder Chrome öffnen.';
-      const zurueck=document.createElement('button');zurueck.textContent='◀ Zurück';zurueck.onclick=schliessen;tafel.append(zurueck);zurueck.focus();
+      const zurueck=document.createElement('button');zurueck.textContent='◀ Zurück';zurueck.onclick=()=>{schliessen();dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));};tafel.append(zurueck);zurueck.focus();
     },20000);
   }
   if(!innen)addEventListener('message',e=>{

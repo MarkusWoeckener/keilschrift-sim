@@ -5,7 +5,7 @@ NETZE=[(q.split(':')[0],float(q.split(':')[1])) for q in sys.argv[2:]] or [('fot
 M=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/met/keile.json'));E={}
 def frei(D,U):  # Funde auf verwitterten Stellen weglassen
     return [d for d in D if not any(np.hypot((d[1]+d[3]-u[0]-u[2])/2,(d[2]+d[4]-u[1]-u[3])/2)<=.5*max(12,np.hypot(u[0]-u[2],u[1]-u[3])) for u in U)]
-for n,s inNETZE:
+for n,s in NETZE:
     net=Netz(1);net.load_state_dict(torch.load(f'{ARBEIT}{n}.pt'));net.eval()
     for f in(.8,1,1.25):
         S=np.zeros(6)

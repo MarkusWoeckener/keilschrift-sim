@@ -611,15 +611,23 @@ function writingBoard(){
   async function openTablet(text){
     let file;
     try{file=await TafelDatei.lesen(text,validJournal);}catch(error){status.textContent=error.message;return false;}
-    // Erst zur Vorlage der Datei wechseln, dann deren Tafel ersetzen.
+    // Erst zur Vorlage der Datei wechseln, dann deren Tafel ersetzen. Klappt das nicht oder bricht die Person ab,
+    // kommen die vorige Vorlage und der vorige ATF-Text zurück: laden() merkt den neuen Text sofort im Browser.
+    const before=template.value;
     template.value=file.vorlage;showTemplate();
-    if(file.vorlage==='atf'&&!atfReference.laden(file.atf.text,{tafelIndex:file.atf.tafel,zeile:file.atf.zeile})){status.textContent='Der ATF-Text der Tafeldatei ist nicht lesbar.';switchTemplate();return false;}
+    const oldAtf=file.vorlage==='atf'?atfReference.sichern():null;
+    const giveUp=message=>{
+      if(oldAtf)atfReference.laden(oldAtf.text,{tafelIndex:oldAtf.tafel,zeile:oldAtf.zeile});
+      template.value=before;showTemplate();history.replaceState(null,'','#'+before);switchTemplate();
+      status.textContent=message;return false;
+    };
+    if(file.vorlage==='atf'&&!atfReference.laden(file.atf.text,{tafelIndex:file.atf.tafel,zeile:file.atf.zeile}))return giveUp('Der ATF-Text der Tafeldatei ist nicht lesbar.');
     history.replaceState(null,'','#'+template.value);switchTemplate();
     for(let i=0;i<60&&!tablet.editing;i++)await new Promise(ok=>setTimeout(ok,50));
-    if(!tablet.editing){status.textContent='Diese Tafel ist in einem anderen Tab geöffnet. Schließe ihn und öffne die Datei noch einmal.';return false;}
+    if(!tablet.editing)return giveUp('Diese Tafel ist in einem anderen Tab geöffnet. Schließe ihn und öffne die Datei noch einmal.');
     const target=tablet,n=wedges().length;
-    if(n&&!await ask('Auf dieser Tafel '+(n===1?'steht schon 1 Keil':'stehen schon '+n+' Keile')+'. Die Tafel aus der Datei ersetzt sie. Sichere sie vorher, wenn du sie behalten willst.')){status.textContent='Nichts geändert.';return false;}
-    if(tablet!==target||!tablet.replace(file.journal))return false;
+    if(n&&!await ask('Auf dieser Tafel '+(n===1?'steht schon 1 Keil':'stehen schon '+n+' Keile')+'. Die Tafel aus der Datei ersetzt sie. Sichere sie vorher, wenn du sie behalten willst.'))return giveUp('Nichts geändert.');
+    if(tablet!==target||!tablet.replace(file.journal))return giveUp('Die Tafel wurde inzwischen gewechselt. Öffne die Datei noch einmal.');
     fitTablet();
     if(file.stand)engine.aufnehmen(file.stand.kennung,file.stand.feld);
     showBoard();

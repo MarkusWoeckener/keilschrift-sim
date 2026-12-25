@@ -149,5 +149,15 @@ export async function checkTemplates({call,evaluate,ready,url}){
   await switchTo('ArrowDown',40);
   assert.equal(await count(),animals+1);
   await click('undo');assert.equal(await count(),animals);
+  // Verschobener Ausschnitt: Eine leere Tafel öffnet sich trotzdem in ihrer Mitte.
+  await click('in');await click('in');
+  const [px,py]=await evaluate("(()=>{byId('clay').scrollIntoView({block:'center'});const r=byId('clay').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
+  for(const [type,dy] of [['mousePressed',0],['mouseMoved',80],['mouseMoved',160],['mouseReleased',160]])
+    await call('Input.dispatchMouseEvent',{type,x:px,y:py+dy,modifiers:8,button:'left',buttons:1,clickCount:1});
+  const centre=()=>evaluate('board.render(),[board.camera.position.x,board.camera.position.y]');
+  assert.notDeepEqual(await centre(),[0,0],'Umschalt + Ziehen verschiebt den Ausschnitt');
+  await evaluate("byId('template').value='einstieg';byId('template').onchange()");await loaded();
+  assert.equal(await count(),0);
+  assert.deepEqual(await centre(),[0,0],'Leere Tafel öffnet sich in der Mitte');
   console.log('Vorlagenwechsel per Tastatur, gemeinsame Tafelansicht und beide Schreibverläufe nach Neuladen geprüft.');
 }

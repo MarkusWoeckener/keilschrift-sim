@@ -39,7 +39,9 @@ export async function checkWriting({url,proof,call,evaluate,ready}){
       return -lowest*1e-4;
     })()`);
     // Der Grund federt im Höhenfeld um 8 % der Eindrucktiefe zurück (Hoehenfeld.standard.rueck).
-    assert(Math.abs(depth-.92*(tool==='d'?.5:.35))<.02,'Tiefe am Kopf der gewählten Tiefenstufe');
+    // Mit natürlichem Ton fällt jeder Keil zufällig bis 7 % tiefer oder flacher aus.
+    const wanted=.92*(tool==='d'?.5:.35);
+    assert(Math.abs(depth-wanted)<.07*wanted+.01,'Tiefe am Kopf der gewählten Tiefenstufe');
     depths.push(+depth.toFixed(4));
   }
   assert.equal(await count(),'4 Keile');const four=await fingerprint();assert.notEqual(four,blank);

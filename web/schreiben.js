@@ -209,7 +209,8 @@ function writingBoard(){
     const [x0,x1]=span(1),[y0,y1]=span(2),width=(x1-x0)*step+5,height=(y1-y0)*step+5;
     const w=canvas.clientWidth||4,h=canvas.clientHeight||3,whole=Math.max(2*hw+1.6,(2*hh+1.6)*w/h);
     tabletZoom.upTo(whole/Math.max(12*w/h,width,height*w/h));
-    if(zoom>1&&list.length){panX=(x0+x1)/2*step-hw;panY=(y0+y1)/2*step-hh;}
+    const showsPart=zoom>1&&list.length;
+    panX=showsPart?(x0+x1)/2*step-hw:0;panY=showsPart?(y0+y1)/2*step-hh:0;
     cameraForSize();schedule();
   }
   // Tafelkörper, Licht und Rechner auf Größe und Oberfläche der gewählten Tafel einstellen.

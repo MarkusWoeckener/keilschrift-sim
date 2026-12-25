@@ -7,12 +7,13 @@ export async function checkTablet({call,evaluate,ready,url}){
   const click=id=>evaluate('byId('+JSON.stringify(id)+').click()');
   const count=()=>evaluate("parseInt(byId('count').value,10)");
   const text=id=>evaluate('byId('+JSON.stringify(id)+').textContent');
-  const fingerprint=()=>evaluate('board.fields.reduce((h,v)=>Math.imul(h^v,16777619)>>>0,2166136261)');
+  // Gespeicherte Stände kommen aus IndexedDB, also erst nach dem Rechnen vergleichen.
+  const fingerprint=()=>evaluate('board.idle().then(()=>board.fields.reduce((h,v)=>Math.imul(h^v,16777619)>>>0,2166136261))');
   const journal=()=>evaluate(`JSON.parse(localStorage.getItem('${storageKey}'))`);
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const key=async(k,code,vk,modifiers=0)=>{for(const type of ['keyDown','keyUp'])await call('Input.dispatchKeyEvent',{type,key:k,code,windowsVirtualKeyCode:vk,modifiers});};
   const until=async(condition,label)=>{for(let i=0;i<150;i++){if(await evaluate(condition))return;await delay(100);}throw Error(label+': '+await text('status'));};
-  const size=value=>evaluate(`(()=>{const s=byId('size');s.value='${value}';s.dispatchEvent(new Event('change'))})()`);
+  const size=value=>evaluate(`(()=>{const s=byId('size');s.value='${value}';s.dispatchEvent(new Event('change'));return board.idle().then(()=>true)})()`);
   const m='hoehenfeld-v1',wedges=[['a2',200,260,11,m],['a2',200,200,11,m],['s2',330,250,11,m],['d2',420,200,43,m]];
   await call('Page.navigate',{url});await loaded();
   await evaluate(`localStorage.clear();localStorage.setItem('${storageKey}',${JSON.stringify(JSON.stringify({actions:wedges,cursor:4}))})`);
@@ -99,6 +100,21 @@ export async function checkTablet({call,evaluate,ready,url}){
   assert(n>5);assert.equal(await evaluate(`board.openTablet(${JSON.stringify(atf)})`),true);assert.equal(await count(),n);
   await click('compare');
   assert.equal(await text('compareResult'),n+' Keile von '+n+' passen.');
+  // Abbrechen bei gleicher Tafelnummer, aber anderem Text: Der bisherige Text bleibt, auch gespeichert, und die Vorlage davor kommt zurück.
+  const changed=JSON.stringify({...JSON.parse(atf),atf:{text:JSON.parse(atf).atf.text+'\n99. udu',tafel:0,zeile:0}});
+  const texts=()=>evaluate("[atfReference.sichern().text,JSON.parse(localStorage.getItem('atf-vorlage-v1')).text,template.value]");
+  const original=JSON.parse(atf).atf.text;
+  for(const from of ['atf','n5147']){
+    await evaluate(`template.value='${from}';template.onchange()`);await loaded();
+    await evaluate(`window.offen=board.openTablet(${JSON.stringify(changed)});true`);
+    await until("byId('ask').open",'Rückfrage ATF');
+    assert.deepEqual((await texts()).slice(0,1),[JSON.parse(changed).atf.text]);
+    await evaluate("document.querySelector('#ask button[value=nein]').click()");
+    assert.equal(await evaluate('window.offen'),false);
+    assert.deepEqual(await texts(),[original,original,from],'Abbrechen aus '+from);
+  }
+  await evaluate("template.value='atf';template.onchange()");await loaded();assert.equal(await count(),n);
+  await click('compare');
   await click('undo');await evaluate("byId('clay').focus()");await key('Home','Home',36);
   await click('compare');assert.match(await text('compareResult'),/Es fehlt 1 Keil/);
   await evaluate('localStorage.clear()');

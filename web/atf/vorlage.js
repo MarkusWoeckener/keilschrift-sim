@@ -39,13 +39,13 @@ function openAtfReference(reference,{onTafelWechsel=()=>{}}={}){
 <details><summary>ATF-Text ansehen und ändern</summary><textarea id="atfQuelltext" spellcheck="false" aria-label="ATF-Text"></textarea></details>
 <details class="atfLizenz"><summary>Quellen und Lizenzen</summary>
 <p>Zeichenliste: Oracc Sign List (OSL), gemeinfrei unter CC0. Daraus stammt, welche Lesung zu welchem Zeichen gehört. Die Umsetzung von ATF in Keilschrift ist eigener Code.</p>
-<p>Eingebettete Schriften, unverändert und unter der SIL Open Font License 1.1: Noto Sans Cuneiform, Copyright 2022 The Noto Project Authors (https://github.com/notofonts/cuneiform). CuneiformComposite, Copyright 2004–2007 Steve Tinney und Michael Everson. CuneiformOB, Copyright 2009 Steve Tinney. CuneiformNA, Copyright 2008 Steve Tinney. Die drei Schriften von Steve Tinney stammen von Oracc, ihre Namen sind reservierte Schriftnamen.</p>
+<p>Eingebettete Schriften, unverändert und unter der SIL Open Font License 1.1: Noto Sans Cuneiform, Copyright 2022 The Noto Project Authors (https://github.com/notofonts/cuneiform). CuneiformComposite, Copyright 2004–2007 Steve Tinney und Michael Everson. CuneiformOB, Copyright 2009 Steve Tinney. CuneiformNA, Copyright 2008 Steve Tinney. Die Keildaten für „Keile prüfen“ sind aus CuneiformOB und CuneiformNA abgeleitet und stehen unter derselben Lizenz. Die drei Schriften von Steve Tinney stammen von Oracc, ihre Namen sind reservierte Schriftnamen.</p>
 <p>Die Schriften Santakku, Assurbanipal, Esagil und Ullikummi von Sylvie Vanséveren sind nicht enthalten. Die Vorlage nutzt sie, wenn sie auf dem Computer installiert sind oder über „Eigene Schrift laden“ gewählt wurden. Geladene Schriften bleiben nur in diesem Browser auf diesem Computer.</p>
 <pre id="atfOfl"></pre></details>
 </div>`;
   const el=id=>reference.querySelector('#'+id);
   el('atfOfl').textContent=OflText;
-  let text='',tafeln=[],tafel=null,zeilen=[],aktuell=0,gewaehlt=-1,stilWahl='auto',stil='ob',stapel='sans-serif',groesse=1;
+  let text='',tafeln=[],tafel=null,zeilen=[],aktuell=0,gewaehlt=-1,stilWahl='auto',stil='ob',stapel='sans-serif',angezeigt='',groesse=1;
   let onEntryChange=()=>{},schluessel=null,bereit=false;
   function merken(){
     try{localStorage.setItem(atfSpeicher,JSON.stringify({text,tafel:tafeln.indexOf(tafel),zeile:aktuell,schrift:stilWahl,groesse}));}catch{}
@@ -171,7 +171,7 @@ function openAtfReference(reference,{onTafelWechsel=()=>{}}={}){
     el('atfSchriftinfo').textContent='Schrift wird geladen …';
     const wahl=await KeilSchriften.waehlen(stil);
     if(auftrag!==schriftAuftrag)return;
-    stapel=wahl.stapel;reference.style.setProperty('--keil',stapel);
+    stapel=wahl.stapel;angezeigt=wahl.angezeigt;reference.style.setProperty('--keil',stapel);
     el('atfSchriftinfo').textContent=(stilWahl==='auto'?'Passend zur Sprache: '+KeilSchriften.STILE[stil].label+'. ':'')+wahl.hinweis;
     if(zeilen.length)zeige(aktuell);
   }
@@ -227,7 +227,39 @@ function openAtfReference(reference,{onTafelWechsel=()=>{}}={}){
     if(gewaehlt>=0){const s=zeichenDerZeile()[gewaehlt];return s?Atf.eintrag(s).uni:'';}
     return zeilen[aktuell]?Atf.zeichenText(zeilen[aktuell]):'';
   }
+  // Keile der gezeigten Zeichen aus den Schriftumrissen (web/atf/keildaten.js), in den Koordinaten der Umzeichnung.
+  // Es gibt sie für CuneiformOB und CuneiformNA. Andere Schriften zeichnen andere Keile.
+  const datenZurSchrift=()=>({CuneiformOB:Keildaten.ob,CuneiformNA:Keildaten.na})[angezeigt];
+  const schriftmass=()=>{const c=document.createElement('canvas').getContext('2d');c.font='100px '+stapel;return c;};
+  function wedges(){
+    const daten=datenZurSchrift();if(!daten)return null;
+    const t=overlayText(),c=schriftmass(),breite=c.measureText(t||' ').width,w=Math.max(60,breite+40),f=100/daten.upm,keile=[],unsicher=[];
+    let vorher='';
+    for(const zeichen of t){
+      const x0=w/2-breite/2+c.measureText(vorher).width,d=daten.z[zeichen];vorher+=zeichen;
+      // Fehlende oder nur teilweise erkannte Zeichen nennt die Rückmeldung.
+      if(zeichen!==' '&&!(d?.[0]>=95))unsicher.push(zeichen);
+      for(let i=2;d&&i<d.length;i+=5){
+        const [sx,sy,kx,ky,h]=d.slice(i,i+5),l=Math.hypot(sx-kx,sy-ky)||1,qx=-(sy-ky)/l*h,qy=(sx-kx)/l*h;
+        keile.push({stellung:stellungVon(sx-kx,sy-ky,h/l),punkte:[[kx+qx,ky+qy],[kx-qx,ky-qy],[sx,sy]].map(([x,y])=>[x0+x*f,118-y*f])});
+      }
+    }
+    return keile.length?{box:[0,0,w,160],keile,unsicher}:null;
+  }
+  // Kurze, breite Keile sind Winkelhaken. Sonst zählt die nächstliegende der vier Richtungen des Griffels.
+  function stellungVon(dx,dy,schlank){
+    if(schlank>.6)return 'd';
+    const r=Math.atan2(dy,dx)*180/Math.PI,weit=s=>Math.abs((r-Griffel.stellungen[s].drehung+540)%360-180);
+    return ['a','s','f','e'].sort((p,q)=>weit(p)-weit(q))[0];
+  }
+  function ohneKeile(){
+    if(!datenZurSchrift())return 'Zur Schrift '+(angezeigt||'dieser Vorlage')+' gibt es keine Keildaten. Keile prüfen geht mit CuneiformOB und CuneiformNA, wählbar unter „Vorlage oder Schrift wechseln“.';
+    return 'Zu diesen Zeichen gibt es keine Keildaten.';
+  }
   return {
+    wedges,ohneKeile,
+    // Für die Tafeldatei: Text und Stelle.
+    sichern:()=>({text,tafel:tafeln.indexOf(tafel),zeile:aktuell}),
     get schluessel(){return schluessel;},
     get zeile(){return zeilen[aktuell];},
     zeige,laden,

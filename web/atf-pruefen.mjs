@@ -50,8 +50,17 @@ export async function checkAtf({call,evaluate,ready,url}){
   // Umzeichnung auf der Tafel: die Zeile in der gewählten Schrift, nach Klick auf ein Zeichen nur dieses.
   await evaluate("byId('overlayOn').click()");
   await wait("!byId('overlay').hidden",'Umzeichnung auf der Tafel sichtbar');
-  assert(await evaluate("byId('compare').disabled"),'Keine Keildaten bei ATF: „Keile prüfen“ gesperrt');
-  assert.match(await evaluate("byId('compareResult').textContent"),/keine Keildaten/);
+  // „Keile prüfen“ braucht Keildaten zur gezeigten Schrift: CuneiformOB und CuneiformNA haben sie, Noto nicht.
+  const schriftWahl=async(stil,name)=>{
+    await evaluate(`(()=>{const s=byId('atfSchrift');s.value='${stil}';s.dispatchEvent(new Event('change'))})()`);
+    for(let i=0;i<60&&!(await evaluate("byId('atfSchriftinfo').textContent")).includes(name);i++)await new Promise(r=>setTimeout(r,50));
+  };
+  await schriftWahl('noto','Noto');
+  assert(await evaluate("byId('compare').disabled&&byId('align').disabled"),'Keine Keildaten zu Noto: „Keile prüfen“ gesperrt');
+  assert.match(await evaluate("byId('compareResult').textContent"),/Noto Sans Cuneiform gibt es keine Keildaten/);
+  await schriftWahl('ob','CuneiformOB');
+  assert(await evaluate("!byId('compare').disabled&&!byId('align').disabled"),'Keildaten zu CuneiformOB');
+  await schriftWahl('auto','Passend zur Sprache');
   assert.equal(await evaluate("byId('overlay').querySelector('text').textContent"),'𒀀𒈾 𒈗 𒁁𒉌𒅀');
   await evaluate("byId('atfZeichen').querySelectorAll('.atfKarte')[2].click()");
   assert.equal(await evaluate("byId('overlay').querySelector('text').textContent"),'𒈗','Nur das gewählte Zeichen');

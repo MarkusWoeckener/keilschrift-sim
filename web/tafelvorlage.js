@@ -4,7 +4,7 @@
 // Ist der lokale Speicher gesperrt, gelten die Einstellungen nur für die Sitzung.
 const overlayStorageKey='vorlage-auf-tafel-v1';
 const overlayDefaults=Object.freeze({on:false,opacity:45,size:100,x:0,y:0});
-const overlayLimits=Object.freeze({opacity:[10,90],size:[30,250],x:[-50,50],y:[-50,50]});
+const overlayLimits=Object.freeze({opacity:[10,90],size:[10,250],x:[-50,50],y:[-50,50]});
 function overlaySettings(storage){
   let all={};
   try{

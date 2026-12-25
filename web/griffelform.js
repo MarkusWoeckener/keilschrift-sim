@@ -39,9 +39,16 @@ function griffelFabrik(){
     const alt=frueher[key];
     return alt?[alt[0],cx,cy,winkel??alt[1]]:[key,cx,cy,winkel??posen[key].winkel];
   }
+  // Kleine Unterschiede einer schreibenden Hand: Aus der Handzahl (1 bis 999, steht im Abdruck) folgen eine Drehung
+  // bis ±2,5° und eine Tiefe bis ±7 %. Ohne Handzahl ist der Abdruck genau. Dieselbe Zahl ergibt denselben Keil.
+  function hand(zahl){
+    if(!zahl)return {drehung:0,tiefe:1};
+    const streu=k=>{const x=Math.sin(zahl*k)*43758.5453;return 2*(x-Math.floor(x))-1;};
+    return {drehung:2.5*streu(12.9898),tiefe:1+.07*streu(78.233)};
+  }
   // Unterfläche des Griffels relativ zur Spitze: z = zSpitze + max(-u/tan, tan*u + |v|/cos).
-  function form([key,cx,cy,winkel],tiefe=posen[key].tiefe){
-    const r=posen[key].drehung*Math.PI/180,a=winkel*Math.PI/180;
+  function form([key,cx,cy,winkel,,zahl],tiefe=posen[key].tiefe*hand(zahl).tiefe){
+    const r=(posen[key].drehung+hand(zahl).drehung)*Math.PI/180,a=winkel*Math.PI/180;
     const rise=Math.tan(a),side=1/Math.cos(a),cos=Math.cos(r),sin=Math.sin(r);
     return {key,cx,cy,winkel,tiefe,rise,side,cos,sin,
       // Höhe der Griffelunterseite über dem Feldpunkt (dx,dy in mm vom Aktionspunkt), Spitze bei zTip.
@@ -68,7 +75,7 @@ function griffelFabrik(){
   function pfad(key,winkel){
     return 'M'+umriss(key,winkel).map(([x,y])=>x.toFixed(4)+' '+(-y).toFixed(4)).join(' L')+' Z';
   }
-  return {schritt,bereich,schwelle,stellungen,posen,frueher,kennungen,grundwinkel,aufloesen,form,umriss,pfad};
+  return {schritt,bereich,schwelle,stellungen,posen,frueher,kennungen,grundwinkel,aufloesen,hand,form,umriss,pfad};
 }
 var Griffel=griffelFabrik();
 if(typeof module!=='undefined')module.exports=Griffel;

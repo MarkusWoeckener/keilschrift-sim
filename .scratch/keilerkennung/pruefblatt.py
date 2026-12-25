@@ -45,7 +45,7 @@ for a,m in M.items():
     with PdfPages(f'{sys.argv[2]}/Pruefblatt-{a}.pdf') as pdf:
         p=np.array(A,float)[:,:4].reshape(-1,2);o=np.maximum(p.min(0)-32,0).astype(int);u=np.minimum(p.max(0)+32,[I.shape[1],I.shape[0]]).astype(int)
         fig=plt.figure(figsize=(8.27,11.69));fig.text(.5,.955,f'Prüfblatt {a}: Übersicht',ha='center',fontsize=20,fontweight='bold')
-        fig.text(.07,.075,f'{len(m["keile"])} Keile'+(f', dazu {len(verw)} an verwitterten Stellen (gestrichelt)' if verw else '')+'. Der Pfeil zeigt vom Kopf zur Spitze.\nDie großen Zahlen sind Seitenzahlen. Dort steht die Zeichengruppe groß, darunter ohne Pfeile.\nBitte falsche und fehlende Keile mit Nummer nennen.\nFoto: The Metropolitan Museum of Art, gemeinfrei. Text: CDLI '+m['cdli']+'.',fontsize=11.5,va='center',linespacing=1.5)
+        fig.text(.07,.075,f'{len(m["keile"])} Keile'+(f', dazu {len(verw)} an verwitterten Stellen (gestrichelt)' if verw else '')+'. Der Pfeil zeigt vom Kopf zur Spitze.\nDie großen Zahlen sind Seitenzahlen. Dort steht die Zeichengruppe groß, darunter ohne Pfeile.\nBitte falsche und fehlende Keile mit Nummer nennen.\nFoto: The Metropolitan Museum of Art, gemeinfrei. Text: '+('CDLI '+m['cdli'] if m['cdli'] else 'CTMMA 1, Nr. 22a')+'.',fontsize=11.5,va='center',linespacing=1.5)
         ax,_=feld(fig,I,*o,*u,(.35,1.75,7.57,9.1))
         for i,(_,s) in enumerate(R[a]):  # Kasten je Zeichengruppe mit der Seitenzahl
             p=np.array([A[n-1][:4] for n in z(s)],float).reshape(-1,2);(x0,y0),(x1,y1)=p.min(0)-2,p.max(0)+2;c=F[i%len(F)]

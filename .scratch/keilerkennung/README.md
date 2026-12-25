@@ -61,9 +61,25 @@ Drei gemeinfreie Fotos des Metropolitan Museum (Ur III, 11.217.12, .19 und .21),
 
 Zufällig verschobene Funde treffen gut ein Zehntel bis ein Sechstel. Bei 20 % kleinerem oder 25 % größerem Maßstab bleibt die Reihenfolge gleich (mit echten Tafeln 79 und 77 %). Echte Tafeln im Training helfen also auf echten Fotos aus derselben Zeit wie die Trainingstafeln. Beim Haustier-Foto war das nicht so.
 
-**Vierte Tafel mit hoch aufgelöstem Foto** (60.172, Vorderseite, Tafel rund 1.400 Pixel breit, 100 Keile, dazu 15 verwittert): erste Runde 31 von 100 bei 81 Funden, länger simuliert 30 bei 83, mit echten Tafeln 51 bei 77, Zufall 8 bis 11. Die Reihenfolge der Netze bleibt, das Ergebnis ist aber deutlich schlechter als auf den drei Schwarz-Weiß-Fotos. An der Auflösung liegt es nicht, die Netze rechnen alle Fotos auf dieselbe Keilgröße herunter. Kehrt man hell und dunkel um, stimmen 64 statt 55 (Ausschnitt um die Tafel, 88 und 84 Funde). Das spricht dafür, dass die andere Lichtrichtung mitspielt, ist aber nur an diesem einen Foto geprüft. Dazu kommt die fleckige Oberfläche. Über alle vier Tafeln: 72 % gefunden, 28 % falsch mit echten Tafeln, 55 % und 45 % länger simuliert.
+**Vierte Tafel mit hoch aufgelöstem Foto** (60.172, Vorderseite, Tafel rund 1.400 Pixel breit, 100 Keile, dazu 15 verwittert): erste Runde 31 von 100 bei 81 Funden, länger simuliert 30 bei 83, mit echten Tafeln 51 bei 77, Zufall 8 bis 11. Die Reihenfolge der Netze bleibt, das Ergebnis ist aber deutlich schlechter als auf den drei Schwarz-Weiß-Fotos. An der Auflösung liegt es nicht, die Netze rechnen alle Fotos auf dieselbe Keilgröße herunter. Kehrt man hell und dunkel um, stimmen 64 statt 55 (Ausschnitt um die Tafel, 88 und 84 Funde). Die Vermutung, es liege an der Lichtrichtung, hat sich in der vierten Runde nicht bestätigt. Dazu kommt die fleckige Oberfläche. Über alle vier Tafeln: 72 % gefunden, 28 % falsch mit echten Tafeln, 55 % und 45 % länger simuliert.
 
 Grenzen: vier Tafeln, alle Ur III, Verwaltungstexte. Die Vermessung ist nicht von einer Fachperson geprüft. 47 Keile an verwitterten Stellen zählen nicht mit. Die ersten drei Fotos sind nur rund 800 Pixel breit, mehr gibt das Museum nicht heraus.
+
+## Vierte Runde: vielfältigeres Licht im Training
+
+Anlass war 60.172. Beim Nachsehen zeigte sich: Das Licht kam im Training schon immer aus zufälligen Richtungen, und `foto_real` ist auf sechs beleuchteten Testseiten aus acht Richtungen ähnlich gut (62 bis 71 % gefunden). Neu sind deshalb mehrere Lampen, weiche Schatten, ausgebrannte Lichter (`licht`) und zusätzlich fleckige Oberfläche (`flecken`). `kontrolle` lernt gleich lange mit der alten Beleuchtung. Alle drei setzen auf `foto_real` auf, 1.500 Schritte, Schwelle 0,25 von den Prüfseiten.
+
+Zur Kontrolle ist eine fünfte Tafel vermessen (86.11.248a, Rückseite, 105 Keile, dazu 9 verwittert), bevor ein Ergebnis darauf zu sehen war.
+
+| Netz | 11.217.12 (65) | 11.217.19 (99) | 11.217.21 (75) | 60.172 (100) | 86.11.248a (105) | zusammen gefunden / falsch |
+|---|---|---|---|---|---|---|
+| länger simuliert | 50 | 54 | 53 | 30 | 67 | 57 % / 45 % |
+| `foto_real` (bisher) | 51 | 74 | 68 | 51 | 71 | 71 % / 28 % |
+| `kontrolle` | 49 | 75 | 64 | 59 | 73 | 72 % / 29 % |
+| `licht` | 49 | 72 | 58 | 49 | 74 | 68 % / 29 % |
+| `flecken` | 50 | 72 | 62 | 48 | 74 | 69 % / 29 % |
+
+**Vielfältigeres Licht hilft nicht.** Auch auf den Testseiten ist kein Gewinn zu sehen (62 bis 66 % gefunden, 36 bis 39 % falsch). Die Unterschiede zwischen den vier Netzen mit echten Tafeln sind klein, bei einem Durchlauf je Netz kann das Zufall sein. Dass `kontrolle` auf 60.172 mehr findet, ist deshalb kein Beleg. Warum 60.172 schwer ist, bleibt offen. Am Farbfoto allein liegt es nicht, 86.11.248a ist auch eines. Empfehlung: `foto_real` behalten.
 
 ## Ablauf
 
@@ -77,6 +93,7 @@ Python mit torch, numpy, scipy, opencv. Der Arbeitsordner steht in `KEIL_ARBEIT`
 6. `python foto-varianten.py zeilen.png $KEIL_ARBEIT/schrift.json schrift`, ebenso fremd, beide und eigen, dann `python messen-varianten.py`
 7. Zweite Runde: `python tafelseiten.py MaiCuBeDa_Annotations_Mixed.zip`, `python lern-echt.py foto real 2200` (ebenso `foto sim`, `licht4 real`, `tiefe real`, je rund 40 Minuten, überschreibt vorhandene Netze gleichen Namens), `python messen-echt.py foto,foto_sim,foto_real 4 zeilen.png`, `python messen-varianten.py foto_sim`
 8. Dritte Runde: `python messen-met.py <Fotoordner>`, dann `python bild-met.py <Fotoordner> <Zielordner>` (Ergebnisbilder) und `python pruefblatt.py <Fotoordner> <Zielordner>` (Prüfblätter als PDF, braucht matplotlib)
+9. Vierte Runde: `python lern-licht.py kontrolle 1500` (ebenso `licht`, `flecken`, je rund 25 Minuten), `python messen-licht.py foto_licht`, `python messen-met.py <Fotoordner> foto_licht:0.25`
 
 ## Daten
 

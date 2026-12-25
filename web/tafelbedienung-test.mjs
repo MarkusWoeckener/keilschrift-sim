@@ -231,12 +231,23 @@ export async function checkControls({call,evaluate,ready,url}){
   await evaluate("byId('clay').scrollIntoView({block:'center'})");
   const tips=await evaluate(`board.render(),(()=>{const r=byId('overlay').getBoundingClientRect();
     return [['s',64.5,85],['a',98.5,55],['a',109,138.5],['d',286,143]].map(([k,x,y])=>[k,r.x+x/333*r.width,r.y+y/227*r.height]);})()`);
+  // Die Keile der Umzeichnung sind länger als tiefe Eindrücke im Grundwinkel: dafür den Griffel flacher stellen.
   const put=async(k,x,y)=>{
-    await evaluate(`document.querySelector('[data-tool="${k}"]').click()`);
+    const id=k+(k==='d'?2:3);
+    for(let i=0;i<4&&await evaluate('board.stylusKey()')!==id;i++)await evaluate(`document.querySelector('[data-tool="${k}"]').click()`);
+    assert.equal(await evaluate('board.stylusKey()'),id);
     await call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
+    if(k!=='d'&&flach)for(let i=0;i<20&&+(await variant()).match(/(\d+)°$/)[1]>7;i++)
+      await call('Input.dispatchMouseEvent',{type:'mouseWheel',x,y,deltaX:0,deltaY:100});
     for(const type of ['mousePressed','mouseReleased'])await call('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1});
     await loaded();
   };
+  let flach=false;
+  for(const [k,x,y] of tips)await put(k,x,y);
+  await click('compare');
+  assert.match(await evaluate("byId('compareResult').textContent"),/^2 Keile von 4 passen\. 2 Keile zu kurz \(blau\)/,'Kurze Keile gemeldet');
+  assert.equal(await evaluate("byId('overlayMarks').querySelectorAll('[data-vergleich=laenge]').length"),2);
+  await click('clear');flach=true;
   for(const [k,x,y] of tips)await put(k,x,y);
   assert.equal(await evaluate("parseInt(byId('count').value,10)"),4,'Vier Keile gesetzt');
   await click('compare');

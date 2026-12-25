@@ -178,12 +178,16 @@ const Atf=(()=>{
     if(/^akk/.test(l))return 'na';
     return 'noto';
   }
+  // CDLI schreibt oft nur „akk“, ohne Epoche. Bekannte Werkreihen im Namen des Textes verraten sie trotzdem.
+  const REIHEN=[[/^(ARM\s|AbB\s|RIME\s+0?4\.)|Codex Hammura/i,'ob'],[/^(SAA|RIMA|RINAP)\s/i,'na'],[/^RIMB\s/i,'nb']];
+  const ohneEpoche=tafel=>/^akk$/i.test((tafel&&tafel.sprache)||'');
+  const stilAusName=tafel=>(REIHEN.find(([muster])=>muster.test((tafel&&tafel.name)||''))||[])[1]||'';
   // Kurzer, fester Schlüssel einer Tafel für ihren eigenen Schreibverlauf.
   function tafelSchluessel(tafel,text){
     if(tafel.nummer)return tafel.nummer.replace(/[^\w-]/g,'');
     let h=2166136261;for(const c of String(text))h=Math.imul(h^c.codePointAt(0),16777619)>>>0;
     return 'text-'+h.toString(36);
   }
-  return {schluessel,anzeige,nutzeZeichenliste,nachschlagen,liesATF,liesZeile,eintrag,zeichenText,sechziger,stilFuerSprache,tafelSchluessel,SPRACHE,SEITEN,ZUSTAND,DEUTEZEICHEN};
+  return {schluessel,anzeige,nutzeZeichenliste,nachschlagen,liesATF,liesZeile,eintrag,zeichenText,sechziger,stilFuerSprache,ohneEpoche,stilAusName,tafelSchluessel,SPRACHE,SEITEN,ZUSTAND,DEUTEZEICHEN};
 })();
 if(typeof Zeichenliste!=='undefined')Atf.nutzeZeichenliste(Zeichenliste);

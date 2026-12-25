@@ -13,6 +13,7 @@ function openAtfReference(reference,{onTafelWechsel=()=>{}}={}){
   reference.innerHTML=`<div class="head"><h2 id="referenceTitle">ATF-Vorlage</h2></div>
 <div class="body atf">
 <p id="atfTafel"></p>
+<div id="atfEpoche"></div>
 <p id="atfFehler" role="alert"></p>
 <div id="atfAktuell" aria-live="polite">
 <p id="atfOrt"></p>
@@ -166,7 +167,9 @@ function openAtfReference(reference,{onTafelWechsel=()=>{}}={}){
 
   let schriftAuftrag=0;
   async function schriftSetzen(){
-    stil=stilWahl==='auto'?Atf.stilFuerSprache(tafel&&tafel.sprache):stilWahl;
+    stil=stilWahl==='auto'?KeilSchriften.stilFuerTafel(tafel):stilWahl;
+    const wahlEpoche=stilWahl==='auto'&&tafel?KeilSchriften.epochenWahl(tafel,()=>{schriftSetzen();el('atfEpoche').querySelector('select')?.focus();}):null;
+    el('atfEpoche').replaceChildren(...(wahlEpoche?[wahlEpoche]:[]));
     const auftrag=++schriftAuftrag;
     el('atfSchriftinfo').textContent='Schrift wird geladen …';
     const wahl=await KeilSchriften.waehlen(stil);

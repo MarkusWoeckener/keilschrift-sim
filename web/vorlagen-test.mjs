@@ -5,7 +5,7 @@ export async function checkTemplates({call,evaluate,ready,url}){
   const loaded=()=>ready('typeof board!=="undefined" && !!board');
   await loaded();
   assert.deepEqual(await evaluate("Array.from(byId('template')?.options||[],o=>o.text)"),
-    ['Keilgruppe · N5147','Haustiere · drei Wörter','Eigene Vorlage · ATF-Datei']);
+    ['Erste Schritte · für Anfänger','Keilgruppe · N5147','Haustiere · drei Wörter','Eigene Vorlage · ATF-Datei']);
   const click=id=>evaluate('byId('+JSON.stringify(id)+').click()');
   const count=()=>evaluate("parseInt(byId('count').value,10)");
   async function switchTo(key,code){
@@ -61,9 +61,11 @@ export async function checkTemplates({call,evaluate,ready,url}){
   const groupPicture="byId('photo').src.endsWith('/umzeichnung.svg')?'drawing':byId('photo').src.endsWith('/Original.png')?'original':byId('photo').src";
   const animalPicture="byId('referenceImage').querySelector('image')?'original':'drawing'";
   async function checkButtonCycle(tool,labels){
-    for(const [index,label] of [...labels,labels[0]].entries()){
+    // Ohne gespeicherte Wahl beginnt jede Stellung mit „mittel“, der zweiten Tiefe.
+    for(let i=0;i<=labels.length;i++){
+      const index=(i+1)%labels.length;
       await evaluate(`document.querySelector('[data-tool=${tool}]').click()`);
-      const text=await variant(),prefix=`${tool.toUpperCase()} · ${label} (${index%labels.length+1} von ${labels.length}) · `;
+      const text=await variant(),prefix=`${tool.toUpperCase()} · ${labels[index]} (${index+1} von ${labels.length}) · `;
       assert(text.startsWith(prefix)&&/^\d+°$/.test(text.slice(prefix.length)),text);
     }
   }
@@ -78,7 +80,7 @@ export async function checkTemplates({call,evaluate,ready,url}){
   await stamp();await click('undo');
   await checkPicture('haustiere/zeilen.png',animalPicture);
   await click('showRef');
-  await switchTo('Home',36);
+  await switchTo('ArrowUp',38);
   assert(await evaluate("byId('reference').hidden && byId('template').value==='n5147'"));
   assert(await evaluate("!document.querySelector('[data-tool=f]').hidden && !document.querySelector('[data-tool=e]').hidden"));
   await click('showRef');
@@ -93,6 +95,7 @@ export async function checkTemplates({call,evaluate,ready,url}){
       await call('Input.dispatchKeyEvent',{type,key:'a',code:'KeyA'});
   };
   await evaluate("byId('clay').focus()");
+  await keyA();await keyA();
   const original=await variant();
   assert.match(original,/flach/);
   const cutArea=()=>evaluate('board.fields.reduce((area,height)=>area+(height<0),0)');
@@ -115,12 +118,12 @@ export async function checkTemplates({call,evaluate,ready,url}){
   console.log(`N5147 waagerecht: flach ${flatArea}, tief ${deepArea} vertiefte Rasterpunkte.`);
   await keyA();
   assert.equal(await variant(),original);
-  await keyA();
+  await keyA();await keyA();
   const remembered=await variant();
   await click('undo');await click('undo');
   await switchTo('ArrowDown',40);
-  assert.match(await variant(),/A · flach/);
-  await switchTo('Home',36);
+  assert.match(await variant(),/A · mittel/);
+  await switchTo('ArrowUp',38);
   assert.equal(await variant(),remembered);
   await evaluate("document.querySelector('[data-tool=s]').click();document.querySelector('[data-tool=a]').click()");
   assert.equal(await variant(),remembered,'Nach dem Stellungswechsel bleibt die Tiefe von A erhalten');
@@ -134,7 +137,7 @@ export async function checkTemplates({call,evaluate,ready,url}){
   await click('redo');assert.equal(await count(),animals+1);
   await evaluate("byId('words').firstElementChild.click();byId('signs').firstElementChild.click()");
   assert.equal(await count(),animals+1);
-  await switchTo('Home',36);
+  await switchTo('ArrowUp',38);
   await call('Page.reload');await loaded();
   assert.equal(await evaluate("byId('template').value"),'n5147');
   await evaluate("document.querySelector('[data-tool=a]').click()");

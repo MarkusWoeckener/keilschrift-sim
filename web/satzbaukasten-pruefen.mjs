@@ -144,6 +144,13 @@ export async function checkPhrases({call,evaluate,url,einzeldatei=false}){
   await evaluate("document.getElementById('zurueck').click()");
   for(let i=0;i<50&&!await evaluate("typeof satzbaukasten!=='undefined'&&document.readyState==='complete'");i++)await new Promise(r=>setTimeout(r,100));
   await loaded();
+  // Getippt, nicht übertragen und zur Startseite: Sie nennt den neuen Satz.
+  await evaluate("document.querySelector('#sprachen [data-wert=sux]').click();document.querySelector('#muster [data-wert=liste]').click();byId('satz').value='9 Schafe';document.querySelector('.startLink').click()");
+  for(let i=0;i<50&&!await evaluate("!!document.getElementById('wahlSatz')&&document.readyState==='complete'");i++)await new Promise(r=>setTimeout(r,100));
+  assert.match(await evaluate("document.getElementById('wahlSatz').textContent"),/Zuletzt: 9 Schafe/);
+  await evaluate("document.getElementById('wahlSatz').click()");
+  for(let i=0;i<50&&!await evaluate("typeof satzbaukasten!=='undefined'&&document.readyState==='complete'");i++)await new Promise(r=>setTimeout(r,100));
+  await loaded();
   await evaluate("byId('bigUi').click()");
   assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"),'Große Bedienung ohne waagrechtes Rollen');
   await evaluate("byId('bigUi').click()");

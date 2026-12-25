@@ -220,6 +220,8 @@ const satzbaukasten=(()=>{
     if(!schreiben(appSpeicher,{text:byId('atf').value,tafel:0,zeile:0,schrift:alt.schrift||'auto',groesse:alt.groesse||1})){meldung('Der Browser-Speicher ist gesperrt, die Übergabe ging nicht.');return;}
     location.href='index.html?von=satzbaukasten#atf';
   };
+  // Auch auf dem Weg zur Startseite geht ein getippter Satz nicht verloren.
+  document.querySelector('.startLink').addEventListener('click',()=>{uebernehmen();});
   byId('speichern').onclick=()=>{
     if(!uebernehmen())return;
     const text=byId('atf').value,name=text.match(/^&(\S+)/)[1]+'.atf';

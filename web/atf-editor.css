@@ -116,7 +116,7 @@
 /* Drucken: nur die Vorschau, schwarz auf weiß. */
 @media print{
   :root,:root[data-theme=dark]{background:#fff;color:#000;font-size:12pt}
-  .bar,.dateiLeiste,#meldung,#arbeitsflaeche>section:first-child,#vorschau .head,.vorschauSchrift,.atfLizenz,#tipp,dialog{display:none!important}
+  .bar,.dateiLeiste,#meldung,#arbeitsflaeche>section:first-child,#vorschau .head,.vorschauSchrift,.atfLizenz,.epoche,#tipp,dialog{display:none!important}
   main{padding:0;max-width:none}#arbeitsflaeche{display:block}#vorschau{border:0;background:#fff}
   #vorschauInhalt{max-height:none;overflow:visible;border:0;padding:0}
   .vZeile{break-inside:avoid;cursor:default}.vZeile.aktuell,.vZeile:hover{background:none;box-shadow:none}.vKeil .hier{background:none;box-shadow:none}

@@ -88,6 +88,12 @@ assert.deepEqual(plain(Atf.liesATF('Das ist keine ATF-Datei.')), []);
 assert.deepEqual(plain(['sux', 'akk-x-oldbab', 'akk-x-neoass', 'akk-x-neobab', 'hit', 'sux-x-ur3', 'akk', 'qpn'].map(Atf.stilFuerSprache)),
   ['ob', 'ob', 'na', 'nb', 'hit', 'ur3', 'na', 'noto']);
 
+// CDLI nennt oft nur „akk“: Die Epoche kommt dann aus bekannten Werkreihen im Namen oder von Hand.
+const nur = name => ({ sprache: 'akk', name });
+assert.deepEqual(plain(['ARM 01, 001', 'RIME 4.03.06.add21 (Codex Hammurapi) composite', 'AbB 01, 005', 'SAA 01, 001', 'CT 02, 01', 'Armband'].map(n => Atf.stilAusName(nur(n)))),
+  ['ob', 'ob', 'ob', 'na', '', '']);
+assert(Atf.ohneEpoche(nur('x')) && !Atf.ohneEpoche({ sprache: 'akk-x-oldbab' }) && !Atf.ohneEpoche({ sprache: 'sux' }) && !Atf.ohneEpoche(null));
+
 // Jede Tafel hat ihren eigenen Schreibverlauf: nach &P-Nummer, sonst nach dem Text.
 assert.equal(Atf.tafelSchluessel(haus, 'egal'), 'P228735');
 const ohne = Atf.liesATF('1. a')[0];

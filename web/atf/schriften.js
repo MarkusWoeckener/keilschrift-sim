@@ -97,5 +97,35 @@ const KeilSchriften=(()=>{
     if(stil==='segoe'&&!treffer)hinweis='Segoe UI Historic wurde nicht gefunden, angezeigt wird Noto Sans Cuneiform.';
     return {stapel,angezeigt,hinweis};
   }
-  return {FREI,STILE,laden,waehlen,eigeneDatei,eigeneWiederholen};
+  // Schrift eines Textes. Nennt er keine Epoche (nur „akk“), gilt die eigene Wahl zu seiner Nummer, dann die aus dem
+  // Namen erkannte Epoche, sonst Neuassyrisch. Die Wahl teilen sich Schreib-App und ATF-Editor.
+  const epochenSpeicher='atf-epochen-v1',EPOCHEN=['ob','na','nb'];
+  let epochen={};
+  function epochenLesen(){
+    try{const v=JSON.parse(localStorage.getItem(epochenSpeicher));if(v&&typeof v==='object')epochen=v;}catch{}
+    return epochen;
+  }
+  const gewaehlteEpoche=tafel=>{const e=epochenLesen()[tafel.nummer||'ohne'];return EPOCHEN.includes(e)?e:'';};
+  function stilFuerTafel(tafel){
+    if(!Atf.ohneEpoche(tafel))return Atf.stilFuerSprache(tafel&&tafel.sprache);
+    return gewaehlteEpoche(tafel)||Atf.stilAusName(tafel)||Atf.stilFuerSprache(tafel.sprache);
+  }
+  // Auswahl der Epoche für einen Text ohne Angabe, sonst null.
+  function epochenWahl(tafel,aendern){
+    if(!Atf.ohneEpoche(tafel))return null;
+    const eigene=gewaehlteEpoche(tafel),erkannt=Atf.stilAusName(tafel),auto=STILE[erkannt||Atf.stilFuerSprache(tafel.sprache)].label;
+    const p=document.createElement('p'),l=document.createElement('label'),s=document.createElement('select'),info=document.createElement('span');
+    p.className='epoche';l.className='atfWahl';
+    s.append(new Option(erkannt?auto+' (am Namen erkannt)':'Bitte wählen',''),...EPOCHEN.map(id=>new Option(STILE[id].label,id)));
+    s.value=eigene;
+    s.onchange=()=>{
+      epochenLesen();if(s.value)epochen[tafel.nummer||'ohne']=s.value;else delete epochen[tafel.nummer||'ohne'];
+      try{localStorage.setItem(epochenSpeicher,JSON.stringify(epochen));}catch{}
+      aendern();
+    };
+    info.textContent=eigene||erkannt?'':'Der Text nennt keine Epoche. Gezeigt wird '+auto+'.';
+    l.append('Epoche der Schrift ',s);p.append(l,' ',info);
+    return p;
+  }
+  return {FREI,STILE,stilFuerTafel,epochenWahl,laden,waehlen,eigeneDatei,eigeneWiederholen};
 })();

@@ -32,8 +32,8 @@ export async function checkTone({call,evaluate,ready,events,url}){
   const mark=()=>evaluate('window.tonStart=performance.now();true');
   // Abweichung vom Höhenfeld-Abdruck derselben Aktion auf leerer Tafel, RMS über alle berührten Zellen in mm.
   const deviation=action=>evaluate(`(()=>{
-    const n=561*401,ref=new Float32Array(n);
-    Hoehenfeld.eindruecken(ref,561,401,Griffel.aufloesen(${JSON.stringify(action)}));
+    const n=1441*1521,ref=new Float32Array(n);
+    Hoehenfeld.eindruecken(ref,1441,1521,Griffel.aufloesen(${JSON.stringify(action)}));
     let q=0,c=0;for(let i=0;i<n;i++){const z=Math.round(ref[i]/1e-4);if(!z&&!board.fields[i])continue;q+=((z-board.fields[i])*1e-4)**2;c++;}
     return Math.sqrt(q/c);
   })()`);
@@ -56,7 +56,7 @@ export async function checkTone({call,evaluate,ready,events,url}){
     const frames=await evaluate('board.engine.statistik.bilder');
     await mark();await space();
     const action=(await journal()).actions.at(-1);
-    assert.deepEqual(action.slice(3),[tool==='d'?43:11,'mpm-webgpu-v2'],'Neuer Abdruck als Simulation');
+    assert.deepEqual(action.slice(3),[tool==='d'?43:11,'mpm-webgpu-v3'],'Neuer Abdruck als Simulation');
     assert(await evaluate('board.engine.rechnet'),'Abdruck rechnet asynchron');
     assert.match(await tone(),/rechnet/);
     times[tool+'Warten']=Math.round(await idle(tool));
@@ -71,7 +71,7 @@ export async function checkTone({call,evaluate,ready,events,url}){
     assert.match(await tone(),/^Ton: genaue Simulation auf der Grafikkarte$/);
   }
   // Schnelle Klicks: alle in Reihenfolge im Verlauf, alle gerechnet.
-  const computed=await evaluate("board.engine.statistik.modelle['mpm-webgpu-v2']");
+  const computed=await evaluate("board.engine.statistik.modelle['mpm-webgpu-v3']");
   // Neben der Mitte: ein Keil in der Mitte nach „Tafel leeren“ läge schon als Stand vor.
   await click('clear');await evaluate("byId('clay').focus()");await key('a','KeyA');
   await right();await space();await right();await space();await right();await space();
@@ -79,7 +79,7 @@ export async function checkTone({call,evaluate,ready,events,url}){
   assert.deepEqual(quick.map(a=>a[1]-quick[0][1]),[0,40,80],'Reihenfolge der schnellen Klicks');
   assert.equal(await evaluate("byId('count').value"),'3 Keile','Zähler sofort');
   await idle('schnelle Klicks');
-  assert.equal(await evaluate("board.engine.statistik.modelle['mpm-webgpu-v2']")-computed,3);
+  assert.equal(await evaluate("board.engine.statistik.modelle['mpm-webgpu-v3']")-computed,3);
   const three=await fingerprint();
   // Rückgängig während der Rechnung: danach entspricht die Tafel dem Verlauf.
   await right();await space();await click('undo');
@@ -100,10 +100,10 @@ export async function checkTone({call,evaluate,ready,events,url}){
   await evaluate('MpmGpu.geraet.destroy();true');
   await idle('Geräteverlust');
   const lost=(await journal()).actions.at(-1);
-  assert.equal(lost[4],'hoehenfeld-v1','Abdruck nach Geräteverlust als Höhenfeld gekennzeichnet');
+  assert.equal(lost[4],'hoehenfeld-v2','Abdruck nach Geräteverlust als Höhenfeld gekennzeichnet');
   assert.match(await tone(),/^Ton: einfache Berechnung/);
   await space();
-  assert.equal((await journal()).actions.at(-1)[4],'hoehenfeld-v1','Weitere Abdrücke mit dem Höhenfeld');
+  assert.equal((await journal()).actions.at(-1)[4],'hoehenfeld-v2','Weitere Abdrücke mit dem Höhenfeld');
   assert.equal(await evaluate('board.engine.rechnet'),false,'Höhenfeld rechnet sofort');
   const errors=events.filter(e=>e.method==='Runtime.exceptionThrown'||
     e.method==='Runtime.consoleAPICalled'&&e.params.type==='error'||e.method==='Log.entryAdded'&&e.params.entry.level==='error');
@@ -116,7 +116,7 @@ export async function checkTone({call,evaluate,ready,events,url}){
   assert.match(await tone(),/^Ton: einfache Berechnung · keine Grafikkarte nutzbar/);
   await aimCentre();await key('a','KeyA');await space();
   const fallback=(await journal()).actions.at(-1);
-  assert.equal(fallback[4],'hoehenfeld-v1');
+  assert.equal(fallback[4],'hoehenfeld-v2');
   assert.equal(await evaluate('board.engine.rechnet'),false);
   const rms=await deviation(fallback);
   assert(rms<1e-6,'Höhenfeld ohne WebGPU wie das Höhenfeld selbst: RMS '+rms);

@@ -20,7 +20,7 @@ const tone = run(`abdruckModelle(${nx},${ny})`);
 // ist ein Keil rund 16 mm lang.
 const big = 1401, bigTone = run(`abdruckModelle(${big},${big})`);
 const engine = (size = null) => run('tafelRechner')({ nx: size ?? nx, ny: size ?? ny, unit,
-  modelle: { 'hoehenfeld-v1': (size ? bigTone : tone).heightfield }, ersatz: (size ? bigTone : tone).heightfield,
+  modelle: { 'hoehenfeld-v2': (size ? bigTone : tone).heightfield }, ersatz: (size ? bigTone : tone).heightfield,
   aufloesen: tone.resolve });
 function board(actions, size) {
   const e = engine(size);
@@ -33,16 +33,17 @@ function board(actions, size) {
 // Gemessen wird dort, wo der zweite Keil allein keine Mulde schneidet: Was sich dort ändert, kommt aus der
 // Verdrängung, nicht aus dem Schnitt des zweiten Keils.
 const gap = Math.round(.8 / step);
-const action = cy => ['a3', 280, cy, 11, 'hoehenfeld-v1'];
+const action = cy => ['a3', 280, cy, 11, 'hoehenfeld-v2'];
 const alone = board([action(200)]), other = board([action(200 + gap)]), both = board([action(200), action(200 + gap)]);
 let liveChange = 0;
 for (let i = 0; i < alone.length; i++)
   if (alone[i] * unit < -.02 && other[i] >= 0) liveChange = Math.max(liveChange, Math.abs(both[i] - alone[i]) * unit);
-assert(liveChange >= .1, 'Höhenfeld: Nachbarkeil verformt die erste Mulde nur um ' + liveChange.toFixed(3) + ' mm');
+// Seit der Einstellung an echten Scans sind Wülste flacher und breiter, deshalb 0,08 statt 0,1 mm.
+assert(liveChange >= .08, 'Höhenfeld: Nachbarkeil verformt die erste Mulde nur um ' + liveChange.toFixed(3) + ' mm');
 
 // #38: Derselbe Verlauf ergibt in zwei Läufen bitgleich dieselbe Tafel, auch über einen Zwischenstand hinweg.
 const keys = Object.keys(Griffel.posen), journal = [];
-for (let i = 0; i < 13; i++) journal.push([keys[(i * 5) % keys.length], 120 + 25 * i, 150 + (i * 37) % 120, 8 + (i * 7) % 40, 'hoehenfeld-v1']);
+for (let i = 0; i < 13; i++) journal.push([keys[(i * 5) % keys.length], 120 + 25 * i, 150 + (i * 37) % 120, 8 + (i * 7) % 40, 'hoehenfeld-v2']);
 const once = board(journal), twice = board(journal);
 assert.deepEqual(once, twice, 'Bitgleich in zwei Läufen');
 
@@ -51,11 +52,11 @@ assert.deepEqual(once, twice, 'Bitgleich in zwei Läufen');
 for (const [old, [key, angle]] of Object.entries(Griffel.frueher)) {
   assert.equal(Griffel.posen[key].stellung, old[0], `${old} bleibt in seiner Stellung`);
   assert(tone.valid([old, 280, 200]) && tone.valid([old, 280, 200, angle, 'stempel-v1']), `${old} gilt als gültige Aktion`);
-  assert.deepEqual(board([[old, 280, 200]]), board([[key, 280, 200, angle, 'hoehenfeld-v1']]), `${old} wie ${key} bei ${angle}°`);
+  assert.deepEqual(board([[old, 280, 200]]), board([[key, 280, 200, angle, 'hoehenfeld-v2']]), `${old} wie ${key} bei ${angle}°`);
 }
-assert.deepEqual([...tone.resolve(['aK', 1, 2])], ['a1', 1, 2, 6, 'hoehenfeld-v1']);
-assert.deepEqual([...tone.resolve(['s', 1, 2, 20, 'stempel-v1'])], ['s3', 1, 2, 20, 'hoehenfeld-v1']);
-assert.deepEqual([...tone.resolve(['d2', 1, 2, 30, 'mpm-webgpu-v1'])], ['d2', 1, 2, 30, 'mpm-webgpu-v2']);
+assert.deepEqual([...tone.resolve(['aK', 1, 2])], ['a1', 1, 2, 6, 'hoehenfeld-v2']);
+assert.deepEqual([...tone.resolve(['s', 1, 2, 20, 'stempel-v1'])], ['s3', 1, 2, 20, 'hoehenfeld-v2']);
+assert.deepEqual([...tone.resolve(['d2', 1, 2, 30, 'mpm-webgpu-v1'])], ['d2', 1, 2, 30, 'mpm-webgpu-v3']);
 assert.equal(tone.valid(['x1', 280, 200]), false, 'Unbekannte Kennung');
 assert.equal(tone.valid(['a1', 280, 200, 2]), false, 'Winkel unter dem Bereich');
 
@@ -78,7 +79,7 @@ for (const [pose, { tiefen }] of Object.entries(Griffel.stellungen)) {
   let last = null;
   sizes[pose] = tiefen.map((_, i) => {
     const id = pose + (i + 1), angle = Griffel.grundwinkel(id), centre = (big - 1) / 2;
-    const { length, width } = extents(board([[id, centre, centre, angle, 'hoehenfeld-v1']], big), id, centre, centre, big, big);
+    const { length, width } = extents(board([[id, centre, centre, angle, 'hoehenfeld-v2']], big), id, centre, centre, big, big);
     if (last) assert(length > last.length && width > last.width, `${id} größer als die flachere Stufe`);
     last = { length, width };
     return [+length.toFixed(2), +width.toFixed(2)];
@@ -91,7 +92,7 @@ let compared = 0;
 for (const id of keys) {
   const [low] = Griffel.bereich;
   for (const angle of [...new Set([low, Griffel.grundwinkel(id), 60])]) {
-    const centre = (big - 1) / 2, field = board([[id, centre, centre, angle, 'hoehenfeld-v1']], big);
+    const centre = (big - 1) / 2, field = board([[id, centre, centre, angle, 'hoehenfeld-v2']], big);
     const measured = extents(field, id, centre, centre, big, big);
     // Dreieck der Griffelform in den Achsen der Drehung. An der schlanken Spitze fehlen gerasterte Zellen,
     // dort wächst die Toleranz mit dem Verhältnis von Länge zu Breite.
@@ -110,7 +111,7 @@ for (const id of keys) {
 
 // Natürlicher Ton: Die Handzahl verändert Drehung und Tiefe ein wenig, aber immer gleich.
 {
-  const plainWedge = ['a2', 280, 200, 11, 'hoehenfeld-v1'], base = Griffel.form(plainWedge), seen = new Set();
+  const plainWedge = ['a2', 280, 200, 11, 'hoehenfeld-v2'], base = Griffel.form(plainWedge), seen = new Set();
   for (let n = 1; n < 1000; n++) {
     const hand = Griffel.hand(n);
     assert(Math.abs(hand.drehung) <= 2.5 && Math.abs(hand.tiefe - 1) <= .07);

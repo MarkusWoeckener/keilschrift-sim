@@ -2,7 +2,8 @@
 // Griffelauswahl (#43). Tasten und Schaltflächen rufen dieselbe Wahl auf. Alle Vorlagen nutzen denselben Griffel
 // (web/griffelform.js): fünf Stellungen mit je einigen Eindrucktiefen.
 // Griffelwinkel (#34): je Stellung gemerkt, ohne Einstellung gilt der Grundwinkel, ganze Grad im Bereich.
-function stylusSelection(griffel){
+// anfang: Nummer der Tiefe ohne gespeicherte Wahl. Die App beginnt mit „mittel“, so groß wie die meisten Vorlagenkeile.
+function stylusSelection(griffel,{anfang=0}={}){
   const choices={};
   for(const [key,pose] of Object.entries(griffel.posen))(choices[pose.stellung]??=[]).push(key);
   const memory={};
@@ -37,7 +38,7 @@ function stylusSelection(griffel){
     restore(saved,active=direction,savedAngles){
       for(const [pose,ids] of Object.entries(choices)){
         const value=saved?.[pose],key=griffel.frueher[value]?.[0]??value;
-        memory[pose]=ids.includes(key)?key:ids[0];
+        memory[pose]=ids.includes(key)?key:ids[Math.min(anfang,ids.length-1)];
       }
       angles={};
       const [low,high]=griffel.bereich;

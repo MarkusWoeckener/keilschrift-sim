@@ -182,7 +182,7 @@ function memoryStates() {
     } };
 }
 function engine({ speicher = null, extra = {}, onFallback } = {}) {
-  return run('tafelRechner')({ nx, ny, unit, modelle: { 'hoehenfeld-v1': models.heightfield, ...extra }, ersatz: models.heightfield,
+  return run('tafelRechner')({ nx, ny, unit, modelle: { 'hoehenfeld-v2': models.heightfield, ...extra }, ersatz: models.heightfield,
     aufloesen: models.resolve, speicher, beiRueckfall: onFallback });
 }
 
@@ -195,14 +195,14 @@ function engine({ speicher = null, extra = {}, onFallback } = {}) {
   const board = context.boardStorage(storage).open(key, models.valid);
   board.claim();
   assert.equal(board.state, 'saved', 'Alter Verlauf ist gültig');
-  const today = legacy.actions.map(a => a && [...run('Griffel').aufloesen(a), 'hoehenfeld-v1']);
+  const today = legacy.actions.map(a => a && [...run('Griffel').aufloesen(a), 'hoehenfeld-v2']);
   for (const cursor of [3, 10, 4, 11]) {
     const e = engine(), f = engine();
     e.ziel(key, board.journal.actions, cursor);
     f.ziel(otherKey, today, cursor);
     assert.deepEqual(e.fields, f.fields, 'Frühere Tafel wie mit heutigen Kennungen bei Cursor ' + cursor);
   }
-  assert(models.valid(['a2', 1, 2, 25, 'hoehenfeld-v1']));
+  assert(models.valid(['a2', 1, 2, 25, 'hoehenfeld-v2']));
   assert(!models.valid(['a2', 1, 2, 61]), 'Winkel außerhalb des Bereichs');
   assert(!models.valid(['a2', 1, 2, 11.5]), 'Nur ganze Grad');
   assert(!models.valid(['a2', 1, 2, 11, 'unbekannt']), 'Unbekanntes Modell');
@@ -210,7 +210,7 @@ function engine({ speicher = null, extra = {}, onFallback } = {}) {
 
 // Live-Tafel: Rückgängig rechnet vom nächsten Zwischenstand aus, gespeicherte Stände sparen das Rechnen beim Laden.
 const live = [];
-for (let i = 0; i < 60; i++) live.push([['a3', 's2', 'd3'][i % 3], 60 + (i * 47) % 440, 60 + (i * 29) % 280, 6 + (i * 5) % 50, 'hoehenfeld-v1']);
+for (let i = 0; i < 60; i++) live.push([['a3', 's2', 'd3'][i % 3], 60 + (i * 47) % 440, 60 + (i * 29) % 280, 6 + (i * 5) % 50, 'hoehenfeld-v2']);
 const states = memoryStates();
 const first = engine({ speicher: states });
 await first.ziel(key, live, 60, { speichern: true });
@@ -270,10 +270,10 @@ assert(states.data.size > 0 && states.data.size <= 16, 'Gespeicherte Stände je 
   let available = true;
   const slow = { async: true, verfuegbar: async () => available,
     async eindruecken(field, action, { beiBild }) { order.push(action.slice(0, 3).join()); await tick(); beiBild(copy => copy[0] = 0); models.heightfield.eindruecken(field, action); } };
-  const sim = live.slice(0, 4).map(a => [...a.slice(0, 4), 'mpm-webgpu-v2']);
-  const slowly = engine({ extra: { 'mpm-webgpu-v2': slow } });
+  const sim = live.slice(0, 4).map(a => [...a.slice(0, 4), 'mpm-webgpu-v3']);
+  const slowly = engine({ extra: { 'mpm-webgpu-v3': slow } });
   for (let c = 1; c <= 4; c++) await slowly.ziel(key, sim, c);
-  const quickly = engine({ extra: { 'mpm-webgpu-v2': slow } });
+  const quickly = engine({ extra: { 'mpm-webgpu-v3': slow } });
   order.length = 0;
   for (let c = 1; c <= 4; c++) quickly.ziel(key, sim, c);
   assert.equal(quickly.rechnet, true);
@@ -288,19 +288,19 @@ assert(states.data.size > 0 && states.data.size <= 16, 'Gespeicherte Stände je 
   // Ohne Grafikkarte: Ein neuer Abdruck wird als Höhenfeld gekennzeichnet und so gerechnet.
   available = false;
   const journal = sim.map(a => a.slice()), retagged = [];
-  const fallback = engine({ extra: { 'mpm-webgpu-v2': slow }, onFallback: (index, action) => {
-    if (action !== journal[index]) return false; action[4] = 'hoehenfeld-v1'; retagged.push(index); return true; } });
+  const fallback = engine({ extra: { 'mpm-webgpu-v3': slow }, onFallback: (index, action) => {
+    if (action !== journal[index]) return false; action[4] = 'hoehenfeld-v2'; retagged.push(index); return true; } });
   await fallback.ziel(key, journal, 4);
   assert.deepEqual(retagged, [0, 1, 2, 3]);
-  assert(journal.every(a => a[4] === 'hoehenfeld-v1'));
+  assert(journal.every(a => a[4] === 'hoehenfeld-v2'));
   const plain = engine();
   plain.ziel(key, journal, 4);
   assert.deepEqual(fallback.fields, plain.fields);
   // Ältere Simulationsabdrücke ohne Grafikkarte: Höhenfeld als Ersatz, die Kennung bleibt.
-  const substitute = engine({ extra: { 'mpm-webgpu-v2': slow } });
+  const substitute = engine({ extra: { 'mpm-webgpu-v3': slow } });
   await substitute.ziel(key, sim, 4);
   assert.equal(substitute.statistik.ersatz, 4);
-  assert(sim.every(a => a[4] === 'mpm-webgpu-v2'));
+  assert(sim.every(a => a[4] === 'mpm-webgpu-v3'));
 }
 
 // Einzelne Keile ändern: löschen und verschieben ergeben dieselbe Tafel wie ein Verlauf, der gleich so geschrieben wurde.
@@ -336,15 +336,33 @@ assert(states.data.size > 0 && states.data.size <= 16, 'Gespeicherte Stände je 
 {
   const { TafelGroessen } = createRequire(import.meta.url)('./tafelkoerper.js'), wirksam = run('wirksameKeile');
   const start = { actions: [live[0], ['verschoben', 0, 100, 100], null, live[1]], cursor: 4 };
-  const larger = TafelGroessen.umrechnen(start, 'klein', 'gross', wirksam);
+  const larger = TafelGroessen.umrechnen(start, 'quittung', 'liste', wirksam);
   assert.equal(larger.gekuerzt, false);
-  assert.deepEqual(larger.actions[3].slice(1, 3), [live[1][1] + 360, live[1][2] + 520]);
-  assert.deepEqual(larger.actions[1], ['verschoben', 0, 460, 620]);
-  assert.deepEqual(plain(TafelGroessen.umrechnen(larger, 'gross', 'klein', wirksam).actions), plain(start.actions));
-  const edge = ['a1', 5, 5, 11, 'hoehenfeld-v1'];
-  assert.equal(TafelGroessen.umrechnen({ actions: [edge], cursor: 1 }, 'gross', 'klein', wirksam), null, 'Keil am Rand passt nicht');
-  const old = TafelGroessen.umrechnen({ actions: [edge, null], cursor: 2 }, 'gross', 'klein', wirksam);
+  assert.deepEqual(larger.actions[3].slice(1, 3), [live[1][1] + 80, live[1][2] + 520]);
+  assert.deepEqual(larger.actions[1], ['verschoben', 0, 180, 620]);
+  assert.deepEqual(plain(TafelGroessen.umrechnen(larger, 'liste', 'quittung', wirksam).actions), plain(start.actions));
+  const edge = ['a1', 5, 5, 11, 'hoehenfeld-v2'];
+  assert.equal(TafelGroessen.umrechnen({ actions: [edge], cursor: 1 }, 'liste', 'quittung', wirksam), null, 'Keil am Rand passt nicht');
+  const old = TafelGroessen.umrechnen({ actions: [edge, null], cursor: 2 }, 'liste', 'quittung', wirksam);
   assert.deepEqual(plain(old), { actions: [], cursor: 0, gekuerzt: true }, 'Nicht mehr sichtbare Keile verhindern die kleine Tafel nicht');
+  // Tafeln früherer Größen kommen vollständig in die Mitte der kleinsten echten Tafel, samt Rückgängig und Einstellungen.
+  for (const [id, { nx: w, ny: h }] of [['klein', { nx: 561, ny: 401 }], ['mittel', { nx: 1121, ny: 801 }], ['gross', { nx: 1281, ny: 1441 }]]) {
+    const corners = [['a1', 0, 0, 11, 'hoehenfeld-v1'], null, ['d2', w - 1, h - 1, 43], ['weg', 0], ['verschoben', 0, 3, 4]];
+    const moved = TafelGroessen.erneuern({ actions: corners, cursor: 3, winkel: { a: 7 }, ...(id === 'klein' ? {} : { groesse: id }) });
+    const dx = (1441 - w) / 2, dy = (1521 - h) / 2;
+    assert.deepEqual(moved, { actions: [['a1', dx, dy, 11, 'hoehenfeld-v1'], null, ['d2', w - 1 + dx, h - 1 + dy, 43], ['weg', 0], ['verschoben', 0, 3 + dx, 4 + dy]],
+      cursor: 3, winkel: { a: 7 }, groesse: 'quittung' }, id);
+    assert.equal(TafelGroessen.erneuern(moved), moved);
+  }
+  // Beim Öffnen gehoben, gespeichert erst mit der nächsten Änderung.
+  {
+    const text = JSON.stringify({ actions: [live[0]], cursor: 1 }), store = profile({ [key]: text });
+    const board = context.boardStorage(store, { erneuern: TafelGroessen.erneuern }).open(key, () => true);
+    board.claim();
+    assert.equal(board.journal.groesse, 'quittung');assert.deepEqual(stored(store), JSON.parse(text));
+    assert(board.undo());assert.equal(board.state, 'saved');
+    assert.deepEqual(plain(stored(store)), plain({ ...TafelGroessen.erneuern(JSON.parse(text)), cursor: 0 }));
+  }
   // Ein Verlauf wird mit den Maßen seiner Größe geprüft.
   const storage = profile({ [key]: JSON.stringify({ actions: [['a1', 1200, 1400]], cursor: 1, groesse: 'gross' }) });
   const board = context.boardStorage(storage).open(key, (a, journal) => journal.groesse === 'gross' && a[1] < 1281);

@@ -1,33 +1,30 @@
 'use strict';
-// Abdruckmodell „Höhenfeld mit Verdrängung“ (#34, aus der Studie #35, .scratch/echtzeit-ton/kerne/hoehenfeld.js,
-// Kalibrierung unverändert): 2,5D-Modell nach Sumner, O'Brien und Hodgins (1999),
+// Abdruckmodell „Höhenfeld mit Verdrängung“ (#34, aus der Studie #35): 2,5D-Modell nach Sumner, O'Brien und Hodgins (1999),
 // „Animating Sand, Mud, and Snow“, vereinfacht: Der Griffel schneidet die Tafel in seiner tiefsten Stellung ab
 // (oder in p.bilder Teilschritten). Das verdrängte Volumen jeder Kontaktzelle geht senkrecht zum Rand an die
 // nächste freie Zelle, wird zu einem glatten Wulst verwischt und höchstens bis an die Griffelunterseite
-// aufgetragen. Nur der Anteil anteil11 bis anteil43 (je nach Winkel) wird zum Wulst, der Rest geht wie im
-// MPM-Versuch in die Tiefe. Am Ende federt der Grund um p.rueck der Eindrucktiefe zurück.
+// aufgetragen. Nur ein Teil (anteil) wird zum Wulst, der Rest geht in die Tiefe und in die Verdichtung. In alte
+// Mulden weicht mehr Ton aus (mulde). Am Ende federt der Grund um p.rueck der Eindrucktiefe zurück.
 // Die Hangrutschung (p.rutschen) ist vorhanden, aber abgeschaltet: an der treppigen Kontaktgrenze erzeugt sie Riefen.
 // Feld: Float32Array in mm, Zeilen in y, Schritt Griffel.schritt. Ändert das Feld an Ort und Stelle.
 var Hoehenfeld=(()=>{
-  // Kalibriert mit .scratch/echtzeit-ton/messen.mjs --kalibrieren gegen die früheren vorberechneten Stempel (11° und 43°, bis #43 im Repository).
-  const standard={rand:1.2,anteil11:.45,anteil43:.3,weite:.45,abfall:.6,steigung:.25,rutschen:0,kopf:0,rueck:.08,ueberlauf:0,bilder:1};
-  function anteil(p,winkel){
-    const t=(winkel-11)/32;
-    return Math.max(.15,Math.min(.8,p.anteil11+(p.anteil43-p.anteil11)*t));
-  }
+  // Eingestellt an 3D-Scans echter Abdrücke wie die Tonsimulation (web/mpm.js, .scratch/ton-scans/README.md).
+  // rand, weite, abfall, saum sind Vielfache der Eindrucktiefe, ab ist der Anteil an ihr. Direkt an der Kante ist der
+  // Wulst um den Anteil kante flacher (gerundeter Übergang), kopf ist der Anteil vor der Endfläche.
+  const standard={rand:4,anteil:.38,weite:1.8,abfall:1.6,saum:.25,kante:.5,kopf:.6,mulde:1.5,ab:.3,steigung:.25,rutschen:0,rueck:.08,ueberlauf:0,bilder:1};
   function eindruecken(feld,nx,ny,aktion,optionen={}){
     const p={...standard,...optionen},s=Griffel.schritt,g=Griffel.form(aktion,p.tiefe);
     const [cx,cy]=[aktion[1],aktion[2]];
     let hoch=-Infinity;
     // Rahmen: Griffel bis 0,25 mm über der Tafel plus Rand für Wulste.
-    const [x0,x1,y0,y1]=g.rahmen(.25,-g.tiefe),m=p.rand;
+    const [x0,x1,y0,y1]=g.rahmen(.25,-g.tiefe),m=p.rand*g.tiefe;
     const i0=Math.max(1,Math.floor(cx+(x0-m)/s)),i1=Math.min(nx-2,Math.ceil(cx+(x1+m)/s));
     const j0=Math.max(1,Math.floor(cy+(y0-m)/s)),j1=Math.min(ny-2,Math.ceil(cy+(y1+m)/s));
     if(i0>i1||j0>j1)return {zellen:0};
     const w=i1-i0+1,h=j1-j0+1,n=w*h;
     const unter=new Float32Array(n),phi=new Float32Array(n),fracht=new Float32Array(n),fest=new Uint8Array(n);
     const ablage=new Float32Array(n),delta=new Float32Array(n),nah=new Int32Array(n),vorn=new Uint8Array(n),tief=new Float32Array(n);
-    const k=anteil(p,aktion[3]);
+    const k=p.anteil;
     const bilder=Math.max(1,p.bilder|0);
     for(let b=1;b<=bilder;b++){
       const zTip=-g.tiefe*b/bilder;
@@ -52,14 +49,15 @@ var Hoehenfeld=(()=>{
       ablage.fill(0);
       for(let q=0;q<n;q++){const c=fracht[q];if(!c)continue;const z=nah[q];if(z<0)continue;
         const v=vorn[z]?c*p.kopf:c;ablage[z]+=v;gesamt+=v;}
-      const r=Math.max(1,Math.round(p.weite/s/1.7));
+      const r=Math.max(1,Math.round(p.weite*g.tiefe/s/1.7));
       for(let durchgang=0;durchgang<3;durchgang++){kasten(ablage,w,h,r,1);kasten(ablage,w,h,r,w);}
-      let summe=0;const lam=p.abfall/s;
-      for(let q=0;q<n;q++){if(fest[q]){ablage[q]=0;continue;}const v=ablage[q]*Math.exp(-phi[q]/lam);ablage[q]=v;summe+=v;}
+      let summe=0;const lam=p.abfall*g.tiefe/s,saum=p.saum*g.tiefe/s;
+      for(let q=0;q<n;q++){if(fest[q]){ablage[q]=0;continue;}const v=ablage[q]*Math.exp(-phi[q]/lam)*(1-p.kante*Math.exp(-phi[q]/saum));ablage[q]=v;summe+=v;}
       // Neben der Kontaktfläche begrenzt die Griffelunterseite den Wulst. Was darüber hinausginge,
       // rückt um eine Zelle nach außen (einige Durchläufe), sodass das Volumen erhalten bleibt.
       const faktor=summe>0?gesamt/summe:0;
-      for(let q=0;q<n;q++)ablage[q]*=faktor;
+      for(let q=0;q<n;q++){if(!ablage[q])continue;const i=q%w,j=(q-i)/w,alt=-feld[(j0+j)*nx+i0+i]/g.tiefe;
+        ablage[q]*=faktor*(1+p.mulde*Math.max(0,Math.min(1,alt/p.ab)));}
       for(let it=0;it<p.ueberlauf;it++){
         let verschoben=0;
         for(let j=0;j<h;j++)for(let i=0;i<w;i++){const q=j*w+i,a=ablage[q];if(!a)continue;

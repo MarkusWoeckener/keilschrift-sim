@@ -70,6 +70,14 @@ assert.deepEqual(plain(fehler.map(h => h.meldung)), [
   'Geschweifte Klammer { ist nicht geschlossen.'
 ]);
 
+// Komma am Silbenende: is, = iṣ, it, = iṭ. Ein Komma nach anderen Buchstaben bleibt ein Fehler.
+const komma = S.analysiere("&X000001 = K\n1. is,-s,a-ab#-[tu]\n2. u2-ba-li-it, SZA3 at,#\n3. t,up-pu\n4. udu, ad4");
+assert.deepEqual(plain(komma.hinweise.map(h => [h.zeile, h.meldung])), [[4, 'Unerwartetes Zeichen „,“.']]);
+assert.equal(S.umschriftAnzeige(komma.zeilen[1].teile.slice(komma.zeilen[1].zeichenAb)).slice(0, 5), 'iṣ-ṣa');
+
+// Gleiche Nummer zweimal: beide Texte lägen auf derselben Tafel.
+assert.match(S.analysiere('&X000007 = A\n1. udu\n&X000007 = B\n1. udu').hinweise.map(h => h.zeile + h.meldung).join(), /^2Die Nummer X000007 kommt schon vor/);
+
 // Nackte Zahl ab 60: Hinweis auf die eindeutige 60er-Schreibweise, Tooltip mit der Zerlegung.
 const sechzig = S.analysiere('&X000001 = Z\n1. 75 udu');
 assert.deepEqual(plain(sechzig.hinweise.map(h => [h.art, h.meldung, h.spalte])),

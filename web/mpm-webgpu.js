@@ -11,11 +11,11 @@ function mpmGpuFabrik(){
   const WG=64;
   const shader=`
 struct P { h:f32, dt:f32, inv:f32, c4:f32, ox:f32, oy:f32, oz:f32, bx0:f32, by0:f32,
-  cs:f32, sn:f32, rise:f32, side:f32, damp:f32, n:u32, gx:u32, gy:u32, gz:u32, sx:u32, sy:u32 };
+  cs:f32, sn:f32, rise:f32, side:f32, damp:f32, n:u32, gx:u32, gy:u32, gz:u32, sx:u32, sy:u32, reib:f32 };
 struct T { zTip:f32, toolV:f32 };
 @group(0) @binding(0) var<uniform> p:P;
 @group(0) @binding(1) var<storage,read_write> pos:array<vec4f>;   // x,y,z,Volumen
-@group(0) @binding(2) var<storage,read_write> vel:array<vec4f>;
+@group(0) @binding(2) var<storage,read_write> vel:array<vec4f>;   // Geschwindigkeit, Fließdruck
 @group(0) @binding(3) var<storage,read_write> aff:array<vec4f>;   // C, 3 Zeilen je Teilchen
 @group(0) @binding(4) var<storage,read_write> sig:array<vec4f>;   // Spannung, 3 Zeilen je Teilchen
 @group(0) @binding(5) var<storage,read_write> gm:array<atomic<i32>>; // Masse, Impuls x,y,z je Knoten
@@ -38,6 +38,13 @@ fn faces(X:vec3f,z:f32)->vec4f{
   var f=0.0; var d=d0;
   if(d1>d){f=1.0;d=d1;} if(d2>d){f=2.0;d=d2;}
   return vec4f(d,f,u,w);
+}
+// Kontakt mit Reibung (Coulomb): Eindringen aufheben, Gleiten am Griffel um reib mal diesen Betrag bremsen.
+fn kontakt(u:vec3f,nn:vec3f)->vec3f{
+  let w=vec3f(0.0,0.0,t.toolV); let vn=dot(u-w,nn);
+  if(vn>=0.0){return u;}
+  let r=u-w-vn*nn; let l=length(r);
+  return w+r*max(0.0,1.0+p.reib*vn/max(l,1e-12));
 }
 fn normal(f:i32)->vec3f{
   let e=endS(); let L0=sqrt(e*e+1.0); let L1=sqrt(p.rise*p.rise+p.side*p.side+1.0);
@@ -75,8 +82,7 @@ fn normal(f:i32)->vec3f{
   if(fc.x<0.0){
     var nn=normal(i32(fc.y));
     if(i32(fc.y)!=0 && abs(fc.w)<p.h*0.001){ let lb=sqrt(p.rise*p.rise+1.0); nn=vec3f(p.rise*p.cs/lb,p.rise*p.sn/lb,-1.0/lb); }
-    let vn=u.x*nn.x+u.y*nn.y+(u.z-t.toolV)*nn.z;
-    if(vn<0.0){u=u-vn*nn;}
+    u=kontakt(u,nn);
   }
   if(ix<=4u||ix>=p.gx-5u){u.x=0.0;}
   if(iy<=4u||iy>=p.gy-5u){u.y=0.0;}
@@ -112,8 +118,10 @@ fn normal(f:i32)->vec3f{
   }}
   var norm=0.0;
   for(var a=0;a<3;a++){ for(var c=0;c<3;c++){ var dv=Sn[a][c]; if(a==c){dv-=mean;} norm+=dv*dv; }}
+  // Bleibende Verdichtung: Der mittlere Druck steigt nie über den Fließdruck des Teilchens (vel.w).
+  let druck=max(mean,-vel[q].w);
   let scale=min(1.0,yieldS/sqrt(1.5*norm+1e-30));
-  for(var a=0;a<3;a++){ for(var c=0;c<3;c++){ var hy=0.0; if(a==c){hy=mean;} Sn[a][c]=hy+scale*(Sn[a][c]-hy); }}
+  for(var a=0;a<3;a++){ for(var c=0;c<3;c++){ var hy=0.0; var neu=0.0; if(a==c){hy=mean; neu=druck;} Sn[a][c]=neu+scale*(Sn[a][c]-hy); }}
   sig[3u*q]=vec4f(Sn[0],0.0); sig[3u*q+1u]=vec4f(Sn[1],0.0); sig[3u*q+2u]=vec4f(Sn[2],0.0);
   var Y=X+p.dt*v;
   let fc=faces(Y,t.zTip);
@@ -121,11 +129,10 @@ fn normal(f:i32)->vec3f{
     if(i32(fc.y)!=0 && abs(fc.w)<p.h*0.001){
       Y.z=t.zTip+p.rise*fc.z+p.side*abs(fc.w); v.z=min(v.z,t.toolV+p.rise*(v.x*p.cs+v.y*p.sn));
     } else {
-      let nn=normal(i32(fc.y)); let vn=v.x*nn.x+v.y*nn.y+(v.z-t.toolV)*nn.z;
-      Y=Y-fc.x*nn; if(vn<0.0){v=v-vn*nn;}
+      let nn=normal(i32(fc.y)); Y=Y-fc.x*nn; v=kontakt(v,nn);
     }
   }
-  pos[q]=vec4f(Y,vol); vel[q]=vec4f(v,0.0);
+  pos[q]=vec4f(Y,vol); vel[q]=vec4f(v,vel[q].w);
 }
 fn skinStep(q:u32, src:ptr<storage,array<f32>,read_write>, dst:ptr<storage,array<f32>,read_write>){
   let i=q%p.sx; let j=q/p.sx; let half=p.h*0.5;
@@ -190,10 +197,10 @@ fn skinStep(q:u32, src:ptr<storage,array<f32>,read_write>, dst:ptr<storage,array
     const d=gerät,p=pipelines,n=sz.n,G=sz.gx*sz.gy*sz.gz,ns=sz.sx*sz.sy,S=GPUBufferUsage.STORAGE,C=GPUBufferUsage.COPY_DST,R=GPUBufferUsage.COPY_SRC;
     const puffer=(daten,usage=S|C|R)=>{const b=d.createBuffer({size:Math.max(16,daten.byteLength),usage});d.queue.writeBuffer(b,0,daten);return b;};
     const pos=new Float32Array(4*n),vel=new Float32Array(4*n),aff=new Float32Array(12*n),sig=new Float32Array(12*n);
-    for(let q=0;q<n;q++){pos[4*q]=sz.x[3*q];pos[4*q+1]=sz.x[3*q+1];pos[4*q+2]=sz.x[3*q+2];pos[4*q+3]=1;}
+    for(let q=0;q<n;q++){pos[4*q]=sz.x[3*q];pos[4*q+1]=sz.x[3*q+1];pos[4*q+2]=sz.x[3*q+2];pos[4*q+3]=1;vel[4*q+3]=sz.druck[q];}
     const t=sz.tool;
-    const pBuf=new ArrayBuffer(80),pf=new Float32Array(pBuf),pu=new Uint32Array(pBuf);
-    pf.set([sz.h,sz.dt,1/sz.h,4/(sz.h*sz.h),sz.origin[0],sz.origin[1],sz.origin[2],sz.bx0,sz.by0,t.cos,t.sin,t.rise,t.side,Math.exp(-.65*sz.dt)]);
+    const pBuf=new ArrayBuffer(96),pf=new Float32Array(pBuf),pu=new Uint32Array(pBuf);
+    pf.set([sz.h,sz.dt,1/sz.h,4/(sz.h*sz.h),sz.origin[0],sz.origin[1],sz.origin[2],sz.bx0,sz.by0,t.cos,t.sin,t.rise,t.side,Math.exp(-.65*sz.dt/sz.massstab)]);pf[20]=sz.reibung;
     pu.set([n,sz.gx,sz.gy,sz.gz,sz.sx,sz.sy],14);
     // Griffelstellung je Schritt, 256 Byte Abstand für dynamische Offsets.
     const tips=new Float32Array(64*sz.steps);

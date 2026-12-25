@@ -15,6 +15,15 @@ assert.equal(vergleichText(genau, 4), '4 Keile von 4 passen.');
 assert.equal(keilVergleich([vorlage[0]], [keil('a', .8, .4)]).passend.length, 1);
 assert.deepEqual(keilVergleich([vorlage[0]], [keil('a', 4, 3)]).fehlend, [0]);
 
+// Richtige Stelle und Stellung, aber deutlich zu kurz oder zu lang.
+const mitteGleich = l => keil('a', (4 - l) / 3, 0, l);
+const laengen = keilVergleich([vorlage[0]], [mitteGleich(1.5)]);
+assert.deepEqual(laengen.andereLaenge, [{ vorlage: 0, geschrieben: 0, kurz: true }]);
+assert.deepEqual([laengen.passend, laengen.fehlend, laengen.ueberzaehlig], [[], [], []]);
+assert.match(vergleichText(laengen, 1), /^0 Keile von 1 passen\. 1 Keil zu kurz \(blau\)/);
+assert.equal(keilVergleich([vorlage[0]], [mitteGleich(8)]).andereLaenge[0].kurz, false);
+for (const l of [2.6, 6.5]) assert.equal(keilVergleich([vorlage[0]], [mitteGleich(l)]).passend.length, 1, 'Kleine Unterschiede passen');
+
 // Falsche Stellung am richtigen Ort, ein Keil fehlt, einer zu viel.
 const e = keilVergleich(vorlage, [keil('a', 0, 0), keil('a', 0, 5), keil('a', 10, 0), keil('e', 40, 40)]);
 assert.deepEqual(e.passend.map(p => p.vorlage), [0, 1]);

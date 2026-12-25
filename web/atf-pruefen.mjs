@@ -87,6 +87,20 @@ export async function checkAtf({call,evaluate,ready,url}){
   assert.equal(await evaluate("byId('atfKeil').textContent"),'𒈗');
   assert.equal(await evaluate("byId('atfBeispiel').value"),'','Kein Beispiel gewählt');
 
+  // „akk“ ohne Epoche: am Namen erkannt oder von Hand gewählt, die Wahl gilt nur für diesen Text.
+  const quelle=text=>evaluate(`(()=>{const t=byId('atfQuelltext');t.value=${JSON.stringify(text)};t.dispatchEvent(new Event('input'))})()`);
+  await quelle('&P254202 = ARM 01, 001\n#atf: lang akk\n1. a-na');
+  await wait("atfReference.schluessel==='atf-P254202'&&/CuneiformOB/.test(byId('atfSchriftinfo').textContent)",'ARM: altbabylonisch erkannt');
+  assert.match(await evaluate("byId('atfEpoche').textContent"),/am Namen erkannt/);
+  await quelle('&P900003 = Unbekannt\n#atf: lang akk\n1. a-na');
+  await wait("atfReference.schluessel==='atf-P900003'&&/CuneiformNA/.test(byId('atfSchriftinfo').textContent)",'Ohne Hinweis: neuassyrisch');
+  assert.match(await evaluate("byId('atfEpoche').textContent"),/nennt keine Epoche/);
+  await evaluate("(()=>{const s=byId('atfEpoche').querySelector('select');s.value='ob';s.dispatchEvent(new Event('change'))})()");await wait("/CuneiformOB/.test(byId('atfSchriftinfo').textContent)",'Epoche gewählt');
+  await quelle('&P900001 = Erste\n#atf: lang akk-x-neobab\n1. a-na\n&P900002 = Zweite\n1. lugal');
+  await wait("atfReference.schluessel==='atf-P900001'",'Zurück zu zwei Texten');await loaded();await fontReady();
+  assert.equal(await evaluate("byId('atfEpoche').textContent"),'','Epoche steht im Text: keine Frage');
+  await choose('atfText','1');
+
   // Kein ATF: Meldung, die bisherige Vorlage bleibt.
   await evaluate(`(()=>{const t=byId('atfQuelltext');t.value='Nur ein Satz.';t.dispatchEvent(new Event('input'))})()`);
   await wait("byId('atfFehler').textContent!==''",'Fehlermeldung');

@@ -92,7 +92,7 @@ try{
   if(!release)await call('Emulation.setDeviceMetricsOverride',{width:1740,height:960,deviceScaleFactor:1.25,mobile:false});
   if(tone){
     const {checkTone}=await import('./tonsimulation-test.mjs');
-    await checkTone({call,evaluate,ready,events,url:pathToFileURL(path.join(root,'index.html')).href});
+    await checkTone({call,evaluate,ready,events,url:pathToFileURL(path.join(root,'index.html')).href+'#n5147'});
   }else if(process.argv.includes('--einzeldatei')){
     const {buildSingleFile}=await import('../tools/einzeldatei.mjs');
     const file=path.join(temp,'Einzeldatei','Keilschrift.html');
@@ -101,7 +101,7 @@ try{
     const {checkSingleFile}=await import('./einzeldatei-test.mjs');
     await checkSingleFile({call,evaluate,ready,events,url});
     const {checkControls}=await import('./tafelbedienung-test.mjs');
-    await checkControls({call,evaluate,ready,url});
+    await checkControls({call,evaluate,ready,url:url+'#n5147'});
     console.log('Bedienungsprüfung auf der Einzeldatei bestanden.');
     // ATF-Vorlage mit den eingebetteten Schriften: auch dabei keine weitere Datei.
     const {checkAtf}=await import('./atf-pruefen.mjs');
@@ -136,9 +136,12 @@ try{
   }else if(process.argv.includes('--atf')){
     const {checkAtf}=await import('./atf-pruefen.mjs');
     await checkAtf({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href});
+  }else if(process.argv.includes('--einstieg')){
+    const {checkBeginner}=await import('./einstieg-pruefen.mjs');
+    await checkBeginner({call,evaluate,ready,url:pathToFileURL(path.resolve(root,'../Keilschrift.html')).href});
   }else if(process.argv.includes('--vorlagen')){
     const {checkTemplates}=await import('./vorlagen-test.mjs');
-    await checkTemplates({call,evaluate,ready,url:pathToFileURL(path.resolve(root,'../Keilschrift.html')).href});
+    await checkTemplates({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href+'?uebung=haustiere'});
   }else if(process.argv.includes('--speicherfehler')){
     const {checkSaveRecovery}=await import('./speicherfehler-test.mjs');
     await checkSaveRecovery({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href+'?uebung=haustiere'});
@@ -147,10 +150,10 @@ try{
     await checkThemes({call,evaluate,root});
   }else if(process.argv.includes('--bedienung')){
     const {checkControls}=await import('./tafelbedienung-test.mjs');
-    await checkControls({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href});
+    await checkControls({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href+'#n5147'});
   }else if(process.argv.includes('--tafel')){
     const {checkTablet}=await import('./tafelaenderung-test.mjs');
-    await checkTablet({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href});
+    await checkTablet({call,evaluate,ready,url:pathToFileURL(path.join(root,'index.html')).href+'#n5147'});
   }else if(process.argv.includes('--zwei-tabs')){
     const {checkTwoTabs}=await import('./zweitab-test.mjs');
     await checkTwoTabs(call,evaluate,pathToFileURL(path.join(root,'index.html')).href+'?uebung=haustiere');
@@ -173,18 +176,18 @@ try{
     await checkSheep({call,evaluate,ready,proof,root});
   }else if(process.argv.includes('--schreiben')){
     const {checkWriting}=await import('./schreiben-pruefen.mjs');
-    await checkWriting({url:pathToFileURL(path.join(root,'index.html')).href,proof,call,evaluate,ready});
+    await checkWriting({url:pathToFileURL(path.join(root,'index.html')).href+'#n5147',proof,call,evaluate,ready});
     await closeBrowser();
     await fs.rm(path.join(temp,'DevToolsActivePort'),{force:true});
     child=start();await connect();
-    await call('Page.navigate',{url:pathToFileURL(path.join(root,'index.html')).href});
+    await call('Page.navigate',{url:pathToFileURL(path.join(root,'index.html')).href+'#n5147'});
     await ready('typeof board!=="undefined" && !!board');
     assert.equal(await evaluate("byId('count').value"),'3 Keile');
     assert(await evaluate("!byId('redo').disabled && !byId('undo').disabled"));
     await evaluate("byId('redo').click()");assert.equal(await evaluate("byId('count').value"),'4 Keile');
     console.log('Nach vollständigem Edge-Neustart drei Keile geladen und den vierten mit Wiederholen wiederhergestellt.');
   }else{
-    throw Error('Prüfung angeben: --release, --haustiere, --schreiben, --einzeldatei, --atf, --atf-editor, --satzbaukasten, --vorlagen, --bedienung, --tafel, --speicherfehler, --erscheinungsbild, --zwei-tabs oder --ton');
+    throw Error('Prüfung angeben: --release, --haustiere, --schreiben, --einzeldatei, --atf, --atf-editor, --satzbaukasten, --vorlagen, --einstieg, --bedienung, --tafel, --speicherfehler, --erscheinungsbild, --zwei-tabs oder --ton');
   }
 }finally{
   await closeBrowser();

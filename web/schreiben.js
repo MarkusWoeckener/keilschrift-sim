@@ -2,9 +2,11 @@
 const byId=id=>document.getElementById(id);
 const template=byId('template');
 const linkedTemplate=new URLSearchParams(location.search).get('uebung');
-const selectedTemplate=['#haustiere','#n5147','#atf'].includes(location.hash)?location.hash.slice(1):linkedTemplate;
-template.value=['haustiere','atf'].includes(selectedTemplate)?selectedTemplate:'n5147';
-let animalExercise,atfExercise,sheepReference,atfReference;
+const selectedTemplate=['#einstieg','#haustiere','#n5147','#atf'].includes(location.hash)?location.hash.slice(1):linkedTemplate;
+// Ohne ausdrückliche Wahl beginnt, wer neu hier ist, mit den ersten Schritten. ?uebung=start (Keilschrift.html) führt sonst zu den Haustieren.
+const named=['einstieg','haustiere','n5147','atf'].includes(selectedTemplate);
+template.value=named?selectedTemplate:Einstieg.neuHier()?'einstieg':selectedTemplate==='start'?'haustiere':'n5147';
+let animalExercise,atfExercise,beginnerExercise,sheepReference,atfReference,beginnerReference;
 const zoomLevels=[100,125,150,200,300,400,600,800];
 function zoomControl(less,more,label,onChange){
   let index=0;
@@ -25,7 +27,7 @@ function bindReferenceZoom(refView,image){
     refView.scrollTo(x*zoom-refView.clientWidth/2,y*zoom-refView.clientHeight/2);
   });
 }
-const groupReference=byId('reference'),animalReference=groupReference.cloneNode(true),atfSection=groupReference.cloneNode(true);
+const groupReference=byId('reference'),animalReference=groupReference.cloneNode(true),atfSection=groupReference.cloneNode(true),beginnerSection=groupReference.cloneNode(true);
 const photo=byId('photo');
 bindReferenceZoom(photo.parentElement,photo);
 // Keile der Umzeichnung von N5147 in deren Koordinaten (333 × 227): Kopfecken, Spitze. Für „Keile prüfen“.
@@ -83,7 +85,8 @@ window.addEventListener('keydown',e=>{
   if(typeof layout.natuerlich==='boolean')byId('natural').checked=layout.natuerlich;
 }
 byId('showRef').onchange=event=>{
-  byId('reference').hidden=!byId('showRef').checked;
+  // Die ersten Schritte stehen in der Vorlage, ohne sie fehlt die Anleitung.
+  byId('reference').hidden=!byId('showRef').checked&&template.value!=='einstieg';
   byId('workspace').classList.toggle('solo',byId('reference').hidden);
   byId('workspace').classList.toggle('refLeft',byId('refLeft').checked);
   if(event)saveLayout();
@@ -102,10 +105,14 @@ document.addEventListener('fullscreenchange',()=>{
   fullscreenButton.textContent=on?'Vollbild beenden':'Vollbild';
 });
 function showTemplate(){
-  animalExercise=template.value==='haustiere';atfExercise=template.value==='atf';
-  const reference=animalExercise?animalReference:atfExercise?atfSection:groupReference;
+  animalExercise=template.value==='haustiere';atfExercise=template.value==='atf';beginnerExercise=template.value==='einstieg';
+  const reference=animalExercise?animalReference:atfExercise?atfSection:beginnerExercise?beginnerSection:groupReference;
   if(byId('reference')!==reference)byId('reference').replaceWith(reference);
-  if(!animalExercise&&!atfExercise)bindGroupPicture();
+  if(template.value==='n5147')bindGroupPicture();
+  // Erste Schritte: nur die nötigen Bedienelemente, jeder Schritt mit eigener Tafel.
+  byId('workspace').classList.toggle('einstieg',beginnerExercise);
+  if(beginnerExercise&&!beginnerReference)beginnerReference=Einstieg.oeffnen(reference,{onTafelWechsel:()=>board?.switchTemplate(),
+    onFertig:()=>{template.value='haustiere';template.onchange();}});
   // ATF-Vorlage: erst beim ersten Zeigen aufbauen. Ein anderer Text wechselt auch die Tafel.
   if(atfExercise&&!atfReference)atfReference=openAtfReference(reference,{onTafelWechsel:()=>board?.switchTemplate()});
   if(animalExercise&&!byId('referenceImage')){
@@ -114,7 +121,7 @@ function showTemplate(){
     bindReferenceZoom(view,byId('referenceImage'));
   }
   byId('showRef').onchange();
-  document.title=animalExercise?'Haustiere · UM 29-16-294':atfExercise?'Keilschrift schreiben · ATF-Vorlage':'Keilschrift schreiben · N5147';
+  document.title=beginnerExercise?'Keilschrift schreiben · Erste Schritte':animalExercise?'Haustiere · UM 29-16-294':atfExercise?'Keilschrift schreiben · ATF-Vorlage':'Keilschrift schreiben · N5147';
 }
 showTemplate();
 
@@ -127,11 +134,12 @@ function writingBoard(){
   const sizeOf=journal=>TafelGroessen.von(journal.groesse);
   const validAction=(action,journal)=>!!sizeOf(journal)&&toneFor(sizeOf(journal)).valid(action);
   // Alle Vorlagen schreiben mit demselben Griffel (#43). Jede merkt sich ihre eigene Auswahl.
-  const group={stylus:stylusSelection(Griffel),storageKey:'n5147-schreiben-v1'};
-  const animals={stylus:stylusSelection(Griffel),storageKey:'um-29-16-294-schreiben-v1'};
+  const group={stylus:stylusSelection(Griffel,{anfang:1}),storageKey:'n5147-schreiben-v1'};
+  const animals={stylus:stylusSelection(Griffel,{anfang:1}),storageKey:'um-29-16-294-schreiben-v1'};
   // ATF-Vorlagen: eine Tafel je Text (&P-Nummer), alle mit derselben Griffelauswahl.
-  const atfStylus=stylusSelection(Griffel);
-  const current=()=>atfExercise?{stylus:atfStylus,storageKey:atfReference.schluessel+'-schreiben-v1'}:animalExercise?animals:group;
+  const atfStylus=stylusSelection(Griffel,{anfang:1});
+  const beginnerStylus=stylusSelection(Griffel,{anfang:1});
+  const current=()=>beginnerExercise?{stylus:beginnerStylus,storageKey:beginnerReference.storageKey}:atfExercise?{stylus:atfStylus,storageKey:atfReference.schluessel+'-schreiben-v1'}:animalExercise?animals:group;
   // Schon der Zugriff auf localStorage kann bei gesperrtem Speicher werfen. Erst im geschützten Lesen oder Schreiben zugreifen.
   const boards=boardStorage({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
   let {stylus,storageKey}=current();
@@ -249,7 +257,10 @@ function writingBoard(){
     clearComparison();
     showStylus();
     engine.ziel(storageKey,journal.actions,journal.cursor,{speichern:canEdit});
+    guide();
   }
+  // Erste Schritte: Umriss liegt immer auf der Tafel, nach jeder Änderung kommt die Rückmeldung.
+  function guide(){if(beginnerExercise){const n=wedges().length;beginnerReference.pruefen(n?compareWedges():null,n);}}
   const redraw=changed=>{if(changed)rebuild();};
   function place(p){
     const action=[stylus.key,...p,stylus.angle,nextModel()];
@@ -622,7 +633,7 @@ function writingBoard(){
   const overlay=byId('overlay'),overlayStore=overlaySettings({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
   const overlayInputs={opacity:byId('overlayOpacity'),size:byId('overlaySize'),x:byId('overlayX'),y:byId('overlayY')};
   let overlayAspect=333/227;
-  function overlayState(){return overlayStore.get(template.value);}
+  function overlayState(){return beginnerExercise?{...overlayDefaults,on:true}:overlayStore.get(template.value);}
   function showOverlaySettings(){
     const state=overlayState();
     byId('overlayOn').checked=state.on;byId('overlaySettings').hidden=!state.on;
@@ -634,6 +645,7 @@ function writingBoard(){
   const marks=document.createElementNS('http://www.w3.org/2000/svg','svg');marks.id='overlayMarks';marks.setAttribute('preserveAspectRatio','none');marks.setAttribute('aria-hidden','true');
   overlay.after(marks);
   function templateWedges(){
+    if(beginnerExercise)return beginnerReference.wedges();
     if(atfExercise)return atfReference.wedges();
     return animalExercise?sheepReference?.wedges():groupWedges;
   }
@@ -687,12 +699,14 @@ function writingBoard(){
       poly.setAttribute('fill',color==='#1f7a3a'?'rgba(31,122,58,.35)':'none');poly.setAttribute('stroke',color);
       poly.setAttribute('stroke-width',Math.max(bw,bh)/90);poly.setAttribute('vector-effect','non-scaling-stroke');
       poly.style.strokeWidth='4px';if(dash)poly.setAttribute('stroke-dasharray','8 5');
-      poly.dataset.vergleich=color==='#1f7a3a'?'passt':color==='#c0392b'?'fehlt':'stellung';
+      poly.dataset.vergleich=color==='#1f7a3a'?'passt':color==='#c0392b'?'fehlt':color==='#1f5fa8'?'laenge':'stellung';
       marks.append(poly);
     };
     for(const {vorlage} of result.passend)mark(vorlage,'#1f7a3a');
+    for(const {vorlage} of result.andereLaenge)mark(vorlage,'#1f5fa8',true);
     for(const {vorlage} of result.andereStellung)mark(vorlage,'#d9822b',true);
-    for(const i of result.fehlend)mark(i,'#c0392b',true);
+    // In den ersten Schritten bleibt ein noch offener Umriss einfach dunkel.
+    if(!beginnerExercise)for(const i of result.fehlend)mark(i,'#c0392b',true);
     // Eigene Keile ohne Gegenstück: violett gepunktet, in die Koordinaten der Umzeichnung zurückgerechnet.
     for(const i of result.ueberzaehlig){
       const poly=document.createElementNS('http://www.w3.org/2000/svg','polygon');
@@ -710,7 +724,7 @@ function writingBoard(){
     clearComparison();
     if(sheepReference)sheepReference.onChange=()=>{};
     if(atfReference)atfReference.onChange=()=>{};
-    const lesson=animalExercise?sheepReference:atfExercise?atfReference:null;
+    const lesson=animalExercise?sheepReference:atfExercise?atfReference:beginnerExercise?beginnerReference:null;
     if(lesson){
       let svg=overlay.querySelector('svg');
       if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('preserveAspectRatio','none');overlay.replaceChildren(svg);}

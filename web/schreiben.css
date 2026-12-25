@@ -119,3 +119,10 @@ main{padding:clamp(10px,1.6vw,30px)}
 #stage.change #clay{cursor:pointer}
 #ask{max-width:min(34rem,94vw);border:1px solid var(--line);border-radius:12px;padding:1.2rem 1.4rem;background:var(--paper);color:inherit}
 #ask::backdrop{background:rgba(0,0,0,.45)}#ask p{font-size:1.1rem}
+/* Erste Schritte (web/einstieg.js): nur die nötigen Bedienelemente, große Schrift, deutliche Rückmeldung. */
+#workspace.einstieg :is(.settings,.overlayControls,#change,#saveTablet,#openTablet){display:none}
+.kurs h3{font-family:Georgia,serif;font-weight:500;font-size:1.6rem;margin:.2rem 0 .5rem}.kurs h3:focus{outline:none}
+.body.kurs p{font-size:1.15rem;margin:.6rem 0}.kursTasten{justify-content:flex-start}.kursTasten button{font-size:1.15rem}
+#kursStand{font-weight:700;margin:0}#kursBild{display:block;width:100%;height:clamp(110px,20vh,220px);margin:.8rem 0;background:#e8ddcb;border-radius:8px}
+#kursMeldung{min-height:3em;font-weight:700}#kursMeldung.fertig{color:#17633a}#kursWeiter.bereit{background:var(--green);color:#fff}
+:root[data-theme=dark] .body #kursMeldung.fertig{color:#a8e0c6}:root[data-theme=dark] #kursWeiter.bereit{color:#0f2219}

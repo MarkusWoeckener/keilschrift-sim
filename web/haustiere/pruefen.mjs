@@ -46,7 +46,7 @@ export async function checkSheep({call,evaluate,ready,proof,root,restartAtDouble
     const {data}=await call('Page.captureScreenshot',{format:'png',...(clip?{clip}: {})});
     await fs.writeFile(path.join(proof,name+'.png'),Buffer.from(data,'base64'));
   };
-  const url=pathToFileURL(release?path.resolve(root,'../Keilschrift.html'):path.join(root,'haustiere.html')).href;
+  const url=pathToFileURL(path.join(root,release?'index.html':'haustiere.html')).href+(release?'?uebung=haustiere':'');
   const openOffline=async()=>{
     await call('Network.enable');
     await call('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
@@ -59,8 +59,8 @@ export async function checkSheep({call,evaluate,ready,proof,root,restartAtDouble
   const baseline=await viewport(),blank=await fingerprint();
   assert.equal(await evaluate("byId('count').value"),'0 Keile');
   if(release){
-    for(const [k,label] of [['a','flach'],['a','mittel'],['s','flach'],['s','mittel'],
-      ['a','mittel'],['a','tief'],['a','flach'],['s','mittel']]){
+    for(const [k,label] of [['a','mittel'],['a','tief'],['s','mittel'],['s','tief'],
+      ['a','tief'],['a','flach'],['a','mittel'],['s','tief']]){
       await key(k);assert((await active()).startsWith(k.toUpperCase()+' · '+label+' 0,'),'Stellung/Tiefe '+k+' '+label);
     }
     await key('a');await button('in');await evaluate("byId('clay').scrollIntoView({block:'center'});board.render()");
@@ -81,7 +81,8 @@ export async function checkSheep({call,evaluate,ready,proof,root,restartAtDouble
     await button('undo');await button('undo');assert.equal(await fingerprint(),blank);await button('out');
   }
   assert.equal(await evaluate("byId('words').children.length"),3);assert.equal(await evaluate("byId('signs').children.length"),6);
-  assert.match(await evaluate("byId('entry').textContent"),/ku₅-ku₅/);
+  // Die Übung beginnt mit der leichtesten Zeile (sechs Keile).
+  assert.match(await evaluate("byId('entry').textContent"),/udu ad₄/);
   for(const [i,n] of [3,1,2,1,2,1].entries()){
     await evaluate(`byId('signs').children[${i}].click()`);
     if(release)assert.equal(await evaluate("byId('drawing').getAttribute('aria-pressed')"),'true');
@@ -125,7 +126,7 @@ export async function checkSheep({call,evaluate,ready,proof,root,restartAtDouble
   }
   await evaluate("byId('words').children[1].click()");await button('original');
   await button('refIn');assert.equal(await evaluate("byId('refZoom').value"),'125 %');await button('refOut');
-  await key('f');await key('f');assert.match(await active(),/F · mittel/);
+  await key('f');assert.match(await active(),/F · mittel/);
   await key('s');await key('f');assert.match(await active(),/F · mittel/);
   await call('Input.dispatchKeyEvent',{type:'keyDown',key:'f',code:'KeyF',autoRepeat:true});
   assert.match(await active(),/F · mittel/);

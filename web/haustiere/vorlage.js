@@ -33,7 +33,7 @@ function openSheepReference(reference,photo){
   controls.innerHTML='<label class="toggle"><input id="showCuts" type="checkbox"> Einzelnen Keil hervorheben</label><label id="chooseCut">Keil <select id="cutNumber"></select></label>';
   body.querySelector('.switch').after(controls);
   body.insertAdjacentHTML('beforeend','<a href="https://cdli.earth/artifacts/228735/reader/126063">Originalfoto und Umschrift · CDLI / Penn Museum</a> · <a href="haustiere/Auswertung.html">Befund und Quellen</a>');
-  let line=3,sign=null,witness=0,focusCut=0,shownView,pictureSwitch;
+  let line=2,sign=null,witness=0,focusCut=0,shownView,pictureSwitch;
   // shownView wird schon beim ersten Zeichnen gebraucht, bevor bindPictureChoice zurückkehrt.
   const drawn=()=>shownView==='drawing';
   const wordButtons=new Map(),signButtons=new Map();

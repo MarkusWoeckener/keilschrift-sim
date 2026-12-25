@@ -92,7 +92,14 @@ export async function checkTablet({call,evaluate,ready,url}){
   await until('!!atfReference?.wedges()','Keildaten der ATF-Vorlage');
   const atf=await evaluate(`(()=>{
     const w=atfReference.wedges(),f=16/w.box[2],actions=w.keile.map(k=>{
-      const mitte=p=>[(p[0][0]+p[1][0]+p[2][0])/3,(p[0][1]+p[1][1]+p[2][1])/3],[x,y]=mitte(k.punkte),id=k.stellung+'2',winkel=Griffel.grundwinkel(id),u=mitte(Griffel.umriss(id,winkel));
+      const mitte=p=>[(p[0][0]+p[1][0]+p[2][0])/3,(p[0][1]+p[1][1]+p[2][1])/3],[x,y]=mitte(k.punkte);
+      // Tiefe und Winkel so wählen, dass der Keil so lang wird wie in der Vorlage.
+      const lang=p=>Math.hypot(p[2][0]-(p[0][0]+p[1][0])/2,p[2][1]-(p[0][1]+p[1][1])/2),ziel=lang(k.punkte)*f;
+      let id,winkel,u,rest=Infinity;
+      for(const stufe of [1,2,3])for(let grad=Griffel.bereich[0];grad<=Griffel.bereich[1];grad++){
+        const umriss=Griffel.umriss(k.stellung+stufe,grad),weit=Math.abs(Math.log(lang(umriss)/ziel));
+        if(weit<rest){rest=weit;id=k.stellung+stufe;winkel=grad;u=mitte(umriss);}
+      }
       return [id,Math.round(((x-w.box[2]/2)*f+3-u[0])/.025+640),Math.round(((80-y)*f+8-u[1])/.025+720),winkel,'${m}'];});
     return JSON.stringify({format:'keilschrift-tafel',fassung:1,vorlage:'atf',atf:atfReference.sichern(),journal:{actions,cursor:actions.length,groesse:'gross'}});
   })()`),n=JSON.parse(atf).journal.cursor;

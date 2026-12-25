@@ -116,7 +116,7 @@ const AtfSprache=(()=>{
     const R={
       raum:/\s+/y,sprachwechsel:/%[\w-]+/y,bruch:/\.\.\.|…/y,zusammen:/\|[^|\s]*\|?/y,
       zahl:/(?:\d+|n)\([^)\s]*\)?|\d+(?![\w(])/y,
-      zeichen:/[^\s\-.{}+:|\[\]⸢⸣<>()#?!*_%,]+(?:,[^\s\-.{}+:|\[\]⸢⸣<>()#?!*_%,]+)*(?:\([^)\s]*\)?)?/y,
+      zeichen:/[^\s\-.{}+:|\[\]⸢⸣<>()#?!*_%,]+(?:,[^\s\-.{}+:|\[\]⸢⸣<>()#?!*_%,]+)*(?:(?<=[sStT]),)?(?:\([^)\s]*\)?)?/y,
       markierung:/[#?!*]+/y,trenner:/[-.+:]/y,spitz:/<<|>>|<|>/y
     };
     let wort=0;
@@ -211,6 +211,7 @@ const AtfSprache=(()=>{
         neueTafel(z.nummer,z.name,n);
         // X mit zwölf Ziffern vergibt der Satzbaukasten.
         if(!/^(?:[PQ]\d{6}|X\d{6}(?:\d{6})?)$/.test(z.nummer))hinweis(n,'hinweis','Die Textnummer hat meist die Form P123456, Q123456 oder X000001.',z.teile[1]);
+        if(tafeln.some(t=>t!==tafel&&t.nummer===z.nummer))hinweis(n,'hinweis','Die Nummer '+z.nummer+' kommt schon vor. Beide Texte lägen in der Schreib-App auf derselben Tafel.',z.teile[1]);
         if(!z.name)hinweis(n,'hinweis','Nach der Nummer folgt „= Name des Textes“.');
         continue;
       }

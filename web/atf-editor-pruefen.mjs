@@ -133,6 +133,11 @@ export async function checkAtfEditor({call,evaluate,url,einzeldatei=false}){
   assert.equal(await text(),'&X000009 = Probe\n#atf: lang akk\n1. a-na\n','BOM weg, Zeilenenden einheitlich');
   assert.match(await evaluate("byId('meldung').textContent"),/crlf\.atf geöffnet: 1 Text, 4 Zeilen/);
   await wait("/CuneiformNA/.test(byId('schriftInfo').textContent)",'Akkadisch → neuassyrische Schrift');
+  // Nur „akk“: Der Editor fragt nach der Epoche und merkt sich die Wahl zur Nummer.
+  assert.match(await evaluate("document.querySelector('.epoche').textContent"),/nennt keine Epoche/);
+  await evaluate("(()=>{const s=document.querySelector('.epoche select');s.value='ob';s.dispatchEvent(new Event('change'))})()");
+  await wait("/CuneiformOB/.test(byId('schriftInfo').textContent)",'Gewählte Epoche → altbabylonische Schrift');
+  assert.equal(JSON.parse(await evaluate("localStorage.getItem('atf-epochen-v1')")).X000009,'ob');
   await evaluate("(()=>{const t=byId('quelltext');t.focus();t.setSelectionRange(t.value.length-1,t.value.length-1)})()");
   await type(' LUGAL');
   assert.match(await evaluate("byId('dateiname').textContent"),/nicht gespeichert/);
@@ -170,6 +175,14 @@ export async function checkAtfEditor({call,evaluate,url,einzeldatei=false}){
     assert.equal(await evaluate("window.__geoeffnet??null"),null,'Einzeldatei öffnet keine Nachbardatei');
     assert.match(await evaluate("byId('meldung').textContent"),/im selben Browser öffnen/);
   }else assert.match(await evaluate("window.__geoeffnet"),/^index\.html\?uebergabe=\d+#atf$/,'Neuer Aufruf je Übergabe');
+
+  // Zwei neue Texte: verschiedene Nummern, also verschiedene Tafeln.
+  const nummern=[];
+  for(let i=0;i<2;i++){
+    await evaluate("byId('neu').click()");nummern.push((await text()).match(/^&(X\d{12}) = Neuer Text/)?.[1]);
+  }
+  assert(nummern[0]&&nummern[1]&&nummern[0]!==nummern[1],'Eigene Nummer je neuem Text: '+nummern);
+  assert.equal(await evaluate("byId('quelltext').value.slice(0,byId('quelltext').selectionStart).endsWith('\\n1. ')"),true,'Schreibmarke hinter der ersten Zeilennummer');
 
   // Hilfe mit F1, Große Bedienung wie in der Schreib-App.
   await key('F1','F1',112);

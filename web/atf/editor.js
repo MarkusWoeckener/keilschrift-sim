@@ -9,12 +9,15 @@ const atfEditor=(()=>{
   const speicher='atf-editor-v1',ansicht='ansicht-v1',appSpeicher='atf-vorlage-v1';
   // In der Einzeldatei ersetzt tools/einzeldatei.mjs diesen Pfad durch '' (keine Nachbardatei).
   const appSeite='index.html#atf';
-  const NEU=`&X000001 = Neuer Text
-#atf: lang sux
-@tablet
-@obverse
-1. 
-`;
+  // Jeder neue Text bekommt eine eigene Nummer aus Datum und Uhrzeit (X + JJMMTTSSMMSS). An der Nummer hängt in der
+  // Schreib-App die Tontafel: Mit gleicher Nummer lägen zwei Texte auf derselben Tafel.
+  let letzteZeit=0;
+  function neuerText(){
+    letzteZeit=Math.max(Date.now(),letzteZeit+1000);
+    const d=new Date(letzteZeit),zwei=n=>String(n).padStart(2,'0');
+    const nummer='X'+[d.getFullYear()%100,d.getMonth()+1,d.getDate(),d.getHours(),d.getMinutes(),d.getSeconds()].map(zwei).join('');
+    return `&${nummer} = Neuer Text\n#atf: lang sux\n@tablet\n@obverse\n1. \n`;
+  }
   const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   let einstellungen={einfuegen:'auto',textGroesse:18,keilGroesse:1,schrift:'auto',zeig:{keil:true,umschrift:true,namen:false,uebersetzung:true}};
@@ -290,7 +293,12 @@ const atfEditor=(()=>{
       const meta=document.createElement('p');meta.className='vMeta';
       meta.textContent=[t.nummer,Atf.SPRACHE[t.sprache]||t.sprache].filter(Boolean).join(' · ');
       art.append(h,meta);
-      const stil=einstellungen.schrift==='auto'?Atf.stilFuerSprache(t.sprache):einstellungen.schrift;
+      const epoche=einstellungen.schrift==='auto'?KeilSchriften.epochenWahl(t,()=>{
+        byId('schriftInfo').textContent='';vorschauZeichnen();
+        inhalt.querySelector('[data-text="'+t.zeile+'"] .epoche select')?.focus();
+      }):null;
+      art.dataset.text=t.zeile;if(epoche)art.append(epoche);
+      const stil=einstellungen.schrift==='auto'?KeilSchriften.stilFuerTafel(t):einstellungen.schrift;
       stilLaden(stil).then(s=>{art.style.setProperty('--keil',s.stapel);infos.push(KeilSchriften.STILE[stil].label+': '+s.hinweis);byId('schriftInfo').textContent=[...new Set(infos)].join(' ');});
       for(const teil of t.teile){
         if(teil.art==='seite'){const d=document.createElement('h4');d.className='vSeite';d.textContent=teil.text;art.append(d);continue;}
@@ -303,7 +311,7 @@ const atfEditor=(()=>{
     inhalt.scrollTop=scroll;
     // Vorschläge, Tooltips und der Kasten an der Schreibmarke nutzen die Schrift des Textes, in dem die Marke steht.
     const zeile=aktuelleZeile(),hier=[...analyse.tafeln].reverse().find(t=>t.zeile<=zeile)||analyse.tafeln[0];
-    const stil=einstellungen.schrift==='auto'?Atf.stilFuerSprache(hier?hier.sprache:''):einstellungen.schrift;
+    const stil=einstellungen.schrift==='auto'?KeilSchriften.stilFuerTafel(hier):einstellungen.schrift;
     stilLaden(stil).then(s=>document.documentElement.style.setProperty('--keil',s.stapel));
     letzteVorschauMarke='';markeZeigen();
   }
@@ -471,7 +479,7 @@ const atfEditor=(()=>{
     datei.handle=null;gespeichert(name,stand);meldung('Als Download gespeichert: '+name+'. Der Browser legt sie im Download-Ordner ab.');
   }
   byId('oeffnen').onclick=oeffnen;byId('speichern').onclick=speichern;byId('speichernUnter').onclick=speichernUnter;
-  byId('neu').onclick=()=>{if(!verwerfenOk())return;laden(NEU);ta.focus();ta.setSelectionRange(ta.value.length-1,ta.value.length-1);meldung('Neuer Text. Zeilen beginnen mit Nummer und Punkt.');};
+  byId('neu').onclick=()=>{if(!verwerfenOk())return;laden(neuerText());ta.focus();ta.setSelectionRange(ta.value.length-1,ta.value.length-1);meldung('Neuer Text. Zeilen beginnen mit Nummer und Punkt.');};
   byId('beispiel').onchange=ev=>{
     const id=ev.target.value;ev.target.value='';
     if(!id||!atfBeispiele[id]||!verwerfenOk())return;

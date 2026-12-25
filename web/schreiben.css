@@ -44,6 +44,7 @@ main:fullscreen canvas{height:calc(100vh - 13rem)}main:fullscreen #workspace.sol
 .fileButton:focus-within{outline:4px solid #0966a0;outline-offset:2px}
 .atfWahl{display:inline-flex;align-items:center;gap:.45rem;font-weight:600;flex-wrap:wrap}
 .atfWahl select{font:inherit;color:inherit;background:#fffdf7;border:1px solid #878b7f;border-radius:6px;min-height:46px;max-width:100%;padding:.3em .5em}
+.epoche{display:flex;align-items:center;gap:.5rem 1rem;flex-wrap:wrap;margin:.5rem 0}
 .atfWahl select:focus-visible{outline:4px solid #0966a0;outline-offset:2px}
 #reference.ziehen{outline:4px dashed var(--green);outline-offset:-6px}
 .body #atfFehler{color:#a3241a;font-weight:700}.body #atfFehler:empty{display:none}

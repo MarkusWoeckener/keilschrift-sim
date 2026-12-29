@@ -1,8 +1,10 @@
 'use strict';
 const byId=id=>document.getElementById(id);
 const template=byId('template');
-const linkedTemplate=new URLSearchParams(location.search).get('uebung');
-const selectedTemplate=['#einstieg','#haustiere','#n5147','#atf'].includes(location.hash)?location.hash.slice(1):linkedTemplate;
+// In einer Vorschau gibt die Einzeldatei die Adresse vor (tools/einbettung.mjs).
+const adresse=window.seitenAdresse||location;
+const linkedTemplate=new URLSearchParams(adresse.search).get('uebung');
+const selectedTemplate=['#einstieg','#haustiere','#n5147','#atf'].includes(adresse.hash)?adresse.hash.slice(1):linkedTemplate;
 // Ohne ausdrückliche Wahl beginnt, wer neu hier ist, mit den ersten Schritten. ?uebung=start führt sonst zu den Haustieren.
 const named=['einstieg','haustiere','n5147','atf'].includes(selectedTemplate);
 // ?uebung=weiter (Startseite) öffnet die zuletzt benutzte Vorlage, sonst die Haustiere.
@@ -14,7 +16,7 @@ function lastTemplate(){
 template.value=named?selectedTemplate:selectedTemplate==='weiter'?lastTemplate():Einstieg.neuHier()?'einstieg':selectedTemplate==='start'?'haustiere':'n5147';
 // Aus Satzbaukasten oder ATF-Editor zum Üben gekommen: ein Knopf führt dorthin zurück.
 {
-  const back={satzbaukasten:['satzbaukasten.html','◀ Satzbaukasten'],editor:['atf-editor.html','◀ ATF-Editor']}[new URLSearchParams(location.search).get('von')];
+  const back={satzbaukasten:['satzbaukasten.html','◀ Satzbaukasten'],editor:['atf-editor.html','◀ ATF-Editor']}[new URLSearchParams(adresse.search).get('von')];
   if(back){const link=byId('zurueck');link.href=back[0];link.textContent=back[1];link.hidden=false;}
 }
 let animalExercise,atfExercise,beginnerExercise,sheepReference,atfReference,beginnerReference;

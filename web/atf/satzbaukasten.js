@@ -218,7 +218,9 @@ const satzbaukasten=(()=>{
     if(!uebernehmen())return;
     const alt=lesen(appSpeicher)||{};
     if(!schreiben(appSpeicher,{text:byId('atf').value,tafel:0,zeile:0,schrift:alt.schrift||'auto',groesse:alt.groesse||1})){meldung('Der Browser-Speicher ist gesperrt, die Übergabe ging nicht.');return;}
-    location.href='index.html?von=satzbaukasten#atf';
+    const ziel='index.html?von=satzbaukasten#atf';
+    // seiteOeffnen gibt es nur, wenn die Einzeldatei in einer Vorschau steht (tools/einbettung.mjs).
+    if(window.seiteOeffnen)seiteOeffnen(ziel);else location.href=ziel;
   };
   // Auch auf dem Weg zur Startseite geht ein getippter Satz nicht verloren.
   // Lässt er sich nicht übertragen, hält der erste Klick an. Der zweite mit demselben Stand verlässt die Seite ohne ihn.
